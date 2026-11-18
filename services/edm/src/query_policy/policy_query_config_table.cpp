@@ -685,6 +685,12 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION), false, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::INSTALL_DEVICE_CERTIFICATE, {PolicyName::POLICY_DISALLOW_INSTALL_DEVICE_CERTIFICATE,
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS, {PolicyName::POLICY_DISALLOWED_UNINSTALL_APPS,
+        PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL), true, IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::ALLOWED_INSTALL_APPS, {PolicyName::POLICY_ALLOWED_INSTALL_APPS,
+        PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL), true, IPlugin::ApiType::PUBLIC, true}},
     {static_cast<uint32_t>(EdmInterfaceCode::POLICY_CODE_END +
         EdmConstants::PolicyCode::HIDE_LAUNCHER_ICON), {PolicyName::POLICY_HIDE_LAUNCHER_ICON,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
