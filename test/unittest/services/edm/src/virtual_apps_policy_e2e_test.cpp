@@ -1105,14 +1105,15 @@ HWTEST_F(VirtualAppsPolicyE2ETest, InvalidAccount9200012Test, TestSize.Level1)
         ASSERT_EQ(QueryViaService(code, static_cast<int32_t>(QueryPolicy::ALL), true, apps), ERR_OK);
         EXPECT_EQ(SortedUnique(apps), SortedUnique({E2E_APP_A}));
 
-        /* 合并后超限同样拒绝（E-1 原子拒绝）：先占满 199 项，再新增 2 项 */
+        /* 合并后超限同样拒绝（E-1 原子拒绝）：先补足 199 项，与上面 {E2E_APP_A} 种子并集后恰为上限 200 项
+         * （200<=APPID_MAX_SIZE 故接受），再新增 2 项时合并后为 202>200 → 拒绝且已存名单不变（仍 200 项） */
         ASSERT_EQ(SimulateSet(E2E_ADMIN_A, code, MakeApps(EdmConstants::APPID_MAX_SIZE - 1, E2E_OVER_SIZE_PREFIX)),
             ERR_OK);
         ErrCode mergeOverSizeRet = SimulateSet(E2E_ADMIN_A, code, {E2E_APP_B, E2E_APP_C});
         EXPECT_EQ(mergeOverSizeRet, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
         apps.clear();
         ASSERT_EQ(QueryViaService(code, static_cast<int32_t>(QueryPolicy::ALL), true, apps), ERR_OK);
-        EXPECT_EQ(apps.size(), static_cast<size_t>(EdmConstants::APPID_MAX_SIZE - 1));
+        EXPECT_EQ(apps.size(), static_cast<size_t>(EdmConstants::APPID_MAX_SIZE));
     }
 }
 
