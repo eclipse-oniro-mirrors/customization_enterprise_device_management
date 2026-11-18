@@ -1,0 +1,5 @@
+# ODK bridge workspaces
+codespec/
+docs/superpowers/
+matspec/
+.matspec-cli/
