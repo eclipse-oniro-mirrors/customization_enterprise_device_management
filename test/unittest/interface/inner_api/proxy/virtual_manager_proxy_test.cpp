@@ -77,7 +77,7 @@ class VirtualManagerProxyTest : public testing::Test {
 protected:
     void SetUp() override;
     void TearDown() override;
-    VirtualManagerProxy *virtualManagerProxy_ = nullptr;
+    std::shared_ptr<VirtualManagerProxy> virtualManagerProxy_ = nullptr;
     std::shared_ptr<EdmSysManager> edmSysManager_ = nullptr;
     sptr<EnterpriseDeviceMgrStubMock> object_ = nullptr;
 };

@@ -16,6 +16,7 @@
 #ifndef INTERFACES_INNER_API_VIRTUAL_MANAGER_INCLUDE_VIRTUAL_MANAGER_PROXY_H
 #define INTERFACES_INNER_API_VIRTUAL_MANAGER_INCLUDE_VIRTUAL_MANAGER_PROXY_H
 
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -27,13 +28,13 @@ namespace OHOS {
 namespace EDM {
 class VirtualManagerProxy {
 public:
-    static VirtualManagerProxy *GetVirtualManagerProxy();
+    static std::shared_ptr<VirtualManagerProxy> GetVirtualManagerProxy();
     int32_t AddOrRemoveDisallowedUninstallApps(MessageParcel &data, FuncOperateType operateType);
     int32_t GetDisallowedUninstallApps(MessageParcel &data, std::vector<std::string> &apps);
     int32_t AddOrRemoveAllowedInstallApps(MessageParcel &data, FuncOperateType operateType);
     int32_t GetAllowedInstallApps(MessageParcel &data, std::vector<std::string> &apps);
 private:
-    static VirtualManagerProxy *instance_;
+    static std::shared_ptr<VirtualManagerProxy> instance_;
     static std::once_flag flag_;
 };
 } // namespace EDM

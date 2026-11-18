@@ -20,14 +20,14 @@
 
 namespace OHOS {
 namespace EDM {
-VirtualManagerProxy *VirtualManagerProxy::instance_ = nullptr;
+std::shared_ptr<VirtualManagerProxy> VirtualManagerProxy::instance_ = nullptr;
 std::once_flag VirtualManagerProxy::flag_;
 
-VirtualManagerProxy *VirtualManagerProxy::GetVirtualManagerProxy()
+std::shared_ptr<VirtualManagerProxy> VirtualManagerProxy::GetVirtualManagerProxy()
 {
     std::call_once(flag_, []() {
         if (instance_ == nullptr) {
-            instance_ = new (std::nothrow) VirtualManagerProxy();
+            instance_ = std::make_shared<VirtualManagerProxy>();
         }
     });
     return instance_;
