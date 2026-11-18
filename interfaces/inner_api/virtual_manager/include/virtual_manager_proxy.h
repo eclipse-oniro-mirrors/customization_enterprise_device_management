@@ -16,7 +16,6 @@
 #ifndef INTERFACES_INNER_API_VIRTUAL_MANAGER_INCLUDE_VIRTUAL_MANAGER_PROXY_H
 #define INTERFACES_INNER_API_VIRTUAL_MANAGER_INCLUDE_VIRTUAL_MANAGER_PROXY_H
 
-#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
