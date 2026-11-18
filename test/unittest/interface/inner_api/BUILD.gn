@@ -43,6 +43,7 @@ ohos_unittest("EdmInnerApiUnitTest") {
     "./proxy/bundle_storage_info_test.cpp",
     "./proxy/common_manager_proxy_test.cpp",
     "./proxy/histograms_report_test.cpp",
+    "./proxy/virtual_manager_proxy_test.cpp",
     "./security_manager/allowed_permission_bundle_serializer_test.cpp",
     "./application_manager/allowed_notification_bundles_serializer_test.cpp",
     "./bundle_manager/edm_application_info_test.cpp",
