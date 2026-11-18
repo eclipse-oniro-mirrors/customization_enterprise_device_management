@@ -15,14 +15,14 @@
 | 1.1 | 卓易通在每次安装/卸载拦截判定前，**必须**经 EDM 查询通道拉取 ALL 合并名单：卸载判定查 `getDisallowedUninstallApps`（策略码 1215），安装判定查 `getAllowedInstallApps`（策略码 1216），`queryPolicy=QueryPolicy.ALL`。 | design.md 时序设计 GET 路径（design.md:337-349）；spec.md:63（AC-3.2 ALL=合并去重） |
 | 1.2 | 拉取通道为 EDM 内部查询通道（innerkits GetPolicy 链路，NEW 代 GET 走 `GetPolicyNew`），**不得**依赖 public API（public API 需 admin 身份，卓易通不具备）——通道选型归卓易通仓设计（proposal.md:145 Q-3），本仓保证标准查询链路可用：queryPolicy 由 Ability 读取（enterprise_device_mgr_ability.cpp:1913-1924），SELF 按 UID 解析 admin / ALL 合并（ipolicy_query.cpp:128-171）。 | proposal.md:145（Q-3）；design.md:29 |
 | 1.3 | EDM **不推送**名单变更事件（拉模式；本变更无事件订阅接入，EDM 侧无推送代码，推送/系统参数模式已在 DEC-01 否决）。名单变更后的缓存失效时机由卓易通自行判定。 | proposal.md:131（外部依赖表：拉模式）；design.md:58（非目标：EDM 向卓易通主动推送） |
-| 1.4 | 缓存策略（**建议**）：判定前实时拉取，或短 TTL 缓存 + 判定前刷新；若采用缓存，**建议**在拦截判定的关键路径上重新拉取一次以收敛变更窗口。缓存策略与失效时机的最终定义权在卓易通侧，EDM 不作约束。 | design.md:234（AD-03：拉模式，EDM 无主动推送与可用性保证） |
+| 1.4 | 缓存策略（**建议**）：判定前实时拉取，或短 TTL 缓存 + 判定前刷新；若采用缓存，**建议**在拦截判定的关键路径上重新拉取一次以收敛变更窗口。缓存策略与失效时机的最终定义权在卓易通侧，EDM 不作约束。 | design.md:234（AD-03：拉模式，EDM 无主动推送与可用性保证）；proposal.md:145（假设与开放问题 Q-3：通道与缓存策略选型归卓易通侧） |
 
 ## 2. fail-close 条款（核心，强制）
 
 | # | 条款 | 依据 |
 |---|------|------|
 | 2.1 | 查询失败时卓易通**必须**拒绝本次安装/卸载操作（fail-close），并**必须**记录日志/打点（建议 HiSysEvent，TAG 含名单不可用语义，便于故障归因）；**不得**将任何查询失败等同于空名单放行（fail-open）。 | design.md:48（D-8）；design.md:234（AD-03 缓解）；design.md:307 |
-| 2.2 | 「查询失败」指返回码为**任何非 ERR_OK** 值，包括但不限于：`9200016`（EXECUTE_TIME_OUT，服务超时/不可用）、`9200006`（UID_INVALID，服务端账号校验失败，F-4 修订）、`9200001`（ADMIN_INACTIVE）、`9200002`（BYOD_ADMIN_NOT_SUPPORT）、`201`（PARAM_ERROR/权限校验失败）。卓易通**不得**以白名单式枚举「已知失败码」收窄本条款——未列出的非 ERR_OK 码同样**必须** fail-close。 | spec.md:126-133（错误码定义表）；spec.md:70（AC-3.9）；spec.md:115（E-5）；spec.md:69（AC-3.8/F-4） |
+| 2.2 | 「查询失败」指返回码为**任何非 ERR_OK** 值，包括但不限于：`9200016`（EXECUTE_TIME_OUT，服务超时/不可用）、`9200006`（UID_INVALID，服务端账号校验失败，F-4 修订）、`9200001`（ADMIN_INACTIVE）、`9200002`（ADMIN_EDM_PERMISSION_DENIED）、`201`（PERMISSION_DENIED）、`401`（PARAM_ERROR）。卓易通**不得**以白名单式枚举「已知失败码」收窄本条款——未列出的非 ERR_OK 码同样**必须** fail-close。 | spec.md:126-133（错误码定义表）；spec.md:70（AC-3.9）；spec.md:115（E-5）；spec.md:69（AC-3.8/F-4） |
 | 2.3 | EDM 侧保证 `9200016` 与「空数组」语义可区分（D-8 前提）：`GetPolicyNew` 在 SA 不可得（enterprise_device_mgr_proxy.cpp:707-708）、SendRequest 失败（:712-714）时返回 `EXECUTE_TIME_OUT(9200016)`，并将 reply 中的 `SYSTEM_ABNORMALLY(9200007)` 归一为 `9200016`（:717-720）；正常路径空名单经 reply StringVector 返回空数组且 ret=ERR_OK。卓易通**必须**以「返回码 == ERR_OK」为名单可信（含空名单）的唯一判据，**不得**以「数组为空」推断服务正常。 | design.md:29（9200016 与空名单可区分，D-8 前提）；design.md:267（AD-03 处置）；enterprise_device_mgr_proxy.cpp:691-720 |
 | 2.4 | EDM 侧无独立业务超时定时器；同步 IPC 阻塞上限即 IPC 框架默认超时，超时表现为 `9200016`，按 2.1 处置。 | spec.md:115（E-5） |
 
