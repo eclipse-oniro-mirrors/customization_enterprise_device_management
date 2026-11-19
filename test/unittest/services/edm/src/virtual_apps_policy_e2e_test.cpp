@@ -1074,16 +1074,16 @@ HWTEST_F(VirtualAppsPolicyE2ETest, ConcurrentSetViaServiceChainTest, TestSize.Le
  * @tc.name: InvalidAccount9200012Test
  * @tc.desc: AC-3.8(E-4)/AC-1.6(E-1)：服务端参数校验负例。
  *           (a) 账号不存在：NEW 通道实际返回 UID_INVALID(9200006)。
- *               FINDING-2（规格与实现差异，本 Task 只记录不修改）：spec AC-3.8/E-4 期望 9200012，
- *               而复用的 GetDevicePolicyNew/HandleDevicePolicyNew 账号校验出口为 9200006
- *               (enterprise_device_mgr_ability.cpp:1832/1920)，需规格或产品裁决后同步。
+ *               历史 FINDING-2（规格与实现差异）已消解：spec AC-3.8/E-4 已按 F-4 裁决修订为
+ *               9200006，与复用的 GetDevicePolicyNew/HandleDevicePolicyNew 账号校验出口一致
+ *               (enterprise_device_mgr_ability.cpp:1832/1920)。
  *           (b) 名单超限：服务端唯一真实 9200019 出口，超限拒绝且已存名单不变（原子拒绝）。
  * @tc.type: FUNC
  */
 HWTEST_F(VirtualAppsPolicyE2ETest, InvalidAccount9200012Test, TestSize.Level1)
 {
     for (uint32_t code : VirtualPolicyCodes()) {
-        /* (a) 账号不存在 → 服务端拒绝，返回明确错误码（实测 9200006，见 FINDING-2） */
+        /* (a) 账号不存在 → 服务端拒绝，返回明确错误码（9200006，spec 已按 F-4 修订一致） */
         EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists)
             .WillRepeatedly(DoAll(SetArgReferee<1>(false), Return(ERR_OK)));
         std::vector<std::string> apps;

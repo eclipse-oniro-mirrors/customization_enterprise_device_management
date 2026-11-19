@@ -30,6 +30,8 @@ using namespace OHOS::EDM;
  * （packageNames 非字符串数组 / accountId 非无符号整数 number / queryPolicy 非 number），
  * 统一抛 PARAMETER_VERIFICATION_FAILED(9200012, NUMBER)，不使用 401；框架内部 401 路径仅兜底。
  * queryPolicy 值域不校验，非法值由框架 QueryPolicyArgToData 回退 SELF（AC-3.3）。
+ * 显式传入 undefined 的 queryPolicy（TS 可选参常见调用形态）视同缺省，跳过类型校验由框架回退
+ * SELF；null 及其它非 number 类型仍抛 9200012。
  */
 static bool PreValidateStringArrayArg(napi_env env, napi_value arg)
 {
@@ -76,6 +78,12 @@ static bool PreValidateNumberArg(napi_env env, napi_value arg)
     return napi_typeof(env, arg, &type) == napi_ok && type == napi_number;
 }
 
+static bool IsUndefinedArg(napi_env env, napi_value arg)
+{
+    napi_valuetype type = napi_undefined;
+    return napi_typeof(env, arg, &type) == napi_ok && type == napi_undefined;
+}
+
 static void ThrowPreValidateError(napi_env env, const std::string &methodName, const std::string &reason)
 {
     EDMLOGE("%{public}s parameter pre-validation failed: %{public}s", methodName.c_str(), reason.c_str());
@@ -101,7 +109,8 @@ static bool PreValidateVirtualAppsArgs(napi_env env, napi_callback_info info, co
                 "accountId must be an integer number in [0, UINT32_MAX]");
             return false;
         }
-        if (argc >= ARGS_SIZE_TWO && !PreValidateNumberArg(env, argv[1])) {
+        /* 显式 undefined 视同缺省（AC-3.3 缺省=SELF），跳过类型校验；null 及其它非 number 仍拒绝 */
+        if (argc >= ARGS_SIZE_TWO && !IsUndefinedArg(env, argv[1]) && !PreValidateNumberArg(env, argv[1])) {
             ThrowPreValidateError(env, methodName, "queryPolicy must be a number");
             return false;
         }
