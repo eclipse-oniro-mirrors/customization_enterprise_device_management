@@ -49,14 +49,14 @@ const std::string TEST_INSTALL_PREFIX = "com.edm.test.installOver";
 const std::string TEST_INSTALL_FILL_PREFIX = "com.edm.test.installFill";
 const std::string TEST_INSTALL_NEW_APP_0 = "com.edm.test.installNew0";
 const std::string TEST_INSTALL_NEW_APP_1 = "com.edm.test.installNew1";
-const int32_t INSTALL_OVER_MAX_ERR_CODE = 9200012;
+const int32_t INSTALL_OVER_MAX_ERR_CODE = 9200019;
 
 namespace {
 template <typename T>
 void InitInstallStorageAttributes(T &plugin)
 {
     plugin.maxListSize_ = EdmConstants::APPID_MAX_SIZE;
-    plugin.overMaxReturnErrCode_ = EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    plugin.overMaxReturnErrCode_ = EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
 }
 
 std::vector<std::string> MakeInstallApps(uint32_t count, const std::string &prefix)
@@ -120,7 +120,7 @@ HWTEST_F(AllowedInstallAppsPluginTest, InitPluginAttributeTest, TestSize.Level1)
     EXPECT_EQ(pluginTemplate->GetPolicyName(), PolicyName::POLICY_ALLOWED_INSTALL_APPS);
     EXPECT_TRUE(pluginTemplate->NeedSavePolicy());
     EXPECT_EQ(plugin.maxListSize_, EdmConstants::APPID_MAX_SIZE);
-    EXPECT_EQ(plugin.overMaxReturnErrCode_, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    EXPECT_EQ(plugin.overMaxReturnErrCode_, EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
 }
 
 /**
@@ -214,7 +214,7 @@ HWTEST_F(AllowedInstallAppsPluginTest, EmptyArrayNoopTest, TestSize.Level1)
 
 /**
  * @tc.name: OverSizeRejectTest
- * @tc.desc: Test over-size input and over-size merge both return 9200012 with data unchanged (AC-2.x, I-2/I-5).
+ * @tc.desc: Test over-size input and over-size merge both return 9200019 with data unchanged (AC-2.x, I-2/I-5).
  * @tc.type: FUNC
  */
 HWTEST_F(AllowedInstallAppsPluginTest, OverSizeRejectTest, TestSize.Level1)
@@ -226,7 +226,7 @@ HWTEST_F(AllowedInstallAppsPluginTest, OverSizeRejectTest, TestSize.Level1)
 
     std::vector<std::string> overSizeData = MakeInstallApps(EdmConstants::APPID_MAX_SIZE + 1, TEST_INSTALL_PREFIX);
     ErrCode ret = plugin.OnBasicSetPolicy(overSizeData, currentData, mergeData, DEFAULT_USER_ID);
-    EXPECT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    EXPECT_TRUE(ret == EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
     EXPECT_EQ(ret, INSTALL_OVER_MAX_ERR_CODE);
     EXPECT_TRUE(currentData.empty());
     EXPECT_TRUE(mergeData.empty());
@@ -238,7 +238,7 @@ HWTEST_F(AllowedInstallAppsPluginTest, OverSizeRejectTest, TestSize.Level1)
 
     std::vector<std::string> newApps = {TEST_INSTALL_NEW_APP_0, TEST_INSTALL_NEW_APP_1};
     ret = plugin.OnBasicSetPolicy(newApps, currentData, mergeData, DEFAULT_USER_ID);
-    EXPECT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    EXPECT_TRUE(ret == EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
     EXPECT_EQ(ret, INSTALL_OVER_MAX_ERR_CODE);
     EXPECT_EQ(currentData.size(), static_cast<size_t>(EdmConstants::APPID_MAX_SIZE - 1));
     EXPECT_EQ(mergeData.size(), static_cast<size_t>(EdmConstants::APPID_MAX_SIZE - 1));

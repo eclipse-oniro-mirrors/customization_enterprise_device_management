@@ -35,7 +35,7 @@ void AllowedInstallAppsPlugin::InitPlugin(
     ptr->SetOnHandlePolicyListener(&AllowedInstallAppsPlugin::OnBasicRemovePolicy, FuncOperateType::REMOVE);
     ptr->SetOnAdminRemoveListener(&AllowedInstallAppsPlugin::OnBasicAdminRemove);
     maxListSize_ = EdmConstants::APPID_MAX_SIZE;
-    overMaxReturnErrCode_ = EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    overMaxReturnErrCode_ = EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
 }
 } // namespace EDM
 } // namespace OHOS

@@ -158,7 +158,7 @@ public:
     VirtualAppsListSimulator()
     {
         maxListSize_ = EdmConstants::APPID_MAX_SIZE;
-        overMaxReturnErrCode_ = EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+        overMaxReturnErrCode_ = EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
     }
 };
 } // namespace
@@ -1077,7 +1077,7 @@ HWTEST_F(VirtualAppsPolicyE2ETest, ConcurrentSetViaServiceChainTest, TestSize.Le
  *               FINDING-2（规格与实现差异，本 Task 只记录不修改）：spec AC-3.8/E-4 期望 9200012，
  *               而复用的 GetDevicePolicyNew/HandleDevicePolicyNew 账号校验出口为 9200006
  *               (enterprise_device_mgr_ability.cpp:1832/1920)，需规格或产品裁决后同步。
- *           (b) 名单超限：服务端唯一真实 9200012 出口，超限拒绝且已存名单不变（原子拒绝）。
+ *           (b) 名单超限：服务端唯一真实 9200019 出口，超限拒绝且已存名单不变（原子拒绝）。
  * @tc.type: FUNC
  */
 HWTEST_F(VirtualAppsPolicyE2ETest, InvalidAccount9200012Test, TestSize.Level1)
@@ -1095,12 +1095,12 @@ HWTEST_F(VirtualAppsPolicyE2ETest, InvalidAccount9200012Test, TestSize.Level1)
         EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists)
             .WillRepeatedly(DoAll(SetArgReferee<1>(true), Return(ERR_OK)));
 
-        /* (b) 名单超限 → 9200012（overMaxReturnErrCode_，DEC-07）且不落库 */
+        /* (b) 名单超限 → 9200019（overMaxReturnErrCode_，DEC-07/F-7）且不落库 */
         ASSERT_EQ(SimulateSet(E2E_ADMIN_A, code, {E2E_APP_A}), ERR_OK);
         std::vector<std::string> overSizeInput = MakeApps(EdmConstants::APPID_MAX_SIZE + 1, E2E_OVER_SIZE_PREFIX);
         ErrCode overSizeRet = SimulateSet(E2E_ADMIN_A, code, overSizeInput);
-        EXPECT_EQ(overSizeRet, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
-        EXPECT_EQ(overSizeRet, 9200012);
+        EXPECT_EQ(overSizeRet, EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
+        EXPECT_EQ(overSizeRet, 9200019);
         apps.clear();
         ASSERT_EQ(QueryViaService(code, static_cast<int32_t>(QueryPolicy::ALL), true, apps), ERR_OK);
         EXPECT_EQ(SortedUnique(apps), SortedUnique({E2E_APP_A}));
@@ -1110,7 +1110,7 @@ HWTEST_F(VirtualAppsPolicyE2ETest, InvalidAccount9200012Test, TestSize.Level1)
         ASSERT_EQ(SimulateSet(E2E_ADMIN_A, code, MakeApps(EdmConstants::APPID_MAX_SIZE - 1, E2E_OVER_SIZE_PREFIX)),
             ERR_OK);
         ErrCode mergeOverSizeRet = SimulateSet(E2E_ADMIN_A, code, {E2E_APP_B, E2E_APP_C});
-        EXPECT_EQ(mergeOverSizeRet, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+        EXPECT_EQ(mergeOverSizeRet, EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
         apps.clear();
         ASSERT_EQ(QueryViaService(code, static_cast<int32_t>(QueryPolicy::ALL), true, apps), ERR_OK);
         EXPECT_EQ(apps.size(), static_cast<size_t>(EdmConstants::APPID_MAX_SIZE));

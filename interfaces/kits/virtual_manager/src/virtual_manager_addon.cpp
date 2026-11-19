@@ -15,6 +15,8 @@
 
 #include "virtual_manager_addon.h"
 
+#include <cmath>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -22,6 +24,103 @@
 #include "napi_edm_adapter.h"
 
 using namespace OHOS::EDM;
+
+/*
+ * F-7/DEC-09: addon 参数预校验 helper。在框架 JsObjectToDataNew 解析之前拦截非法入参
+ * （packageNames 非字符串数组 / accountId 非无符号整数 number / queryPolicy 非 number），
+ * 统一抛 PARAMETER_VERIFICATION_FAILED(9200012, NUMBER)，不使用 401；框架内部 401 路径仅兜底。
+ * queryPolicy 值域不校验，非法值由框架 QueryPolicyArgToData 回退 SELF（AC-3.3）。
+ */
+static bool PreValidateStringArrayArg(napi_env env, napi_value arg)
+{
+    bool isArray = false;
+    if (napi_is_array(env, arg, &isArray) != napi_ok || !isArray) {
+        return false;
+    }
+    uint32_t length = 0;
+    if (napi_get_array_length(env, arg, &length) != napi_ok) {
+        return false;
+    }
+    for (uint32_t i = 0; i < length; i++) {
+        napi_value element = nullptr;
+        if (napi_get_element(env, arg, i, &element) != napi_ok || element == nullptr) {
+            return false;
+        }
+        napi_valuetype type = napi_undefined;
+        if (napi_typeof(env, element, &type) != napi_ok || type != napi_string) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool PreValidateAccountIdArg(napi_env env, napi_value arg)
+{
+    napi_valuetype type = napi_undefined;
+    if (napi_typeof(env, arg, &type) != napi_ok || type != napi_number) {
+        return false;
+    }
+    double value = 0.0;
+    if (napi_get_value_double(env, arg, &value) != napi_ok) {
+        return false;
+    }
+    if (!(value >= 0.0) || value > static_cast<double>(UINT32_MAX)) {
+        return false;
+    }
+    return value == std::floor(value);
+}
+
+static bool PreValidateNumberArg(napi_env env, napi_value arg)
+{
+    napi_valuetype type = napi_undefined;
+    return napi_typeof(env, arg, &type) == napi_ok && type == napi_number;
+}
+
+static void ThrowPreValidateError(napi_env env, const std::string &methodName, const std::string &reason)
+{
+    EDMLOGE("%{public}s parameter pre-validation failed: %{public}s", methodName.c_str(), reason.c_str());
+    napi_throw(env, CreateError(env, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED, ErrcodeType::NUMBER));
+}
+
+static bool PreValidateVirtualAppsArgs(napi_env env, napi_callback_info info, const std::string &methodName,
+    bool isGet)
+{
+    size_t argc = ARGS_SIZE_TWO;
+    napi_value argv[ARGS_SIZE_TWO] = {nullptr};
+    if (napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr) != napi_ok) {
+        ThrowPreValidateError(env, methodName, "napi_get_cb_info failed");
+        return false;
+    }
+    if (isGet) {
+        if (argc < ARGS_SIZE_ONE) {
+            ThrowPreValidateError(env, methodName, "accountId is required");
+            return false;
+        }
+        if (!PreValidateAccountIdArg(env, argv[0])) {
+            ThrowPreValidateError(env, methodName,
+                "accountId must be an integer number in [0, UINT32_MAX]");
+            return false;
+        }
+        if (argc >= ARGS_SIZE_TWO && !PreValidateNumberArg(env, argv[1])) {
+            ThrowPreValidateError(env, methodName, "queryPolicy must be a number");
+            return false;
+        }
+        return true;
+    }
+    if (argc < ARGS_SIZE_TWO) {
+        ThrowPreValidateError(env, methodName, "packageNames and accountId are required");
+        return false;
+    }
+    if (!PreValidateStringArrayArg(env, argv[0])) {
+        ThrowPreValidateError(env, methodName, "packageNames must be an array of strings");
+        return false;
+    }
+    if (!PreValidateAccountIdArg(env, argv[1])) {
+        ThrowPreValidateError(env, methodName, "accountId must be an integer number in [0, UINT32_MAX]");
+        return false;
+    }
+    return true;
+}
 
 napi_value VirtualManagerAddon::Init(napi_env env, napi_value exports)
 {
@@ -59,6 +158,9 @@ napi_value VirtualManagerAddon::AddOrRemoveDisallowedUninstallApps(napi_env env,
     addonMethodSign.argsType = {EdmAddonCommonType::ARRAY_STRING, EdmAddonCommonType::USERID};
     addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
+    if (!PreValidateVirtualAppsArgs(env, info, addonMethodSign.name, false)) {
+        return nullptr;
+    }
     AdapterAddonData adapterAddonData{};
     napi_value result = JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData);
     if (result == nullptr) {
@@ -82,6 +184,9 @@ napi_value VirtualManagerAddon::GetDisallowedUninstallApps(napi_env env, napi_ca
     addonMethodSign.methodAttribute = MethodAttribute::GET;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
     addonMethodSign.defaultArgSize = 1;
+    if (!PreValidateVirtualAppsArgs(env, info, addonMethodSign.name, true)) {
+        return nullptr;
+    }
     AdapterAddonData adapterAddonData{};
     napi_value result = JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData);
     if (result == nullptr) {
@@ -126,6 +231,9 @@ napi_value VirtualManagerAddon::AddOrRemoveAllowedInstallApps(napi_env env, napi
     addonMethodSign.argsType = {EdmAddonCommonType::ARRAY_STRING, EdmAddonCommonType::USERID};
     addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
+    if (!PreValidateVirtualAppsArgs(env, info, addonMethodSign.name, false)) {
+        return nullptr;
+    }
     AdapterAddonData adapterAddonData{};
     napi_value result = JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData);
     if (result == nullptr) {
@@ -149,6 +257,9 @@ napi_value VirtualManagerAddon::GetAllowedInstallApps(napi_env env, napi_callbac
     addonMethodSign.methodAttribute = MethodAttribute::GET;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
     addonMethodSign.defaultArgSize = 1;
+    if (!PreValidateVirtualAppsArgs(env, info, addonMethodSign.name, true)) {
+        return nullptr;
+    }
     AdapterAddonData adapterAddonData{};
     napi_value result = JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData);
     if (result == nullptr) {
