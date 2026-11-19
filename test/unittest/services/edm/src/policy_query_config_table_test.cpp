@@ -188,6 +188,7 @@ static std::unordered_map<uint32_t, std::string> BuildExpectedSuperPermMap()
     map[EdmInterfaceCode::DISALLOW_RS232] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
     map[EdmInterfaceCode::DISALLOW_X_KEY] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
     map[EdmInterfaceCode::DISALLOW_RECENT_TASKS] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
+    map[EdmInterfaceCode::DISALLOW_MULTI_WINDOW_DOCK] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
     map[EdmInterfaceCode::DISALLOW_CONTROL_CENTER] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
     map[EdmInterfaceCode::DISALLOW_NOTIFICATION_CENTER] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
     map[EdmInterfaceCode::DISALLOWED_ADVANCED_MESSAGE] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
@@ -448,6 +449,9 @@ HWTEST_F(PolicyQueryConfigTableTest, TestRestrictionNoByodEntries, TestSize.Leve
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOWED_MULTI_WINDOW);
 #endif
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOWED_FREE_WINDOW);
+#ifndef FEATURE_PC_ONLY
+    superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_MULTI_WINDOW_DOCK);
+#endif
 #ifdef OS_ACCOUNT_EDM_ENABLE
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_MODIFY_WALLPAPER);
 #endif
@@ -617,6 +621,15 @@ HWTEST_F(PolicyQueryConfigTableTest, TestInvalidCode, TestSize.Level1)
     ASSERT_EQ(entry, nullptr);
 }
 
+HWTEST_F(PolicyQueryConfigTableTest, TestControlPanelRestrictedHasNoQueryEntry, TestSize.Level1)
+{
+    // CONTROL_PANEL_RESTRICTED must fall back to the plugin OnGetPolicy so that
+    // the device-level persist value is used instead of a per-admin policy value.
+    const PolicyQueryConfigEntry* entry =
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::CONTROL_PANEL_RESTRICTED);
+    ASSERT_EQ(entry, nullptr);
+}
+
 HWTEST_F(PolicyQueryConfigTableTest, TestInstallDeviceCertificateConfigEntry, TestSize.Level1)
 {
     const PolicyQueryConfigEntry* entry =
@@ -684,7 +697,7 @@ HWTEST_F(ConfigTableVirtualAppsTest, TestVirtualAppsEntriesExist, TestSize.Level
         PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::ALLOWED_INSTALL_APPS);
     ASSERT_NE(installEntry, nullptr);
     ASSERT_EQ(installEntry->code, static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS));
-    ASSERT_EQ(installEntry->code, static_cast<uint32_t>(1216));
+    ASSERT_EQ(installEntry->code, static_cast<uint32_t>(1226));
 }
 
 HWTEST_F(ConfigTableVirtualAppsTest, TestDisallowedUninstallAppsConfig, TestSize.Level1)

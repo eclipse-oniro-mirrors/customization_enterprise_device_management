@@ -21,7 +21,9 @@
 #include "ienterprise_admin.h"
 #include "policy_struct.h"
 #include "external_storage_device_info.h"
+#include "notification_received_info.h"
 #include "sms_receive_info.h"
+#include "usb_device_info.h"
 
 namespace OHOS {
 namespace EDM {
@@ -62,7 +64,11 @@ public:
 
     bool OnPasswordFailed(int32_t cumulativeFailedCount, int32_t userId) override;
 
+    bool OnNotificationReceived(const NotificationReceivedInfo &info) override;
+
     bool OnSmsReceived(const SmsReceiveInfo &smsInfo) override;
+
+    bool OnUsbDeviceAdded(const UsbDeviceInfo &usbDeviceInfo) override;
 
     bool IsValid();
 private:

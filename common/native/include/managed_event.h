@@ -41,8 +41,10 @@ enum class ManagedEvent : uint32_t {
     APP_MARKET_DOWNLOAD = 105,
     APP_MARKET_INSTALL = 106,
     UNMOUNT_EXTERNAL_STORAGE_DEVICE = 107,
+    USB_DEVICE_ADDED = 108,
     // 监听短信广播事件，只能subscribeSmsEvent接口能听，通用监听接口不可以监听。
     SMS_RECEIVED = 10000,
+    NOTIFICATION_RECEIVED = 10001,
 };
 } // namespace EDM
 } // namespace OHOS

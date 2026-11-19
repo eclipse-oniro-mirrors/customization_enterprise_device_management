@@ -24,6 +24,7 @@
 #include "external_storage_device_info.h"
 #include "policy_changed_event.h"
 #include "sms_receive_info.h"
+#include "usb_device_info.h"
 
 namespace OHOS {
 namespace EDM {
@@ -147,6 +148,14 @@ void EnterpriseAdminStub::InitOtherHandleFuncs()
         [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
             return OnSmsReceivedInner(code, data, reply);
         };
+    handleFuncMap_[IEnterpriseAdmin::COMMAND_ON_USB_DEVICE_ADDED] =
+        [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
+            return OnUsbDeviceAddedInner(code, data, reply);
+        };
+    handleFuncMap_[IEnterpriseAdmin::COMMAND_ON_NOTIFICATION_RECEIVED] =
+        [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
+            return OnNotificationReceivedInner(code, data, reply);
+        };
 }
 
 int32_t EnterpriseAdminStub::CallFuncByCode(uint32_t code, MessageParcel& data, MessageParcel& reply,
@@ -175,6 +184,17 @@ bool EnterpriseAdminStub::OnSmsReceivedInner(uint32_t code, MessageParcel& data,
         return false;
     }
     return OnSmsReceived(*smsInfo);
+}
+
+bool EnterpriseAdminStub::OnUsbDeviceAddedInner(uint32_t code, MessageParcel& data, MessageParcel& reply)
+{
+    EDMLOGI("EnterpriseAdminStub::OnUsbDeviceAddedInner");
+    UsbDeviceInfo usbDeviceInfo;
+    if (!UsbDeviceInfo::Unmarshalling(data, usbDeviceInfo)) {
+        EDMLOGE("OnUsbDeviceAddedInner read usbDeviceInfo failed");
+        return false;
+    }
+    return OnUsbDeviceAdded(usbDeviceInfo);
 }
 
 bool EnterpriseAdminStub::OnAdminInner(uint32_t code, MessageParcel& data, MessageParcel& reply)
@@ -283,6 +303,17 @@ bool EnterpriseAdminStub::OnPasswordFailedInner(uint32_t code, MessageParcel& da
     int32_t cumulativeFailedCount = data.ReadInt32();
     int32_t userId = data.ReadInt32();
     return OnPasswordFailed(cumulativeFailedCount, userId);
+}
+
+bool EnterpriseAdminStub::OnNotificationReceivedInner(uint32_t code, MessageParcel& data, MessageParcel& reply)
+{
+    EDMLOGI("EnterpriseAdminStub::OnNotificationReceivedInner");
+    std::unique_ptr<NotificationReceivedInfo> info(NotificationReceivedInfo::Unmarshalling(data));
+    if (info == nullptr) {
+        EDMLOGE("OnNotificationReceivedInner read info failed");
+        return false;
+    }
+    return OnNotificationReceived(*info);
 }
 
 int32_t EnterpriseAdminStub::OnRemoteRequest(uint32_t code, MessageParcel& data, MessageParcel& reply,

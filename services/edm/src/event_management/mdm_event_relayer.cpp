@@ -175,6 +175,14 @@ void MdmEventRelayer::RegisterUnmountExternalStorageDeviceStrategies()
     };
 }
 
+void MdmEventRelayer::RegisterUsbDeviceAddedStrategies()
+{
+    strategyFactories_[ManagedEvent::USB_DEVICE_ADDED] =
+        [](const EdmEventData &data) -> std::shared_ptr<ICallbackStrategy> {
+        return std::make_shared<UsbDeviceAddedStrategy>(data.usbDeviceInfo);
+    };
+}
+
 void MdmEventRelayer::RegisterPasswordFailedStrategies()
 {
     strategyFactories_[ManagedEvent::PASSWORD_FAILED] =
@@ -185,6 +193,14 @@ void MdmEventRelayer::RegisterPasswordFailedStrategies()
             return nullptr;
         }
         return std::make_shared<PasswordFailedStrategy>(data.passwordFailedCount, data.userId);
+    };
+}
+
+void MdmEventRelayer::RegisterNotificationReceivedStrategies()
+{
+    strategyFactories_[ManagedEvent::NOTIFICATION_RECEIVED] =
+        [](const EdmEventData &data) -> std::shared_ptr<ICallbackStrategy> {
+        return std::make_shared<NotificationReceivedStrategy>(data.notificationReceivedInfo);
     };
 }
 
@@ -240,7 +256,9 @@ void MdmEventRelayer::RegisterStrategyFactories()
     RegisterAccountStrategies();
     RegisterDeviceStrategies();
     RegisterUnmountExternalStorageDeviceStrategies();
+    RegisterUsbDeviceAddedStrategies();
     RegisterPasswordFailedStrategies();
+    RegisterNotificationReceivedStrategies();
     RegisterSmsReceivedStrategies();
 }
 

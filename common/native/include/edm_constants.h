@@ -77,6 +77,7 @@ namespace EdmConstants {
     const char* const PERMISSION_TAG_NORMAL = "normal";
     const char* const SCENE_APP_UNINSTALL = "app_uninstall";
     const char* const EDM_CONFIG_CHANGED_EVENT = "usual.event.EDM_CONFIG_CHANGED";
+    const char* const CONTROL_CENTER_BUNDLE_NAME = "com.ohos.sceneboard";
 
     const char* const DISALLOW_FOR_ACCOUNT_TYPE = "disallowForAccount";
     const char* const FINGERPRINT_AUTH_TYPE = "fingerprintAuth";
@@ -87,6 +88,14 @@ namespace EdmConstants {
     const char* const MANAGED_TIPS_DISABLED = "persist.edm.show_managed_tips_disabled";
     const char* const ENTERPRISE_MANAGED_TIPS_ON_SETTINGS = "enterpriseManagedTipsOnSettings";
     const char* const MANAGED_TIPS_DISABLED_ON_SETTINGS = "persist.edm.show_settings_managed_tips_disabled";
+
+    const char* const ENTERPRISE_DISPLAY_INFO = "enterpriseDisplayInfo";
+    const char* const ENTERPRISE_DISPLAY_INFO_NAME = "enterpriseName";
+    const char* const ENTERPRISE_DISPLAY_INFO_DEFAULT = "default";
+    constexpr uint32_t MIN_ENTERPRISE_NAME_LENGTH = 1;
+    constexpr uint32_t MAX_ENTERPRISE_NAME_LENGTH = 30;
+    constexpr uint32_t MAX_ENTERPRISE_DISPLAY_LANGUAGE_COUNT = 5;
+    constexpr uint32_t MAX_ENTERPRISE_DISPLAY_INFO_LENGTH = 4096;
 
     const char* const DEVICE_MANAGEMENT_TEXT = "DeviceManagement";
     const char* const MANAGEMENT_NOTIFICATION_TIPS = "management_notification_tips";
@@ -119,9 +128,16 @@ namespace EdmConstants {
     // 外置存储设备挂载拦截使能persist参数
     constexpr const char* PARAM_EDM_ENABLE_EXTERNAL_STORAGE_MOUNT_INTERCEPT =
         "persist.edm.enable_external_storage_mount_intercept";
+
+    // 控制中心图标裁剪管控标记persist参数
+    constexpr const char* PARAM_EDM_CONTROL_PANEL_RESTRICTED = "persist.edm.control_panel_restricted";
     
     // 网络共享MAC地址可用名单管控使能persist参数，可用名单不为空时为true，可用名单为空时为false
     const char* const PERSIST_EDM_HOTSPOT_CLIENT_POLICY_ENABLED = "persist.edm.is_hotspot_client_policy_enabled";
+
+    // USB 拦截管控使能 persist 参数（以需求/SDK 为准：true/false）
+    constexpr const char* PARAM_EDM_USB_INTERCEPT_ENABLE =
+        "persist.edm.usb.intercept_enable";
 
     namespace ApplicationManager {
         const char* const PARAM_EDM_KIOSK_ALLOW_NOTIFICATION_CENTER = "persist.edm.kiosk.allow_notification_center";
@@ -318,7 +334,7 @@ namespace EdmConstants {
     } // namespace MobileData
 
     namespace CallPolicy {
-        constexpr uint32_t NUMBER_LIST_MAX_SIZE = 1000;
+        constexpr uint32_t NUMBER_LIST_MAX_SIZE = 10000;
         const std::string OUTGOING = "outgoing";
         const std::string INCOMING = "incoming";
     }
@@ -572,6 +588,7 @@ namespace PolicyName {
     const char* const POLICY_DISALLOW_UINPUT = "disallow_uinput";
     const char* const POLICY_DISALLOW_X_KEY = "disallow_x_key";
     const char* const POLICY_DISALLOW_RECENT_TASKS = "disallow_recent_tasks";
+    const char* const POLICY_DISALLOW_MULTI_WINDOW_DOCK = "disallow_multi_window_dock";
     const char* const POLICY_DISALLOW_CONTROL_CENTER = "disallow_control_center";
     const char* const POLICY_DISALLOW_NOTIFICATION_CENTER = "disallow_notification_center";
     const char* const POLICY_DISABLED_ACTIVATION_LOCK = "disable_activation_lock";
@@ -591,6 +608,7 @@ namespace PolicyName {
     const char* const POLICY_PUBLISH_FORM_TO_DESKTOP = "publish_form_to_desktop";
     const char* const POLICY_REMOVE_ALL_NOTIFICATIONS = "remove_all_notifications";
     const char* const POLICY_ENABLED_NOTIFICATION_BUNDLES = "enabled_notification_bundles";
+    const char* const POLICY_REMOVE_NOTIFICATION = "remove_notification";
     // closed-source
     const char* const POLICY_GET_DEVICE_ENCRYPTION_STATUS = "get_device_encryption_status";
     const char* const POLICY_GET_DISPLAY_VERSION = "get_display_version";
@@ -629,6 +647,9 @@ namespace PolicyName {
     const char* const POLICY_EXTERNAL_STORAGE_INTERCEPT_ENABLE = "external_storage_intercept_enable";
     const char* const POLICY_EXTERNAL_STORAGE_DEVICE_MOUNT_POLICY = "external_storage_device_mount_policy";
     const char* const POLICY_EXTERNAL_STORAGE_DEVICE_INFOS = "external_storage_device_infos";
+    const char* const POLICY_USB_INTERCEPT_ENABLE = "usb_intercept_enable";
+    const char* const POLICY_USB_DEVICE_INFOS = "usb_device_infos";
+    const char* const POLICY_SET_USB_DEVICE_STATES = "set_usb_device_states";
     const char* const POLICY_DISABLE_SUPER_PRIVACY_MODE = "disable_super_privacy_mode";
     const char* const POLICY_DISALLOWED_PACKET_FILTERING = "disallowed_packet_filtering";
     const char* const POLICY_VOLUME_DEGREE = "volume_degree";
@@ -645,6 +666,9 @@ namespace PolicyName {
     const char* const POLICY_DISALLOW_PARENT_CONTROL = "disallow_parent_control";
     const char* const POLICY_GET_APPLICATION_ICON_DATA = "get_application_icon_data";
     const char* const POLICY_DISALLOW_INSTALL_DEVICE_CERTIFICATE = "disallow_install_device_certificate";
+    const char* const POLICY_CONTROL_PANEL_RESTRICTED = "control_panel_restricted";
+    const char* const POLICY_CONTROL_PANEL_QUICK_TOGGLE_LIST = "control_panel_quick_toggle_list";
+    const char* const POLICY_CONTROL_PANEL_TOP_TOGGLE_LIST = "control_panel_top_toggle_list";
 } // namespace PolicyName
 } // namespace EDM
 } // namespace OHOS

@@ -1432,6 +1432,9 @@ ErrCode EnterpriseDeviceMgrAbility::RemoveAdminAndAdminPolicy(const std::string 
 #ifndef FEATURE_PC_ONLY
     SensitiveCallNotifyManager::GetInstance()->ClearByAdmin(adminName, userId);
 #endif
+    if (!AdminManager::GetInstance()->IsSuperAdminExist()) {
+        ClearEnterpriseDisplayInfo();
+    }
     return ERR_OK;
 }
 
@@ -1579,6 +1582,26 @@ ErrCode EnterpriseDeviceMgrAbility::DoDisableAdmin(const std::string &bundleName
 }
 
 // LCOV_EXCL_START
+void EnterpriseDeviceMgrAbility::OnAdminDisabled(std::shared_ptr<Admin> admin, int32_t userId, AdminType adminType)
+{
+    OnAdminEnabled(admin->adminInfo_.packageName_, admin->adminInfo_.className_,
+        IEnterpriseAdmin::COMMAND_ON_ADMIN_DISABLED, userId);
+    auto superAdmin = AdminManager::GetInstance()->GetSuperAdmin();
+    if (superAdmin != nullptr && adminType == AdminType::NORMAL) {
+        OnAdminEnabled(superAdmin->adminInfo_, IEnterpriseAdmin::COMMAND_ON_DEVICE_ADMIN_DISABLED,
+            userId, admin->adminInfo_.packageName_);
+    }
+#ifndef FEATURE_PC_ONLY
+    if (!admin->adminInfo_.isDebug_ &&
+        admin->adminInfo_.enableSource_ == EnableSource::DEPLOY &&
+        !GetPermissionChecker()->CheckIsNativeCall()) {
+        ExtInfoManager::GetInstance()->NotifyAdminDisabled(
+            static_cast<int32_t>(admin->adminInfo_.adminType_),
+            admin->adminInfo_.packageName_);
+    }
+#endif
+}
+
 ErrCode EnterpriseDeviceMgrAbility::DoDisableAdmin(std::shared_ptr<Admin> admin, int32_t userId, AdminType adminType)
 {
     if (admin->IsSuperAdmin() && FAILED(RemoveSuperAdminAndAdminPolicy(admin->adminInfo_.packageName_))) {
@@ -1601,13 +1624,7 @@ ErrCode EnterpriseDeviceMgrAbility::DoDisableAdmin(std::shared_ptr<Admin> admin,
         DelayUnloadManager::GetInstance()->TryStartDelayUnload();
         EdmDataAbilityUtils::UpdateSettingsData(KEY_EDM_DISPLAY, "false");
     }
-    OnAdminEnabled(admin->adminInfo_.packageName_, admin->adminInfo_.className_,
-        IEnterpriseAdmin::COMMAND_ON_ADMIN_DISABLED, userId);
-    auto superAdmin = AdminManager::GetInstance()->GetSuperAdmin();
-    if (superAdmin != nullptr && adminType == AdminType::NORMAL) {
-        OnAdminEnabled(superAdmin->adminInfo_, IEnterpriseAdmin::COMMAND_ON_DEVICE_ADMIN_DISABLED,
-            userId, admin->adminInfo_.packageName_);
-    }
+    OnAdminDisabled(admin, userId, adminType);
     if (admin->IsDisallowedUninstall()) {
         if (admin->IsAllowedAcrossAccountSetPolicy()) {
             DelDisallowUninstallApp(admin->adminInfo_.packageName_);
@@ -2355,7 +2372,7 @@ ErrCode EnterpriseDeviceMgrAbility::HandleSmsEvent(bool subscribe)
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 #endif
     AppExecFwk::ElementName admin;
-    ErrCode ret = GetCallingSda(admin);
+    ErrCode ret = GetCallingSda(admin, static_cast<uint32_t>(EdmInterfaceCode::SUBSCRIBE_SMS_EVENT));
     RETURN_IF_FAILED(ret);
     if (!GetPermissionChecker()->CheckCallerPermission(admin.GetBundleName(),
         EdmPermission::PERMISSION_ENTERPRISE_RECEIVE_SMS)) {
@@ -2393,7 +2410,53 @@ ErrCode EnterpriseDeviceMgrAbility::HandleSmsEvent(bool subscribe)
     return ERR_OK;
 }
 
-ErrCode EnterpriseDeviceMgrAbility::GetCallingSda(AppExecFwk::ElementName &admin)
+ErrCode EnterpriseDeviceMgrAbility::SubscribeNotificationEvent()
+{
+    return HandleNotificationEvent(true);
+}
+
+ErrCode EnterpriseDeviceMgrAbility::UnsubscribeNotificationEvent()
+{
+    return HandleNotificationEvent(false);
+}
+
+ErrCode EnterpriseDeviceMgrAbility::HandleNotificationEvent(bool subscribe)
+{
+    AppExecFwk::ElementName admin;
+    auto interfaceCode = subscribe ? EdmInterfaceCode::SUBSCRIBE_NOTIFICATION_EVENT
+        : EdmInterfaceCode::UNSUBSCRIBE_NOTIFICATION_EVENT;
+    ErrCode ret = GetCallingSda(admin, static_cast<uint32_t>(interfaceCode));
+    RETURN_IF_FAILED(ret);
+    if (!GetPermissionChecker()->CheckCallerPermission(admin.GetBundleName(),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NOTIFICATION)) {
+        EDMLOGE("HandleNotificationEvent: %{public}s has no permission to manage notification.",
+            admin.GetBundleName().c_str());
+        return EdmReturnErrCode::PERMISSION_DENIED;
+    }
+    int32_t userId = EdmConstants::DEFAULT_USER_ID;
+    {
+        std::unique_lock<std::shared_mutex> autoLock(adminLock_);
+        std::shared_ptr<Admin> adminItem = AdminManager::GetInstance()->GetAdminByPkgName(admin.GetBundleName(),
+            GetCurrentUserId());
+        if (adminItem != nullptr && !adminItem->IsAllowedAcrossAccountSetPolicy()) {
+            userId = GetCurrentUserId();
+        }
+        if (subscribe) {
+            AdminManager::GetInstance()->SaveSubscribeEvents(
+                {static_cast<uint32_t>(ManagedEvent::NOTIFICATION_RECEIVED)}, admin.GetBundleName(), userId);
+            MdmEventRelayer::GetInstance().OnAdminSubscribe(admin.GetBundleName(), userId,
+                ManagedEvent::NOTIFICATION_RECEIVED);
+        } else {
+            AdminManager::GetInstance()->RemoveSubscribeEvents(
+                {static_cast<uint32_t>(ManagedEvent::NOTIFICATION_RECEIVED)}, admin.GetBundleName(), userId);
+            MdmEventRelayer::GetInstance().OnAdminUnsubscribe(admin.GetBundleName(), userId,
+                ManagedEvent::NOTIFICATION_RECEIVED);
+        }
+    }
+    return ERR_OK;
+}
+
+ErrCode EnterpriseDeviceMgrAbility::GetCallingSda(AppExecFwk::ElementName &admin, uint32_t interfaceCode)
 {
     Security::AccessToken::AccessTokenID tokenId = IPCSkeleton::GetCallingTokenID();
     std::string callingBundleName = GetPermissionChecker()->GetHapTokenBundleName(tokenId);
@@ -2407,9 +2470,9 @@ ErrCode EnterpriseDeviceMgrAbility::GetCallingSda(AppExecFwk::ElementName &admin
         EDMLOGE("GetCallingSda: %{public}s is not activated.", callingBundleName.c_str());
         return EdmReturnErrCode::ADMIN_INACTIVE;
     }
-    if (!adminItem->HasPermissionToCallServiceCode(EdmInterfaceCode::SUBSCRIBE_SMS_EVENT)) {
-        EDMLOGE("GetCallingSda: %{public}s has no permission to call sms event service.",
-            callingBundleName.c_str());
+    if (!adminItem->HasPermissionToCallServiceCode(interfaceCode)) {
+        EDMLOGE("GetCallingSda: %{public}s has no permission to call service code %{public}u.",
+            callingBundleName.c_str(), interfaceCode);
         return EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED;
     }
     admin.SetBundleName(callingBundleName);
@@ -2544,6 +2607,96 @@ ErrCode EnterpriseDeviceMgrAbility::GetEnterpriseManagedTips(std::string &tips)
     }
     tips = LanguageManager::GetEnterpriseManagedTips();
     return ERR_OK;
+}
+
+ErrCode EnterpriseDeviceMgrAbility::CheckEnterpriseDisplayInfoCaller(uint32_t interfaceCode)
+{
+    Security::AccessToken::AccessTokenID tokenId = IPCSkeleton::GetCallingTokenID();
+    std::string callingBundleName = GetPermissionChecker()->GetHapTokenBundleName(tokenId);
+    if (callingBundleName.empty()) {
+        EDMLOGE("CheckEnterpriseDisplayInfoCaller get calling bundle name failed.");
+        return EdmReturnErrCode::ADMIN_INACTIVE;
+    }
+    int32_t userId = GetCurrentUserId();
+    if (userId < 0) {
+        EDMLOGE("CheckEnterpriseDisplayInfoCaller get current user id failed.");
+        return EdmReturnErrCode::ADMIN_INACTIVE;
+    }
+    std::shared_ptr<Admin> admin = AdminManager::GetInstance()->GetAdminByPkgName(callingBundleName, userId);
+    if (admin == nullptr) {
+        EDMLOGE("CheckEnterpriseDisplayInfoCaller %{public}s is not an active admin.", callingBundleName.c_str());
+        return EdmReturnErrCode::ADMIN_INACTIVE;
+    }
+    if (!admin->HasPermissionToCallServiceCode(interfaceCode)) {
+        EDMLOGE("CheckEnterpriseDisplayInfoCaller %{public}s is not allowed to call the interface.",
+            callingBundleName.c_str());
+        return EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED;
+    }
+    if (!GetPermissionChecker()->VerifyCallingPermission(tokenId,
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SETTINGS)) {
+        EDMLOGE("CheckEnterpriseDisplayInfoCaller %{public}s has no permission.", callingBundleName.c_str());
+        return EdmReturnErrCode::PERMISSION_DENIED;
+    }
+    return ERR_OK;
+}
+
+ErrCode EnterpriseDeviceMgrAbility::SetEnterpriseDisplayInfo(const std::string &displayInfo)
+{
+    EDMLOGD("EnterpriseDeviceMgrAbility::SetEnterpriseDisplayInfo");
+    ErrCode ret = ERR_OK;
+    {
+        std::unique_lock<std::shared_mutex> autoLock(adminLock_);
+        ret = CheckEnterpriseDisplayInfoCaller(
+            static_cast<uint32_t>(EdmInterfaceCode::SET_ENTERPRISE_DISPLAY_INFO));
+    }
+    if (FAILED(ret)) {
+        return ret;
+    }
+    if (!displayInfo.empty()) {
+        ret = LanguageManager::ValidateEnterpriseDisplayInfo(displayInfo);
+        if (FAILED(ret)) {
+            EDMLOGE("EnterpriseDeviceMgrAbility::SetEnterpriseDisplayInfo validate failed.");
+            return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+        }
+    }
+    ret = EdmDataAbilityUtils::UpdateSettingsData(EdmConstants::ENTERPRISE_DISPLAY_INFO, displayInfo);
+    if (FAILED(ret)) {
+        EDMLOGE("EnterpriseDeviceMgrAbility::SetEnterpriseDisplayInfo update settings data failed. %{public}d", ret);
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    EDMLOGI("EnterpriseDeviceMgrAbility::SetEnterpriseDisplayInfo success, length %{public}zu", displayInfo.size());
+    return ERR_OK;
+}
+
+ErrCode EnterpriseDeviceMgrAbility::GetEnterpriseDisplayInfo(std::string &displayInfo)
+{
+    EDMLOGD("EnterpriseDeviceMgrAbility::GetEnterpriseDisplayInfo");
+    ErrCode ret = ERR_OK;
+    {
+        std::shared_lock<std::shared_mutex> autoLock(adminLock_);
+        ret = CheckEnterpriseDisplayInfoCaller(
+            static_cast<uint32_t>(EdmInterfaceCode::GET_ENTERPRISE_DISPLAY_INFO));
+    }
+    if (FAILED(ret)) {
+        return ret;
+    }
+    ret = EdmDataAbilityUtils::GetStringFromSettingsDataShare(EdmConstants::ENTERPRISE_DISPLAY_INFO, displayInfo);
+    if (FAILED(ret)) {
+        EDMLOGE("EnterpriseDeviceMgrAbility::GetEnterpriseDisplayInfo get settings data failed. %{public}d", ret);
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    return ERR_OK;
+}
+
+void EnterpriseDeviceMgrAbility::ClearEnterpriseDisplayInfo()
+{
+    // The caller must hold adminLock_ before invoking this method.
+    ErrCode ret = EdmDataAbilityUtils::UpdateSettingsData(EdmConstants::ENTERPRISE_DISPLAY_INFO, "");
+    if (FAILED(ret)) {
+        EDMLOGE("ClearEnterpriseDisplayInfo failed. %{public}d", ret);
+        return;
+    }
+    EDMLOGI("ClearEnterpriseDisplayInfo success.");
 }
 
 bool EnterpriseDeviceMgrAbility::CheckDelegatedBundle(const std::string &bundleName, int32_t userId)
@@ -2855,9 +3008,9 @@ ErrCode EnterpriseDeviceMgrAbility::NotifyUnmountExternalStorageDeviceInfo(
 {
     EDMLOGI("EnterpriseDeviceMgrAbility::NotifyUnmountExternalStorageDeviceInfo "
         "type=%{public}d devicePath=%{public}s volumeId=%{public}s mountStatus=%{public}d "
-        "vendorId=%{public}d productId=%{public}d serial=%{public}s",
+        "vendorId=%{public}d productId=%{public}d",
         deviceInfo.type, deviceInfo.devicePath.c_str(), deviceInfo.volumeId.c_str(),
-        deviceInfo.mountStatus, deviceInfo.vendorId, deviceInfo.productId, deviceInfo.serial.c_str());
+        deviceInfo.mountStatus, deviceInfo.vendorId, deviceInfo.productId);
     Security::AccessToken::ATokenTypeEnum tokenType =
         Security::AccessToken::AccessTokenKit::GetTokenTypeFlag(IPCSkeleton::GetCallingTokenID());
     if (tokenType != Security::AccessToken::ATokenTypeEnum::TOKEN_NATIVE) {

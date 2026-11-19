@@ -66,6 +66,8 @@ public:
     ErrCode UnsubscribeManagedEvent(const AppExecFwk::ElementName &admin, const std::vector<uint32_t> &events) override;
     ErrCode SubscribeSmsEvent() override;
     ErrCode UnsubscribeSmsEvent() override;
+    ErrCode SubscribeNotificationEvent() override;
+    ErrCode UnsubscribeNotificationEvent() override;
     ErrCode AuthorizeAdmin(const AppExecFwk::ElementName &admin, const std::string &bundleName) override;
     ErrCode GetSuperAdmin(std::string &bundleName, std::string &abilityName) override;
     ErrCode SetDelegatedPolicies(const AppExecFwk::ElementName &parentAdmin, const std::string &bundleName,
@@ -87,6 +89,8 @@ public:
     ErrCode EnableDeviceAdmin(const AppExecFwk::ElementName &admin) override;
     ErrCode DisableDeviceAdmin(const AppExecFwk::ElementName &admin) override;
     ErrCode GetEnterpriseManagedTips(std::string &tips) override;
+    ErrCode SetEnterpriseDisplayInfo(const std::string &displayInfo) override;
+    ErrCode GetEnterpriseDisplayInfo(std::string &displayInfo) override;
     ErrCode EnableSelfDeviceAdmin(const AppExecFwk::ElementName &admin, const std::string &credential) override;
     ErrCode EnableAdmin(const AppExecFwk::ElementName &admin, const EntInfo &entInfo, AdminType adminType,
         int32_t userId, bool enableSelf, EnableSource enableSource = EnableSource::DEPLOY) override;
@@ -124,6 +128,8 @@ private:
     void NotifyAdminEnabled(bool isEnabled);
     void HandleEdmEnabled();
     void CheckAndUpdateByodSettingsData();
+    ErrCode CheckEnterpriseDisplayInfoCaller(uint32_t interfaceCode);
+    void ClearEnterpriseDisplayInfo();
     ErrCode RemoveAdminAndAdminPolicy(const std::string &adminName, int32_t userId, AdminType adminType);
     ErrCode RemoveAdmin(const std::string &adminName, int32_t userId, AdminType adminType);
     ErrCode RemoveAdminPolicy(const std::string &adminName, int32_t userId);
@@ -153,7 +159,8 @@ private:
         int32_t userId, bool isDebug);
     ErrCode VerifyManagedEvent(const AppExecFwk::ElementName &admin, const std::vector<uint32_t> &events);
     ErrCode HandleSmsEvent(bool subscribe);
-    ErrCode GetCallingSda(AppExecFwk::ElementName &admin);
+    ErrCode HandleNotificationEvent(bool subscribe);
+    ErrCode GetCallingSda(AppExecFwk::ElementName &admin, uint32_t interfaceCode);
     ErrCode CheckDelegatedPolicies(AdminType adminType, const std::vector<std::string> &policies);
     ErrCode CheckReplaceAdmins(const AppExecFwk::ElementName &oldAdmin, const AppExecFwk::ElementName &newAdmin,
         std::vector<AppExecFwk::ExtensionAbilityInfo> &abilityInfo, std::vector<std::string> &permissionList);
@@ -209,6 +216,7 @@ public:
     // non-thread-safe function
     ErrCode DoDisableAdmin(const std::string &bundleName, int32_t userId, AdminType adminType);
     ErrCode DoDisableAdmin(std::shared_ptr<Admin> admin, int32_t userId, AdminType adminType);
+    void OnAdminDisabled(std::shared_ptr<Admin> admin, int32_t userId, AdminType adminType);
     std::string GetExtensionEnterpriseAdminName(const std::string &bundleName, int32_t userId);
     ErrCode CheckEnableDeviceAdmin(const AppExecFwk::ElementName &admin);
     ErrCode CheckDisableDeviceAdmin(std::shared_ptr<Admin> deviceAdmin);

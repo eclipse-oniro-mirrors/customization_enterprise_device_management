@@ -662,6 +662,9 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
     {EdmInterfaceCode::IS_ALLOWED_HOTSPOT_CLIENT_CONNECT, {PolicyName::POLICY_ALLOWED_HOTSPOT_CLIENT_LIST,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_WIFI), true, IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::IS_ALLOWED_TELEPHONY_CALL, {PolicyName::POLICY_TELEPHONY_CALL_POLICY,
+        PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOW_RECENT_TASKS, {PolicyName::POLICY_DISALLOW_RECENT_TASKS,
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::ENTERPRISE_RESET_POLICY, {PolicyName::POLICY_ENTERPRISE_RESET_POLICY,
@@ -688,6 +691,14 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
     {EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS, {PolicyName::POLICY_DISALLOWED_UNINSTALL_APPS,
         PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL), true, IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::USB_INTERCEPT_ENABLE,
+        {PolicyName::POLICY_USB_INTERCEPT_ENABLE, PolicyDataType::BOOL,
+        PermissionConfig::SpecificPermission(EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB), true,
+        IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::DISALLOW_MULTI_WINDOW_DOCK, {PolicyName::POLICY_DISALLOW_MULTI_WINDOW_DOCK,
+        PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
+    // CONTROL_PANEL_RESTRICTED intentionally has no query entry. GET falls back to
+    // ControlPanelRestrictedPlugin::OnGetPolicy to read the device-level persist value.
     {EdmInterfaceCode::ALLOWED_INSTALL_APPS, {PolicyName::POLICY_ALLOWED_INSTALL_APPS,
         PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL), true, IPlugin::ApiType::PUBLIC, true}},

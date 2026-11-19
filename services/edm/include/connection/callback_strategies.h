@@ -20,7 +20,9 @@
 #include "ienterprise_admin.h"
 #include "policy_struct.h"
 #include "external_storage_device_info.h"
+#include "notification_received_info.h"
 #include "sms_receive_info.h"
+#include "usb_device_info.h"
 
 namespace OHOS {
 namespace EDM {
@@ -184,6 +186,16 @@ private:
     int32_t userId_;
 };
 
+class NotificationReceivedStrategy : public ICallbackStrategy {
+public:
+    explicit NotificationReceivedStrategy(const NotificationReceivedInfo &info)
+        : ICallbackStrategy(IEnterpriseAdmin::COMMAND_ON_NOTIFICATION_RECEIVED), info_(info) {}
+
+private:
+    bool ExecuteImpl(const sptr<EnterpriseAdminProxy>& proxy) override;
+    NotificationReceivedInfo info_;
+};
+
 class SmsReceivedStrategy : public ICallbackStrategy {
 public:
     explicit SmsReceivedStrategy(const SmsReceiveInfo& smsInfo)
@@ -192,6 +204,16 @@ public:
 private:
     bool ExecuteImpl(const sptr<EnterpriseAdminProxy>& proxy) override;
     SmsReceiveInfo smsInfo_;
+};
+
+class UsbDeviceAddedStrategy : public ICallbackStrategy {
+public:
+    explicit UsbDeviceAddedStrategy(const UsbDeviceInfo &usbDeviceInfo)
+        : ICallbackStrategy(IEnterpriseAdmin::COMMAND_ON_USB_DEVICE_ADDED), usbDeviceInfo_(usbDeviceInfo) {}
+
+private:
+    bool ExecuteImpl(const sptr<EnterpriseAdminProxy>& proxy) override;
+    UsbDeviceInfo usbDeviceInfo_;
 };
 
 } // namespace EDM

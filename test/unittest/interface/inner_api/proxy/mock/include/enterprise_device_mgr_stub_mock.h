@@ -69,6 +69,8 @@ public:
         (override));
     MOCK_METHOD(int, SubscribeSmsEvent, (), (override));
     MOCK_METHOD(int, UnsubscribeSmsEvent, (), (override));
+    MOCK_METHOD(int, SubscribeNotificationEvent, (), (override));
+    MOCK_METHOD(int, UnsubscribeNotificationEvent, (), (override));
     MOCK_METHOD(int, AuthorizeAdmin, (const AppExecFwk::ElementName &, const std::string &), (override));
     MOCK_METHOD(int, GetSuperAdmin, (std::string &, std::string &), (override));
     MOCK_METHOD(int, SetDelegatedPolicies,
@@ -91,6 +93,8 @@ public:
     MOCK_METHOD(int, EnableDeviceAdmin, (const AppExecFwk::ElementName &), (override));
     MOCK_METHOD(int, DisableDeviceAdmin, (const AppExecFwk::ElementName &), (override));
     MOCK_METHOD(int, GetEnterpriseManagedTips, (std::string &), (override));
+    MOCK_METHOD(int, SetEnterpriseDisplayInfo, (const std::string &), (override));
+    MOCK_METHOD(int, GetEnterpriseDisplayInfo, (std::string &), (override));
     MOCK_METHOD(int, StartAbilityByAdmin, (const AppExecFwk::ElementName &, const AAFwk::Want &), (override));
     MOCK_METHOD(int, EnableAdmin, (const AppExecFwk::ElementName &, const EntInfo &, AdminType,
         int32_t, bool, EnableSource), (override));
@@ -127,6 +131,9 @@ public:
     int InvokeSendRequestGetPolicy(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
 
     int InvokeBoolSendRequestGetPolicy(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
+
+    int InvokeBoolSendRequestGetPolicyWithoutBool(uint32_t code, MessageParcel &data, MessageParcel &reply,
+        MessageOption &option);
 
     int InvokeBoolSendRequestGetPolicyForAccountImplicitAdmin(uint32_t code, MessageParcel &data,
         MessageParcel &reply, MessageOption &option);

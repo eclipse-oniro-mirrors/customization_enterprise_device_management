@@ -24,6 +24,10 @@
             "virtual thunk to OHOS::EDM::ExternalStorageDeviceInfo::~ExternalStorageDeviceInfo()";
             VTT?for?OHOS::EDM::ExternalStorageDeviceInfo;
             vtable?for?OHOS::EDM::ExternalStorageDeviceInfo;
+            OHOS::EDM::NotificationReceivedInfo::*;
+            "virtual thunk to OHOS::EDM::NotificationReceivedInfo::~NotificationReceivedInfo()";
+            VTT?for?OHOS::EDM::NotificationReceivedInfo;
+            vtable?for?OHOS::EDM::NotificationReceivedInfo;
             OHOS::EDM::PatchInfo::*;
             "virtual thunk to OHOS::EDM::PatchInfo::~PatchInfo()";
             VTT?for?OHOS::EDM::PatchInfo;
@@ -42,6 +46,13 @@
             "virtual thunk to OHOS::EDM::UsbDeviceId::~UsbDeviceId()";
             VTT?for?OHOS::EDM::UsbDeviceId;
             vtable?for?OHOS::EDM::UsbDeviceId;
+            OHOS::EDM::USBDeviceConfigInfo::*;
+            OHOS::EDM::USBInterfaceInfo::*;
+            OHOS::EDM::USBConfigurationInfo::*;
+            OHOS::EDM::UsbDeviceInfo::*;
+            "virtual thunk to OHOS::EDM::UsbDeviceInfo::~UsbDeviceInfo()";
+            VTT?for?OHOS::EDM::UsbDeviceInfo;
+            vtable?for?OHOS::EDM::UsbDeviceInfo;
             OHOS::EDM::OddBurnUsbDevice::*;
             "virtual thunk to OHOS::EDM::OddBurnUsbDevice::~OddBurnUsbDevice()";
             VTT?for?OHOS::EDM::OddBurnUsbDevice;

@@ -160,6 +160,17 @@ bool EnterpriseAdminStubImpl::OnUnmountExternalStorageDevice(const ExternalStora
     return true;
 }
 
+bool EnterpriseAdminStubImpl::OnUsbDeviceAdded(const UsbDeviceInfo &usbDeviceInfo)
+{
+    EDMLOGI("EnterpriseAdminStubImpl::OnUsbDeviceAdded");
+    auto extension = extension_.lock();
+    if (extension == nullptr) {
+        return false;
+    }
+    extension->OnUsbDeviceAdded(usbDeviceInfo);
+    return true;
+}
+
 bool EnterpriseAdminStubImpl::OnPasswordFailed(int32_t cumulativeFailedCount, int32_t userId)
 {
     EDMLOGI("EnterpriseAdminStubImpl::OnPasswordFailed count=%{public}d userId=%{public}d",
@@ -180,6 +191,17 @@ bool EnterpriseAdminStubImpl::OnSmsReceived(const SmsReceiveInfo &smsInfo)
         return false;
     }
     extension->OnSmsReceived(smsInfo);
+    return true;
+}
+
+bool EnterpriseAdminStubImpl::OnNotificationReceived(const NotificationReceivedInfo &info)
+{
+    EDMLOGI("EnterpriseAdminStubImpl::OnNotificationReceived bundleName=%{public}s", info.bundleName.c_str());
+    auto extension = extension_.lock();
+    if (extension == nullptr) {
+        return false;
+    }
+    extension->OnNotificationReceived(info);
     return true;
 }
 } // namespace EDM

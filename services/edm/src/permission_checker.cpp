@@ -108,6 +108,7 @@ std::vector<uint32_t> PermissionChecker::supportAdminNullPolicyCode_ = {
     EdmInterfaceCode::DISALLOW_RS232,
     EdmInterfaceCode::DISALLOW_X_KEY,
     EdmInterfaceCode::DISALLOW_RECENT_TASKS,
+    EdmInterfaceCode::DISALLOW_MULTI_WINDOW_DOCK,
     EdmInterfaceCode::DISALLOW_CONTROL_CENTER,
     EdmInterfaceCode::DISALLOW_NOTIFICATION_CENTER,
     EdmInterfaceCode::DISABLE_SATA_ODD_BURN,
@@ -139,6 +140,7 @@ std::vector<uint32_t> PermissionChecker::supportAdminNullPolicyCode_ = {
     EdmInterfaceCode::SET_AUTO_UNLOCK_AFTER_REBOOT,
     EdmInterfaceCode::SET_KEY_CODE_POLICYS,
     EdmInterfaceCode::TELEPHONY_CALL_POLICY,
+    EdmInterfaceCode::IS_ALLOWED_TELEPHONY_CALL,
     EdmInterfaceCode::GET_CALL_LOGS,
     EdmInterfaceCode::ALLOWED_WIFI_LIST,
     EdmInterfaceCode::DISALLOWED_WIFI_LIST,
@@ -463,6 +465,11 @@ bool PermissionChecker::CheckIsSystemAppOrNative()
 bool PermissionChecker::CheckIsSystemApp()
 {
     return GetExternalManagerFactory()->CreateAccessTokenManager()->IsSystemAppCall();
+}
+
+bool PermissionChecker::CheckIsNativeCall()
+{
+    return GetExternalManagerFactory()->CreateAccessTokenManager()->IsNativeCall();
 }
 
 bool PermissionChecker::VerifyCallingPermission(Security::AccessToken::AccessTokenID tokenId,
