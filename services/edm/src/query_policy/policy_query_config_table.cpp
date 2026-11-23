@@ -42,12 +42,12 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
         EdmPermission::PERMISSION_ENTERPRISE_SET_BUNDLE_INSTALL_POLICY), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOW_MODIFY_DATETIME, {PolicyName::POLICY_DISALLOW_MODIFY_DATETIME,
-        PolicyDataType::BOOL, PermissionConfig::TagPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_SET_DATETIME,
+        PolicyDataType::BOOL, PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_SET_DATETIME}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOW_RUNNING_BUNDLES, {PolicyName::POLICY_DISALLOW_RUNNING_BUNDLES,
-        PolicyDataType::ARRAY_STRING, PermissionConfig::TagPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY,
+        PolicyDataType::ARRAY_STRING, PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION), true, IPlugin::ApiType::PUBLIC,
 #ifdef ABILITY_RUNTIME_EDM_ENABLE
         true
@@ -62,7 +62,8 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
         EdmPermission::PERMISSION_ENTERPRISE_SET_BUNDLE_INSTALL_POLICY), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISABLED_PRINTER, {PolicyName::POLICY_DISABLED_PRINTER, PolicyDataType::BOOL,
-        PermissionConfig::TagPermission(EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY,
+        PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef AUDIO_FRAMEWORK_EDM_ENABLE
         true
@@ -71,7 +72,8 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
 #endif
     }},
     {EdmInterfaceCode::DISABLED_HDC, {PolicyName::POLICY_DISABLED_HDC, PolicyDataType::BOOL,
-        PermissionConfig::TagPermission(EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY,
+        PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS,
         EdmPermission::PERMISSION_PERSONAL_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef AUDIO_FRAMEWORK_EDM_ENABLE
@@ -113,7 +115,8 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
 #endif
     }},
     {EdmInterfaceCode::DISABLE_USB, {PolicyName::POLICY_DISABLE_USB, PolicyDataType::BOOL,
-        PermissionConfig::TagPermission(EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB,
+        PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS,
         EdmPermission::PERMISSION_PERSONAL_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef USB_SERVICE_EDM_ENABLE
@@ -132,7 +135,8 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
 #endif
     }},
     {EdmInterfaceCode::DISABLE_WIFI, {PolicyName::POLICY_DISABLE_WIFI, PolicyDataType::BOOL,
-        PermissionConfig::TagPermission(EdmPermission::PERMISSION_ENTERPRISE_MANAGE_WIFI,
+        PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_WIFI}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS,
         EdmPermission::PERMISSION_PERSONAL_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef WIFI_EDM_ENABLE
@@ -150,7 +154,8 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
 #endif
     }},
     {EdmInterfaceCode::DISABLE_BLUETOOTH, {PolicyName::POLICY_DISABLED_BLUETOOTH, PolicyDataType::BOOL,
-        PermissionConfig::TagPermission(EdmPermission::PERMISSION_ENTERPRISE_MANAGE_BLUETOOTH,
+        PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_BLUETOOTH}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS,
         EdmPermission::PERMISSION_PERSONAL_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef BLUETOOTH_EDM_ENABLE
@@ -287,8 +292,9 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true,
         IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOWED_MOBILE_DATA, {PolicyName::POLICY_DISALLOW_MOBILE_DATA,
-        PolicyDataType::BOOL, PermissionConfig::SpecificPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK), true, IPlugin::ApiType::PUBLIC,
+        PolicyDataType::BOOL, PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef MOBILE_DATA_ENABLE
         true
 #else
@@ -341,8 +347,9 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(""), true,
         IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOWED_AIRPLANE_MODE, {PolicyName::POLICY_DISALLOWED_AIRPLANE_MODE,
-        PolicyDataType::BOOL, PermissionConfig::SpecificPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK), true, IPlugin::ApiType::PUBLIC,
+        PolicyDataType::BOOL, PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef NET_MANAGER_BASE_EDM_ENABLE
         true
 #else
