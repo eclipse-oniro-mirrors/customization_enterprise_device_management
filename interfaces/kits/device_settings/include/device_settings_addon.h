@@ -77,6 +77,14 @@ private:
     static void NativeSetUnlockWallPaper(napi_env env, void* data);
     static void NativeSetWallPaper(napi_env env, void* data, bool isHomeWallPaper);
     static void CreateSettingsMenuObject(napi_env env, napi_value value);
+    static void SetSettingsMenuProperty(napi_env env, napi_value object, const char *name, SettingsMenu menu);
+    static void CreateConnectivityMenus(napi_env env, napi_value object);
+    static void CreateCommonSettingMenus(napi_env env, napi_value object);
+    static void CreateSystemManageMenus(napi_env env, napi_value object);
+    static void CreateNetworkControlMenus(napi_env env, napi_value object);
+    static void CreateApplicationMenus(napi_env env, napi_value object);
+    static void CreatePcSettingMenus(napi_env env, napi_value object);
+    static void CreateMultiUserMenus(napi_env env, napi_value value);
     static napi_value GetHiddenSettingsMenu(napi_env env, napi_callback_info info);
     static napi_value AddHiddenSettingsMenu(napi_env env, napi_callback_info info);
     static napi_value RemoveHiddenSettingsMenu(napi_env env, napi_callback_info info);
