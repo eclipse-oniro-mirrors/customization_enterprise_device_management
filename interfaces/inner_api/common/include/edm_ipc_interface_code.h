@@ -301,6 +301,7 @@ enum EdmInterfaceCode : uint32_t {
     ALLOWED_INSTALL_APPS = 1250,
     NETWORK_INTERFACE_STATE = 1252,
     DISALLOWED_RUNNING_APPS = 1253,
+    PAD_MODE = 1254,
     POLICY_CODE_END = 3000,
 };
 } // namespace EDM
