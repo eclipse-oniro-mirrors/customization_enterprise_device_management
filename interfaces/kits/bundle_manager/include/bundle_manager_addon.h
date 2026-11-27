@@ -105,7 +105,7 @@ public:
     static napi_value GetInstalledBundleStorageStats(napi_env env, napi_callback_info info);
     static napi_value SetDefaultApplication(napi_env env, napi_callback_info info);
     static napi_value GetDefaultApplicationBundleName(napi_env env, napi_callback_info info);
-    static napi_value InstallExisted(napi_env env, napi_callback_info info);
+    static napi_value InstallExistedApp(napi_env env, napi_callback_info info);
 
 private:
     static napi_value InitProperties(napi_env env, napi_value exports, napi_value appDistributionType,
@@ -123,6 +123,7 @@ private:
     static void NativeUninstallCallbackComplete(napi_env env, napi_status status, void *data);
     static void NativeInstall(napi_env env, void *data);
     static void NativeInstallForResult(napi_env env, void *data);
+    static void NativeInstallExistedApp(napi_env env, void *data);
     static napi_value InstallCommon(napi_env env, napi_callback_info info, const std::string &funcName,
         napi_async_execute_callback execute, bool isSupportCallback, ErrcodeType errcodeType);
     static void NativeInstallCommon(napi_env env, void *data, bool isInstallForResult);
