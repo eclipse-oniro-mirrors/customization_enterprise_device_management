@@ -39,7 +39,7 @@ std::shared_ptr<EdmBluetoothManagerImpl> EdmBluetoothManagerImpl::GetInstance()
 
 bool EdmBluetoothManagerImpl::DisableBt()
 {
-    if (!Bluetooth::BluetoothHost::GetDefaultHost().IsBrEnabled()) {
+    if (!Bluetooth::BluetoothHost::GetDefaultHost().IsBluetoothSystemAbilityOn()) {
         return true;
     }
     if (Bluetooth::BluetoothHost::GetDefaultHost().DisableBt() != Bluetooth::BT_NO_ERROR) {
