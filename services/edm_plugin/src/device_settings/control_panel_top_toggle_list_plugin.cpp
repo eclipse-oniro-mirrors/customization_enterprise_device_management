@@ -15,7 +15,7 @@
 
 #include "control_panel_top_toggle_list_plugin.h"
 
-#include "array_string_serializer.h"
+#include "preserve_order_array_string_serializer.h"
 #include "edm_constants.h"
 #include "edm_data_ability_utils.h"
 #include "edm_errors.h"
@@ -47,7 +47,7 @@ void ControlPanelTopToggleListPlugin::InitPlugin(
         PolicyName::POLICY_CONTROL_PANEL_TOP_TOGGLE_LIST,
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SETTINGS,
         IPlugin::PermissionType::SUPER_DEVICE_ADMIN, false);
-    ptr->SetSerializer(ArrayStringSerializer::GetInstance());
+    ptr->SetSerializer(PreserveOrderArrayStringSerializer::GetInstance());
     ptr->SetOnHandlePolicyListener(&ControlPanelTopToggleListPlugin::OnBasicSetPolicy, FuncOperateType::SET);
     maxListSize_ = TOGGLE_LIST_MAX_SIZE;
     overMaxReturnErrCode_ = EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
