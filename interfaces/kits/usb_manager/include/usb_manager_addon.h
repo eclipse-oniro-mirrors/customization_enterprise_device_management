@@ -23,6 +23,7 @@
 #include "napi/native_api.h"
 #include "napi/native_common.h"
 #include "napi/native_node_api.h"
+#include "napi_edm_adapter.h"
 #include "napi_edm_common.h"
 #include "napi_edm_error.h"
 #include "odd_burn_usb_device.h"
@@ -114,6 +115,11 @@ private:
     static napi_value RemoveAllowedOpticalDiscDriveBurnUsbDevicesForAccount(napi_env env, napi_callback_info info);
     static napi_value AddOrRemoveAllowedOddBurnUsbDevicesForAccount(napi_env env, napi_callback_info info,
         FuncOperateType operateType);
+#ifdef FEATURE_PC_ONLY
+    // ForAccount convert only packs parcel; empty/oversize checks run after SA permission in plugin.
+    static OHOS::ErrCode ConvertOddBurnUsbDevicesForAccount2Data(napi_env env, napi_value argv, MessageParcel &data,
+        const AddonMethodSign &methodSign);
+#endif
     static napi_value GetAllowedOpticalDiscDriveBurnUsbDevicesForAccount(napi_env env, napi_callback_info info);
     static int32_t ParseOddBurnUsbDevicesArray(napi_env env, std::vector<OddBurnUsbDevice> &usbDevices,
         napi_value object);
