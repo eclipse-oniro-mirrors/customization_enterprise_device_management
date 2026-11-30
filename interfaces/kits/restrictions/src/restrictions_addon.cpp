@@ -875,7 +875,9 @@ napi_value RestrictionsAddon::SetDisallowedPolicyForAccount(napi_env env, napi_c
     size_t argc = ARGS_SIZE_FOUR;
     napi_value argv[ARGS_SIZE_FOUR] = {nullptr};
     NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr));
-    if (argc > ARR_INDEX_ONE && MatchValueType(env, argv[ARR_INDEX_ONE], napi_boolean)) {
+    napi_valuetype valueType = napi_undefined;
+    NAPI_CALL(env, napi_typeof(env, argv[ARR_INDEX_ZERO], &valueType));
+    if (argc == ARGS_SIZE_THREE || valueType == napi_number) {
         return SetDisallowedPolicyForAccountImplicitAdmin(env, info);
     }
     return SetDisallowedPolicyForAccountLegacy(env, info);
@@ -958,10 +960,21 @@ napi_value RestrictionsAddon::GetDisallowedPolicyForAccount(napi_env env, napi_c
     size_t argc = ARGS_SIZE_THREE;
     napi_value argv[ARGS_SIZE_THREE] = {nullptr};
     NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr));
-    if (argc > ARR_INDEX_ZERO && MatchValueType(env, argv[ARR_INDEX_ZERO], napi_number)) {
+    if (IsGetDisallowedPolicyForAccountImplicitAdminForm(env, argc, argv)) {
         return GetDisallowedPolicyForAccountImplicitAdmin(env, info);
     }
     return GetDisallowedPolicyForAccountLegacy(env, info);
+}
+
+bool RestrictionsAddon::IsGetDisallowedPolicyForAccountImplicitAdminForm(napi_env env, size_t argc, napi_value *argv)
+{
+    if (argc > ARR_INDEX_ZERO && MatchValueType(env, argv[ARR_INDEX_ZERO], napi_number)) {
+        return true;
+    }
+    if (argc < ARGS_SIZE_THREE) {
+        return true;
+    }
+    return false;
 }
 
 OHOS::ErrCode RestrictionsAddon::NativeGetDisallowedPolicyForAccount(AppExecFwk::ElementName *elementName,
