@@ -102,7 +102,7 @@ std::vector<uint32_t> PluginManager::deviceCoreSoCodes_ = {
     EdmInterfaceCode::REMOVE_ALL_NOTIFICATIONS,
     EdmInterfaceCode::DISALLOW_PARENT_CONTROL,
     EdmInterfaceCode::POWER_MODE_SETTINGS,
-    EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS,
+    EdmInterfaceCode::DISALLOWED_INSTALL_APPS,
     EdmInterfaceCode::ALLOWED_INSTALL_APPS,
     EdmInterfaceCode::CONTROL_PANEL_RESTRICTED,
     EdmInterfaceCode::CONTROL_PANEL_QUICK_TOGGLE_LIST,

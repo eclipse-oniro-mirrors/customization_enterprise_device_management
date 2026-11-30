@@ -134,9 +134,9 @@ static bool PreValidateVirtualAppsArgs(napi_env env, napi_callback_info info, co
 napi_value VirtualManagerAddon::Init(napi_env env, napi_value exports)
 {
     napi_property_descriptor property[] = {
-        DECLARE_NAPI_FUNCTION("addDisallowedUninstallApps", AddDisallowedUninstallApps),
-        DECLARE_NAPI_FUNCTION("removeDisallowedUninstallApps", RemoveDisallowedUninstallApps),
-        DECLARE_NAPI_FUNCTION("getDisallowedUninstallApps", GetDisallowedUninstallApps),
+        DECLARE_NAPI_FUNCTION("addDisallowedInstallApps", AddDisallowedInstallApps),
+        DECLARE_NAPI_FUNCTION("removeDisallowedInstallApps", RemoveDisallowedInstallApps),
+        DECLARE_NAPI_FUNCTION("getDisallowedInstallApps", GetDisallowedInstallApps),
         DECLARE_NAPI_FUNCTION("addAllowedInstallApps", AddAllowedInstallApps),
         DECLARE_NAPI_FUNCTION("removeAllowedInstallApps", RemoveAllowedInstallApps),
         DECLARE_NAPI_FUNCTION("getAllowedInstallApps", GetAllowedInstallApps),
@@ -145,25 +145,25 @@ napi_value VirtualManagerAddon::Init(napi_env env, napi_value exports)
     return exports;
 }
 
-napi_value VirtualManagerAddon::AddDisallowedUninstallApps(napi_env env, napi_callback_info info)
+napi_value VirtualManagerAddon::AddDisallowedInstallApps(napi_env env, napi_callback_info info)
 {
-    EDMLOGI("NAPI_AddDisallowedUninstallApps called");
-    return AddOrRemoveDisallowedUninstallApps(env, info, FuncOperateType::SET);
+    EDMLOGI("NAPI_AddDisallowedInstallApps called");
+    return AddOrRemoveDisallowedInstallApps(env, info, FuncOperateType::SET);
 }
 
-napi_value VirtualManagerAddon::RemoveDisallowedUninstallApps(napi_env env, napi_callback_info info)
+napi_value VirtualManagerAddon::RemoveDisallowedInstallApps(napi_env env, napi_callback_info info)
 {
-    EDMLOGI("NAPI_RemoveDisallowedUninstallApps called");
-    return AddOrRemoveDisallowedUninstallApps(env, info, FuncOperateType::REMOVE);
+    EDMLOGI("NAPI_RemoveDisallowedInstallApps called");
+    return AddOrRemoveDisallowedInstallApps(env, info, FuncOperateType::REMOVE);
 }
 
-napi_value VirtualManagerAddon::AddOrRemoveDisallowedUninstallApps(napi_env env, napi_callback_info info,
+napi_value VirtualManagerAddon::AddOrRemoveDisallowedInstallApps(napi_env env, napi_callback_info info,
     FuncOperateType operateType)
 {
-    EDMLOGI("NAPI_AddOrRemoveDisallowedUninstallApps called");
+    EDMLOGI("NAPI_AddOrRemoveDisallowedInstallApps called");
     AddonMethodSign addonMethodSign;
     addonMethodSign.name = operateType == FuncOperateType::SET ?
-        "AddDisallowedUninstallApps" : "RemoveDisallowedUninstallApps";
+        "AddDisallowedInstallApps" : "RemoveDisallowedInstallApps";
     addonMethodSign.argsType = {EdmAddonCommonType::ARRAY_STRING, EdmAddonCommonType::USERID};
     addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
@@ -176,19 +176,19 @@ napi_value VirtualManagerAddon::AddOrRemoveDisallowedUninstallApps(napi_env env,
         return nullptr;
     }
     int32_t ret = VirtualManagerProxy::GetVirtualManagerProxy()->
-        AddOrRemoveDisallowedUninstallApps(adapterAddonData.data, operateType);
+        AddOrRemoveDisallowedInstallApps(adapterAddonData.data, operateType);
     if (FAILED(ret)) {
         napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
-        EDMLOGE("AddOrRemoveDisallowedUninstallApps failed!");
+        EDMLOGE("AddOrRemoveDisallowedInstallApps failed!");
     }
     return nullptr;
 }
 
-napi_value VirtualManagerAddon::GetDisallowedUninstallApps(napi_env env, napi_callback_info info)
+napi_value VirtualManagerAddon::GetDisallowedInstallApps(napi_env env, napi_callback_info info)
 {
-    EDMLOGI("NAPI_GetDisallowedUninstallApps called");
+    EDMLOGI("NAPI_GetDisallowedInstallApps called");
     AddonMethodSign addonMethodSign;
-    addonMethodSign.name = "GetDisallowedUninstallApps";
+    addonMethodSign.name = "GetDisallowedInstallApps";
     addonMethodSign.argsType = {EdmAddonCommonType::USERID, EdmAddonCommonType::QUERY_POLICY};
     addonMethodSign.methodAttribute = MethodAttribute::GET;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
@@ -203,7 +203,7 @@ napi_value VirtualManagerAddon::GetDisallowedUninstallApps(napi_env env, napi_ca
     }
     std::vector<std::string> apps;
     int32_t ret = VirtualManagerProxy::GetVirtualManagerProxy()->
-        GetDisallowedUninstallApps(adapterAddonData.data, apps);
+        GetDisallowedInstallApps(adapterAddonData.data, apps);
     if (FAILED(ret)) {
         napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
         return nullptr;

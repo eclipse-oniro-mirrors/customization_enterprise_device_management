@@ -34,15 +34,15 @@ public:
 
     static napi_value Init(napi_env env, napi_value exports);
 
-    static napi_value AddDisallowedUninstallApps(napi_env env, napi_callback_info info);
-    static napi_value RemoveDisallowedUninstallApps(napi_env env, napi_callback_info info);
-    static napi_value GetDisallowedUninstallApps(napi_env env, napi_callback_info info);
+    static napi_value AddDisallowedInstallApps(napi_env env, napi_callback_info info);
+    static napi_value RemoveDisallowedInstallApps(napi_env env, napi_callback_info info);
+    static napi_value GetDisallowedInstallApps(napi_env env, napi_callback_info info);
     static napi_value AddAllowedInstallApps(napi_env env, napi_callback_info info);
     static napi_value RemoveAllowedInstallApps(napi_env env, napi_callback_info info);
     static napi_value GetAllowedInstallApps(napi_env env, napi_callback_info info);
 
 private:
-    static napi_value AddOrRemoveDisallowedUninstallApps(napi_env env, napi_callback_info info,
+    static napi_value AddOrRemoveDisallowedInstallApps(napi_env env, napi_callback_info info,
         FuncOperateType operateType);
     static napi_value AddOrRemoveAllowedInstallApps(napi_env env, napi_callback_info info,
         FuncOperateType operateType);

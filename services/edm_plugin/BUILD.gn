@@ -62,7 +62,7 @@ ohos_shared_library("device_core_plugin") {
     "./src/utils/installer_callback.cpp",
     "./src/utils/uninstall_param_serializer.cpp",
     "./src/virtual_manager/allowed_install_apps_plugin.cpp",
-    "./src/virtual_manager/disallowed_uninstall_apps_plugin.cpp",
+    "./src/virtual_manager/disallowed_install_apps_plugin.cpp",
   ]
 
   public_configs = [

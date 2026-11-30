@@ -23,12 +23,13 @@
 #define private public
 #define protected public
 #include "allowed_install_apps_plugin.h"
-#include "disallowed_uninstall_apps_plugin.h"
+#include "disallowed_install_apps_plugin.h"
 #undef protected
 #undef private
 
 #include "array_string_serializer.h"
 #include "edm_constants.h"
+#include "ipolicy_manager.h"
 #include "edm_errors.h"
 #include "edm_ipc_interface_code.h"
 #include "plugin_singleton.h"
@@ -296,7 +297,7 @@ HWTEST_F(AllowedInstallAppsPluginTest, CrossPolicyIndependenceTest, TestSize.Lev
 {
     AllowedInstallAppsPlugin allowedPlugin;
     InitInstallStorageAttributes(allowedPlugin);
-    DisallowedUninstallAppsPlugin disallowedPlugin;
+    DisallowedInstallAppsPlugin disallowedPlugin;
     InitInstallStorageAttributes(disallowedPlugin);
 
     std::vector<std::string> allowedCurrent;
@@ -316,13 +317,106 @@ HWTEST_F(AllowedInstallAppsPluginTest, CrossPolicyIndependenceTest, TestSize.Lev
 
     auto allowedTemplate = std::make_shared<IPluginTemplate<AllowedInstallAppsPlugin, std::vector<std::string>>>();
     auto disallowedTemplate =
-        std::make_shared<IPluginTemplate<DisallowedUninstallAppsPlugin, std::vector<std::string>>>();
+        std::make_shared<IPluginTemplate<DisallowedInstallAppsPlugin, std::vector<std::string>>>();
     allowedPlugin.InitPlugin(allowedTemplate);
     disallowedPlugin.InitPlugin(disallowedTemplate);
     EXPECT_TRUE(allowedTemplate->GetCode() != disallowedTemplate->GetCode());
     EXPECT_EQ(allowedTemplate->GetPolicyName(), PolicyName::POLICY_ALLOWED_INSTALL_APPS);
-    EXPECT_EQ(disallowedTemplate->GetPolicyName(), PolicyName::POLICY_DISALLOWED_UNINSTALL_APPS);
+    EXPECT_EQ(disallowedTemplate->GetPolicyName(), PolicyName::POLICY_DISALLOWED_INSTALL_APPS);
     EXPECT_TRUE(allowedTemplate->GetPolicyName() != disallowedTemplate->GetPolicyName());
+}
+
+namespace {
+/* R1/BR-10：互斥检查读取对方策略 combined 值；注入 fake IPolicyManager 模拟设备级状态 */
+class FakeInstallMutexPolicyManager : public IPolicyManager {
+public:
+    std::string disallowedCombined_;
+    ErrCode GetPolicy(const std::string &adminName, const std::string &policyName, std::string &policyValue,
+        int32_t userId) override
+    {
+        if (policyName == PolicyName::POLICY_DISALLOWED_INSTALL_APPS) {
+            policyValue = disallowedCombined_;
+        }
+        return ERR_OK;
+    }
+};
+
+class ScopedFakeInstallPolicyManager {
+public:
+    explicit ScopedFakeInstallPolicyManager(IPolicyManager *fake) : saved_(IPolicyManager::policyManagerInstance_)
+    {
+        IPolicyManager::policyManagerInstance_ = fake;
+    }
+    ~ScopedFakeInstallPolicyManager()
+    {
+        IPolicyManager::policyManagerInstance_ = saved_;
+    }
+private:
+    IPolicyManager *saved_;
+};
+} // namespace
+
+/**
+ * @tc.name: MutexSetRejected9200012Test
+ * @tc.desc: AC-5.2(R1)：黑名单 combined 非空时设置白名单被拒 9200012，数据不变更（与黑名单侧对称）。
+ * @tc.type: FUNC
+ */
+HWTEST_F(AllowedInstallAppsPluginTest, MutexSetRejected9200012Test, TestSize.Level1)
+{
+    AllowedInstallAppsPlugin plugin;
+    InitInstallStorageAttributes(plugin);
+    FakeInstallMutexPolicyManager fake;
+    fake.disallowedCombined_ = "[\"com.edm.other.app\"]";
+    ScopedFakeInstallPolicyManager scoped(&fake);
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    std::vector<std::string> setData = {TEST_INSTALL_APP_A};
+    ErrCode ret = plugin.OnBasicSetPolicy(setData, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, static_cast<ErrCode>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED));
+    EXPECT_TRUE(currentData.empty());
+    EXPECT_TRUE(mergeData.empty());
+}
+
+/**
+ * @tc.name: MutexEmptyArrayBypassTest
+ * @tc.desc: AC-5.5(R1)：空数组 no-op 优先于互斥检查，白名单侧同样不报 9200012。
+ * @tc.type: FUNC
+ */
+HWTEST_F(AllowedInstallAppsPluginTest, MutexEmptyArrayBypassTest, TestSize.Level1)
+{
+    AllowedInstallAppsPlugin plugin;
+    InitInstallStorageAttributes(plugin);
+    FakeInstallMutexPolicyManager fake;
+    fake.disallowedCombined_ = "[\"com.edm.other.app\"]";
+    ScopedFakeInstallPolicyManager scoped(&fake);
+    std::vector<std::string> emptyData;
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    ErrCode ret = plugin.OnBasicSetPolicy(emptyData, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, ERR_OK);
+    EXPECT_TRUE(currentData.empty());
+}
+
+/**
+ * @tc.name: MutexRemoveNotRestrictedTest
+ * @tc.desc: AC-5.6(R1)：白名单 remove 不受互斥限制。
+ * @tc.type: FUNC
+ */
+HWTEST_F(AllowedInstallAppsPluginTest, MutexRemoveNotRestrictedTest, TestSize.Level1)
+{
+    AllowedInstallAppsPlugin plugin;
+    InitInstallStorageAttributes(plugin);
+    FakeInstallMutexPolicyManager fake;
+    ScopedFakeInstallPolicyManager scoped(&fake);
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    std::vector<std::string> setData = {TEST_INSTALL_APP_A, TEST_INSTALL_APP_B};
+    ASSERT_EQ(plugin.OnBasicSetPolicy(setData, currentData, mergeData, DEFAULT_USER_ID), ERR_OK);
+    fake.disallowedCombined_ = "[\"com.edm.other.app\"]";
+    std::vector<std::string> removeData = {TEST_INSTALL_APP_A};
+    ErrCode ret = plugin.OnBasicRemovePolicy(removeData, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, ERR_OK);
+    EXPECT_EQ(currentData, SortedInstallApps({TEST_INSTALL_APP_B}));
 }
 } // namespace TEST
 } // namespace EDM

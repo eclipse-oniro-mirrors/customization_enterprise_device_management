@@ -22,12 +22,13 @@
 
 #define private public
 #define protected public
-#include "disallowed_uninstall_apps_plugin.h"
+#include "disallowed_install_apps_plugin.h"
 #undef protected
 #undef private
 
 #include "array_string_serializer.h"
 #include "edm_constants.h"
+#include "ipolicy_manager.h"
 #include "edm_errors.h"
 #include "edm_ipc_interface_code.h"
 #include "plugin_singleton.h"
@@ -73,7 +74,7 @@ std::vector<std::string> Sorted(std::vector<std::string> data)
     return data;
 }
 
-class DisallowedAdminRemoveCapturePlugin : public DisallowedUninstallAppsPlugin {
+class DisallowedAdminRemoveCapturePlugin : public DisallowedInstallAppsPlugin {
 public:
     std::vector<std::string> capturedRemoveData_;
     ErrCode RemoveOtherModulePolicy(const std::vector<std::string> &data, int32_t userId,
@@ -85,19 +86,19 @@ public:
 };
 } // namespace
 
-class DisallowedUninstallAppsPluginTest : public testing::Test {
+class DisallowedInstallAppsPluginTest : public testing::Test {
 protected:
     static void SetUpTestSuite(void);
 
     static void TearDownTestSuite(void);
 };
 
-void DisallowedUninstallAppsPluginTest::SetUpTestSuite(void)
+void DisallowedInstallAppsPluginTest::SetUpTestSuite(void)
 {
     Utils::SetEdmInitialEnv();
 }
 
-void DisallowedUninstallAppsPluginTest::TearDownTestSuite(void)
+void DisallowedInstallAppsPluginTest::TearDownTestSuite(void)
 {
     Utils::ResetTokenTypeAndUid();
     ASSERT_TRUE(Utils::IsOriginalUTEnv());
@@ -106,17 +107,17 @@ void DisallowedUninstallAppsPluginTest::TearDownTestSuite(void)
 
 /**
  * @tc.name: InitPluginAttributeTest
- * @tc.desc: Test DisallowedUninstallAppsPlugin::InitPlugin attributes (code/policyName/serializer/listeners/limits).
+ * @tc.desc: Test DisallowedInstallAppsPlugin::InitPlugin attributes (code/policyName/serializer/listeners/limits).
  * @tc.type: FUNC
  */
-HWTEST_F(DisallowedUninstallAppsPluginTest, InitPluginAttributeTest, TestSize.Level1)
+HWTEST_F(DisallowedInstallAppsPluginTest, InitPluginAttributeTest, TestSize.Level1)
 {
-    DisallowedUninstallAppsPlugin plugin;
-    auto pluginTemplate = std::make_shared<IPluginTemplate<DisallowedUninstallAppsPlugin,
+    DisallowedInstallAppsPlugin plugin;
+    auto pluginTemplate = std::make_shared<IPluginTemplate<DisallowedInstallAppsPlugin,
         std::vector<std::string>>>();
     plugin.InitPlugin(pluginTemplate);
-    EXPECT_EQ(pluginTemplate->GetCode(), EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS);
-    EXPECT_EQ(pluginTemplate->GetPolicyName(), PolicyName::POLICY_DISALLOWED_UNINSTALL_APPS);
+    EXPECT_EQ(pluginTemplate->GetCode(), EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
+    EXPECT_EQ(pluginTemplate->GetPolicyName(), PolicyName::POLICY_DISALLOWED_INSTALL_APPS);
     EXPECT_TRUE(pluginTemplate->NeedSavePolicy());
     EXPECT_EQ(plugin.maxListSize_, EdmConstants::APPID_MAX_SIZE);
     EXPECT_EQ(plugin.overMaxReturnErrCode_, EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
@@ -127,9 +128,9 @@ HWTEST_F(DisallowedUninstallAppsPluginTest, InitPluginAttributeTest, TestSize.Le
  * @tc.desc: Test OnBasicSetPolicy merges currentData/mergeData with dedup (AC-1.1/AC-1.2).
  * @tc.type: FUNC
  */
-HWTEST_F(DisallowedUninstallAppsPluginTest, SetMergeDedupTest, TestSize.Level1)
+HWTEST_F(DisallowedInstallAppsPluginTest, SetMergeDedupTest, TestSize.Level1)
 {
-    DisallowedUninstallAppsPlugin plugin;
+    DisallowedInstallAppsPlugin plugin;
     InitStorageAttributes(plugin);
     std::vector<std::string> currentData;
     std::vector<std::string> mergeData;
@@ -152,9 +153,9 @@ HWTEST_F(DisallowedUninstallAppsPluginTest, SetMergeDedupTest, TestSize.Level1)
  * @tc.desc: Test OnBasicRemovePolicy removes by set difference and is idempotent (AC-1.3, E-6).
  * @tc.type: FUNC
  */
-HWTEST_F(DisallowedUninstallAppsPluginTest, RemoveDiffTest, TestSize.Level1)
+HWTEST_F(DisallowedInstallAppsPluginTest, RemoveDiffTest, TestSize.Level1)
 {
-    DisallowedUninstallAppsPlugin plugin;
+    DisallowedInstallAppsPlugin plugin;
     InitStorageAttributes(plugin);
     std::vector<std::string> currentData;
     std::vector<std::string> mergeData;
@@ -182,9 +183,9 @@ HWTEST_F(DisallowedUninstallAppsPluginTest, RemoveDiffTest, TestSize.Level1)
  * @tc.desc: Test empty array set/remove returns ERR_OK and keeps data unchanged (AC-1.5).
  * @tc.type: FUNC
  */
-HWTEST_F(DisallowedUninstallAppsPluginTest, EmptyArrayNoopTest, TestSize.Level1)
+HWTEST_F(DisallowedInstallAppsPluginTest, EmptyArrayNoopTest, TestSize.Level1)
 {
-    DisallowedUninstallAppsPlugin plugin;
+    DisallowedInstallAppsPlugin plugin;
     InitStorageAttributes(plugin);
     std::vector<std::string> emptyData;
     std::vector<std::string> currentData;
@@ -216,9 +217,9 @@ HWTEST_F(DisallowedUninstallAppsPluginTest, EmptyArrayNoopTest, TestSize.Level1)
  * @tc.desc: Test over-size input and over-size merge both return 9200019 with data unchanged (AC-1.6, I-2/I-5).
  * @tc.type: FUNC
  */
-HWTEST_F(DisallowedUninstallAppsPluginTest, OverSizeRejectTest, TestSize.Level1)
+HWTEST_F(DisallowedInstallAppsPluginTest, OverSizeRejectTest, TestSize.Level1)
 {
-    DisallowedUninstallAppsPlugin plugin;
+    DisallowedInstallAppsPlugin plugin;
     InitStorageAttributes(plugin);
     std::vector<std::string> currentData;
     std::vector<std::string> mergeData;
@@ -250,7 +251,7 @@ HWTEST_F(DisallowedUninstallAppsPluginTest, OverSizeRejectTest, TestSize.Level1)
  * @tc.desc: Test OnBasicAdminRemove difference semantics and mergeData kept intact (AC-4.1 plugin level).
  * @tc.type: FUNC
  */
-HWTEST_F(DisallowedUninstallAppsPluginTest, AdminRemoveMergeTest, TestSize.Level1)
+HWTEST_F(DisallowedInstallAppsPluginTest, AdminRemoveMergeTest, TestSize.Level1)
 {
     DisallowedAdminRemoveCapturePlugin plugin;
     InitStorageAttributes(plugin);
@@ -267,7 +268,7 @@ HWTEST_F(DisallowedUninstallAppsPluginTest, AdminRemoveMergeTest, TestSize.Level
  * @tc.desc: Test ArrayStringSerializer serialize/deserialize round trip keeps data (AC-1.4).
  * @tc.type: FUNC
  */
-HWTEST_F(DisallowedUninstallAppsPluginTest, SerializeRoundTripTest, TestSize.Level1)
+HWTEST_F(DisallowedInstallAppsPluginTest, SerializeRoundTripTest, TestSize.Level1)
 {
     std::vector<std::string> data = {TEST_APP_A, TEST_APP_B, TEST_APP_C};
     std::string jsonString;
@@ -284,6 +285,120 @@ HWTEST_F(DisallowedUninstallAppsPluginTest, SerializeRoundTripTest, TestSize.Lev
     std::vector<std::string> emptyResult;
     ASSERT_TRUE(ArrayStringSerializer::GetInstance()->Deserialize(emptyJson, emptyResult));
     EXPECT_TRUE(emptyResult.empty());
+}
+
+namespace {
+/* R1/BR-10：互斥检查读取对方策略 combined 值；注入 fake IPolicyManager 模拟设备级状态 */
+class FakeMutexPolicyManager : public IPolicyManager {
+public:
+    std::string allowedCombined_;
+    ErrCode GetPolicy(const std::string &adminName, const std::string &policyName, std::string &policyValue,
+        int32_t userId) override
+    {
+        if (policyName == PolicyName::POLICY_ALLOWED_INSTALL_APPS) {
+            policyValue = allowedCombined_;
+        }
+        return ERR_OK;
+    }
+};
+
+class ScopedFakePolicyManager {
+public:
+    explicit ScopedFakePolicyManager(IPolicyManager *fake) : saved_(IPolicyManager::policyManagerInstance_)
+    {
+        IPolicyManager::policyManagerInstance_ = fake;
+    }
+    ~ScopedFakePolicyManager()
+    {
+        IPolicyManager::policyManagerInstance_ = saved_;
+    }
+private:
+    IPolicyManager *saved_;
+};
+} // namespace
+
+/**
+ * @tc.name: MutexSetRejected9200012Test
+ * @tc.desc: AC-5.1(R1)：白名单 combined 非空时设置黑名单被拒 9200012，数据不变更（原子拒绝）。
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedInstallAppsPluginTest, MutexSetRejected9200012Test, TestSize.Level1)
+{
+    DisallowedInstallAppsPlugin plugin;
+    InitStorageAttributes(plugin);
+    FakeMutexPolicyManager fake;
+    fake.allowedCombined_ = "[\"com.edm.other.app\"]";
+    ScopedFakePolicyManager scoped(&fake);
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    std::vector<std::string> setData = {TEST_APP_A};
+    ErrCode ret = plugin.OnBasicSetPolicy(setData, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, static_cast<ErrCode>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED));
+    EXPECT_TRUE(currentData.empty());
+    EXPECT_TRUE(mergeData.empty());
+}
+
+/**
+ * @tc.name: MutexEmptyArrayBypassTest
+ * @tc.desc: AC-5.5(R1)：空数组 no-op 优先于互斥检查，不报 9200012。
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedInstallAppsPluginTest, MutexEmptyArrayBypassTest, TestSize.Level1)
+{
+    DisallowedInstallAppsPlugin plugin;
+    InitStorageAttributes(plugin);
+    FakeMutexPolicyManager fake;
+    fake.allowedCombined_ = "[\"com.edm.other.app\"]";
+    ScopedFakePolicyManager scoped(&fake);
+    std::vector<std::string> emptyData;
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    ErrCode ret = plugin.OnBasicSetPolicy(emptyData, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, ERR_OK);
+    EXPECT_TRUE(currentData.empty());
+}
+
+/**
+ * @tc.name: MutexPassWhenOtherListEmptyTest
+ * @tc.desc: AC-5.4(R1) 插件侧前提：对方名单 combined 为空时设置成功。
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedInstallAppsPluginTest, MutexPassWhenOtherListEmptyTest, TestSize.Level1)
+{
+    DisallowedInstallAppsPlugin plugin;
+    InitStorageAttributes(plugin);
+    FakeMutexPolicyManager fake;
+    fake.allowedCombined_ = "";
+    ScopedFakePolicyManager scoped(&fake);
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    std::vector<std::string> setData = {TEST_APP_A};
+    ErrCode ret = plugin.OnBasicSetPolicy(setData, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, ERR_OK);
+    EXPECT_EQ(currentData, Sorted({TEST_APP_A}));
+}
+
+/**
+ * @tc.name: MutexRemoveNotRestrictedTest
+ * @tc.desc: AC-5.6(R1)：remove 不受互斥限制（对方名单非空时差集删减仍成功）。
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedInstallAppsPluginTest, MutexRemoveNotRestrictedTest, TestSize.Level1)
+{
+    DisallowedInstallAppsPlugin plugin;
+    InitStorageAttributes(plugin);
+    FakeMutexPolicyManager fake;
+    ScopedFakePolicyManager scoped(&fake);
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    std::vector<std::string> setData = {TEST_APP_A, TEST_APP_B};
+    ASSERT_EQ(plugin.OnBasicSetPolicy(setData, currentData, mergeData, DEFAULT_USER_ID), ERR_OK);
+    /* 对方名单变为非空后，remove 仍应成功 */
+    fake.allowedCombined_ = "[\"com.edm.other.app\"]";
+    std::vector<std::string> removeData = {TEST_APP_A};
+    ErrCode ret = plugin.OnBasicRemovePolicy(removeData, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, ERR_OK);
+    EXPECT_EQ(currentData, Sorted({TEST_APP_B}));
 }
 } // namespace TEST
 } // namespace EDM

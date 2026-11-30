@@ -19,6 +19,7 @@
 #include "edm_constants.h"
 #include "edm_ipc_interface_code.h"
 #include "iplugin_manager.h"
+#include "ipolicy_manager.h"
 
 namespace OHOS {
 namespace EDM {
@@ -36,6 +37,28 @@ void AllowedInstallAppsPlugin::InitPlugin(
     ptr->SetOnAdminRemoveListener(&AllowedInstallAppsPlugin::OnBasicAdminRemove);
     maxListSize_ = EdmConstants::APPID_MAX_SIZE;
     overMaxReturnErrCode_ = EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
+}
+
+ErrCode AllowedInstallAppsPlugin::SetOtherModulePolicy(const std::vector<std::string> &data, int32_t userId,
+    std::vector<std::string> &failedData)
+{
+    if (HasConflictPolicy(userId)) {
+        EDMLOGE("AllowedInstallAppsPlugin set policy conflict: disallowed install apps is not empty");
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
+    return ERR_OK;
+}
+
+bool AllowedInstallAppsPlugin::HasConflictPolicy(int32_t userId)
+{
+    auto policyManager = IPolicyManager::GetInstance();
+    std::string policyValue;
+    policyManager->GetPolicy("", PolicyName::POLICY_DISALLOWED_INSTALL_APPS, policyValue, userId);
+    if (!policyValue.empty()) {
+        EDMLOGW("AllowedInstallAppsPlugin policy conflict!");
+        return true;
+    }
+    return false;
 }
 } // namespace EDM
 } // namespace OHOS

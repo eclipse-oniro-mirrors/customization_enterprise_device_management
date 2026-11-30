@@ -688,9 +688,9 @@ protected:
 HWTEST_F(ConfigTableVirtualAppsTest, TestVirtualAppsEntriesExist, TestSize.Level1)
 {
     const PolicyQueryConfigEntry* uninstallEntry =
-        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS);
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
     ASSERT_NE(uninstallEntry, nullptr);
-    ASSERT_EQ(uninstallEntry->code, static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS));
+    ASSERT_EQ(uninstallEntry->code, static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS));
     ASSERT_EQ(uninstallEntry->code, static_cast<uint32_t>(1215));
 
     const PolicyQueryConfigEntry* installEntry =
@@ -700,12 +700,12 @@ HWTEST_F(ConfigTableVirtualAppsTest, TestVirtualAppsEntriesExist, TestSize.Level
     ASSERT_EQ(installEntry->code, static_cast<uint32_t>(1226));
 }
 
-HWTEST_F(ConfigTableVirtualAppsTest, TestDisallowedUninstallAppsConfig, TestSize.Level1)
+HWTEST_F(ConfigTableVirtualAppsTest, TestDisallowedInstallAppsConfig, TestSize.Level1)
 {
     const PolicyQueryConfigEntry* entry =
-        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS);
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
     ASSERT_NE(entry, nullptr);
-    ASSERT_STREQ(entry->config.policyName, PolicyName::POLICY_DISALLOWED_UNINSTALL_APPS);
+    ASSERT_STREQ(entry->config.policyName, PolicyName::POLICY_DISALLOWED_INSTALL_APPS);
     ASSERT_EQ(entry->config.dataType, PolicyDataType::ARRAY_STRING);
     ASSERT_TRUE(entry->config.isPolicySaved);
     ASSERT_EQ(entry->config.apiType, IPlugin::ApiType::PUBLIC);
@@ -739,7 +739,7 @@ HWTEST_F(ConfigTableVirtualAppsTest, TestVirtualAppsRegisteredInKnownEntries, Te
     bool foundUninstallApps = false;
     bool foundInstallApps = false;
     for (size_t i = 0; i < count; i++) {
-        if (entries[i].code == static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS)) {
+        if (entries[i].code == static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS)) {
             foundUninstallApps = true;
         }
         if (entries[i].code == static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS)) {

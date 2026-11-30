@@ -28,6 +28,11 @@ class AllowedInstallAppsPlugin : public PluginSingleton<AllowedInstallAppsPlugin
 public:
     void InitPlugin(std::shared_ptr<IPluginTemplate<AllowedInstallAppsPlugin,
         std::vector<std::string>>> ptr) override;
+
+private:
+    ErrCode SetOtherModulePolicy(const std::vector<std::string> &data, int32_t userId,
+        std::vector<std::string> &failedData) override;
+    bool HasConflictPolicy(int32_t userId);
 };
 } // namespace EDM
 } // namespace OHOS

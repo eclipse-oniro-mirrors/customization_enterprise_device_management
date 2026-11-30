@@ -47,7 +47,7 @@ protected:
  */
 HWTEST_F(VirtualManagerProxyConstantsTest, VirtualManagerPolicyInterfaceCodes, TestSize.Level1)
 {
-    EXPECT_EQ(static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS), 1215U);
+    EXPECT_EQ(static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS), 1215U);
     EXPECT_EQ(static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS), 1226U);
 }
 
@@ -58,7 +58,7 @@ HWTEST_F(VirtualManagerProxyConstantsTest, VirtualManagerPolicyInterfaceCodes, T
  */
 HWTEST_F(VirtualManagerProxyConstantsTest, VirtualManagerPolicyNames, TestSize.Level1)
 {
-    EXPECT_TRUE(std::string(PolicyName::POLICY_DISALLOWED_UNINSTALL_APPS) == "disallowed_uninstall_apps");
+    EXPECT_TRUE(std::string(PolicyName::POLICY_DISALLOWED_INSTALL_APPS) == "disallowed_install_apps");
     EXPECT_TRUE(std::string(PolicyName::POLICY_ALLOWED_INSTALL_APPS) == "allowed_install_apps");
 }
 
@@ -122,12 +122,12 @@ HWTEST_F(VirtualManagerProxyTest, FunccodeAssembleTest, TestSize.Level1)
     MessageParcel data;
     std::vector<std::string> apps;
 
-    ASSERT_EQ(virtualManagerProxy_->AddOrRemoveDisallowedUninstallApps(data, FuncOperateType::SET), ERR_OK);
+    ASSERT_EQ(virtualManagerProxy_->AddOrRemoveDisallowedInstallApps(data, FuncOperateType::SET), ERR_OK);
     ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::SET),
-        EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS));
+        EdmInterfaceCode::DISALLOWED_INSTALL_APPS));
     ASSERT_EQ(FUNC_TO_NEW_FLAG(capturedCode), 1U);
     ASSERT_EQ(FUNC_TO_OPERATE(capturedCode), static_cast<uint32_t>(FuncOperateType::SET));
-    ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS));
+    ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS));
 
     ASSERT_EQ(virtualManagerProxy_->AddOrRemoveAllowedInstallApps(data, FuncOperateType::REMOVE), ERR_OK);
     ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::REMOVE),
@@ -136,12 +136,12 @@ HWTEST_F(VirtualManagerProxyTest, FunccodeAssembleTest, TestSize.Level1)
     ASSERT_EQ(FUNC_TO_OPERATE(capturedCode), static_cast<uint32_t>(FuncOperateType::REMOVE));
     ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS));
 
-    ASSERT_EQ(virtualManagerProxy_->GetDisallowedUninstallApps(data, apps), ERR_OK);
+    ASSERT_EQ(virtualManagerProxy_->GetDisallowedInstallApps(data, apps), ERR_OK);
     ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::GET),
-        EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS));
+        EdmInterfaceCode::DISALLOWED_INSTALL_APPS));
     ASSERT_EQ(FUNC_TO_NEW_FLAG(capturedCode), 1U);
     ASSERT_EQ(FUNC_TO_OPERATE(capturedCode), static_cast<uint32_t>(FuncOperateType::GET));
-    ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS));
+    ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS));
     ASSERT_EQ(apps.size(), 1U);
     ASSERT_EQ(apps[0], TEST_BUNDLE_NAME);
 
@@ -157,7 +157,7 @@ HWTEST_F(VirtualManagerProxyTest, FunccodeAssembleTest, TestSize.Level1)
 
 /**
  * @tc.name: GetPolicySaUnavailableTest
- * @tc.desc: Verify GetDisallowedUninstallApps returns EXECUTE_TIME_OUT(9200016) when the EDM
+ * @tc.desc: Verify GetDisallowedInstallApps returns EXECUTE_TIME_OUT(9200016) when the EDM
  *           service request fails, matching the GetPolicyNew normalization of an unavailable
  *           service (LoadAndGetEdmService null and SendRequest failure both map to 9200016).
  * @tc.type: FUNC
@@ -169,7 +169,7 @@ HWTEST_F(VirtualManagerProxyTest, GetPolicySaUnavailableTest, TestSize.Level1)
         .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestFail));
     MessageParcel data;
     std::vector<std::string> apps;
-    int32_t ret = virtualManagerProxy_->GetDisallowedUninstallApps(data, apps);
+    int32_t ret = virtualManagerProxy_->GetDisallowedInstallApps(data, apps);
     ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
     ASSERT_EQ(ret, 9200016);
     ASSERT_TRUE(apps.empty());
@@ -177,7 +177,7 @@ HWTEST_F(VirtualManagerProxyTest, GetPolicySaUnavailableTest, TestSize.Level1)
 
 /**
  * @tc.name: SetPolicyIpcFailTest
- * @tc.desc: Verify AddOrRemoveDisallowedUninstallApps returns EXECUTE_TIME_OUT(9200016)
+ * @tc.desc: Verify AddOrRemoveDisallowedInstallApps returns EXECUTE_TIME_OUT(9200016)
  *           when SendRequest fails on the SET path.
  * @tc.type: FUNC
  */
@@ -187,7 +187,7 @@ HWTEST_F(VirtualManagerProxyTest, SetPolicyIpcFailTest, TestSize.Level1)
         .Times(1)
         .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestFail));
     MessageParcel data;
-    int32_t ret = virtualManagerProxy_->AddOrRemoveDisallowedUninstallApps(data, FuncOperateType::SET);
+    int32_t ret = virtualManagerProxy_->AddOrRemoveDisallowedInstallApps(data, FuncOperateType::SET);
     ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
     ASSERT_EQ(ret, 9200016);
 }

@@ -162,7 +162,7 @@ ohos_static_library("edmservice_fuzz_static") {
     "../../../services/edm_plugin/src/utils/nearlink_config_utils.cpp",
     "../../../services/edm_plugin/src/utils/nearlink_protocol_utils.cpp",
     "../../../services/edm_plugin/src/virtual_manager/allowed_install_apps_plugin.cpp",
-    "../../../services/edm_plugin/src/virtual_manager/disallowed_uninstall_apps_plugin.cpp",
+    "../../../services/edm_plugin/src/virtual_manager/disallowed_install_apps_plugin.cpp",
   ]
 
   public_configs = [

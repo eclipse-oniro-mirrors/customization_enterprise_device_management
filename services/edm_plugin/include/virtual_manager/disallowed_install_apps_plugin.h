@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-#ifndef SERVICES_EDM_PLUGIN_INCLUDE_VIRTUAL_MANAGER_DISALLOWED_UNINSTALL_APPS_PLUGIN_H
-#define SERVICES_EDM_PLUGIN_INCLUDE_VIRTUAL_MANAGER_DISALLOWED_UNINSTALL_APPS_PLUGIN_H
+#ifndef SERVICES_EDM_PLUGIN_INCLUDE_VIRTUAL_MANAGER_DISALLOWED_INSTALL_APPS_PLUGIN_H
+#define SERVICES_EDM_PLUGIN_INCLUDE_VIRTUAL_MANAGER_DISALLOWED_INSTALL_APPS_PLUGIN_H
 
 #include <vector>
 
@@ -23,13 +23,18 @@
 
 namespace OHOS {
 namespace EDM {
-class DisallowedUninstallAppsPlugin : public PluginSingleton<DisallowedUninstallAppsPlugin,
+class DisallowedInstallAppsPlugin : public PluginSingleton<DisallowedInstallAppsPlugin,
     std::vector<std::string>>, public BasicArrayStringPlugin {
 public:
-    void InitPlugin(std::shared_ptr<IPluginTemplate<DisallowedUninstallAppsPlugin,
+    void InitPlugin(std::shared_ptr<IPluginTemplate<DisallowedInstallAppsPlugin,
         std::vector<std::string>>> ptr) override;
+
+private:
+    ErrCode SetOtherModulePolicy(const std::vector<std::string> &data, int32_t userId,
+        std::vector<std::string> &failedData) override;
+    bool HasConflictPolicy(int32_t userId);
 };
 } // namespace EDM
 } // namespace OHOS
 
-#endif // SERVICES_EDM_PLUGIN_INCLUDE_VIRTUAL_MANAGER_DISALLOWED_UNINSTALL_APPS_PLUGIN_H
+#endif // SERVICES_EDM_PLUGIN_INCLUDE_VIRTUAL_MANAGER_DISALLOWED_INSTALL_APPS_PLUGIN_H

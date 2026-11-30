@@ -33,20 +33,20 @@ std::shared_ptr<VirtualManagerProxy> VirtualManagerProxy::GetVirtualManagerProxy
     return instance_;
 }
 
-int32_t VirtualManagerProxy::AddOrRemoveDisallowedUninstallApps(MessageParcel &data, FuncOperateType operateType)
+int32_t VirtualManagerProxy::AddOrRemoveDisallowedInstallApps(MessageParcel &data, FuncOperateType operateType)
 {
-    EDMLOGD("VirtualManagerProxy::AddOrRemoveDisallowedUninstallApps");
+    EDMLOGD("VirtualManagerProxy::AddOrRemoveDisallowedInstallApps");
     std::uint32_t funcCode = POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(operateType),
-        EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS);
+        EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
     return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicyNew(funcCode, data);
 }
 
-int32_t VirtualManagerProxy::GetDisallowedUninstallApps(MessageParcel &data, std::vector<std::string> &apps)
+int32_t VirtualManagerProxy::GetDisallowedInstallApps(MessageParcel &data, std::vector<std::string> &apps)
 {
-    EDMLOGD("VirtualManagerProxy::GetDisallowedUninstallApps");
+    EDMLOGD("VirtualManagerProxy::GetDisallowedInstallApps");
     auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
     MessageParcel reply;
-    int32_t ret = proxy->GetPolicyNew(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS, data, reply);
+    int32_t ret = proxy->GetPolicyNew(EdmInterfaceCode::DISALLOWED_INSTALL_APPS, data, reply);
     if (ret != ERR_OK) {
         EDMLOGE("EnterpriseDeviceMgrProxy:GetPolicyNew fail. %{public}d", ret);
         return ret;

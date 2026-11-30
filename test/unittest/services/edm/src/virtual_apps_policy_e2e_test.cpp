@@ -14,7 +14,7 @@
  */
 
 /*
- * TASK-7 卓易通应用安装/卸载黑白名单：服务级端到端与负例 UT。
+ * TASK-7 卓易通应用安装黑白名单：服务级端到端与负例 UT。
  *
  * 覆盖层级说明（降级披露，详见 .superpowers/sdd/execution-plan/task-7-report.md）：
  *  - 查询链路（GET）为真实产品代码全链路：EnterpriseDeviceMgrAbility::GetDevicePolicyNew →
@@ -112,15 +112,15 @@ constexpr uint32_t E2E_REFERENCE_CODE = EdmInterfaceCode::DISALLOWED_UNINSTALL_B
 const std::vector<uint32_t> &VirtualPolicyCodes()
 {
     static const std::vector<uint32_t> codes = {
-        static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS),
+        static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS),
         static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS)};
     return codes;
 }
 
 std::string PolicyNameOf(uint32_t code)
 {
-    if (code == static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS)) {
-        return std::string(PolicyName::POLICY_DISALLOWED_UNINSTALL_APPS);
+    if (code == static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS)) {
+        return std::string(PolicyName::POLICY_DISALLOWED_INSTALL_APPS);
     }
     return std::string(PolicyName::POLICY_ALLOWED_INSTALL_APPS);
 }
@@ -150,7 +150,7 @@ std::string SerializeApps(const std::vector<std::string> &apps)
 
 /*
  * 测试替身：直接复用产品同源基类 BasicArrayStringPlugin（含 maxListSize_/overMaxReturnErrCode_ 语义，
- * 与 DisallowedUninstallAppsPlugin/AllowedInstallAppsPlugin::InitPlugin 一致），用于在 UT 环境确定性
+ * 与 DisallowedInstallAppsPlugin/AllowedInstallAppsPlugin::InitPlugin 一致），用于在 UT 环境确定性
  * 复现服务级名单合并/删减/超限拒绝逻辑。见文件头降级披露 D-7-1。
  */
 class VirtualAppsListSimulator : public BasicArrayStringPlugin {
@@ -673,9 +673,9 @@ HWTEST_F(VirtualAppsPolicyE2ETest, SetGetRoundTripTest, TestSize.Level1)
         EXPECT_EQ(SortedUnique(apps), SortedUnique({E2E_APP_C, E2E_EMPTY_APP, E2E_LONG_APP}));
 
         /* AC-2.5：两策略互相独立（当前策略数据不影响另一策略，另一策略首查仍为空） */
-        uint32_t otherCode = (code == static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS)) ?
+        uint32_t otherCode = (code == static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS)) ?
             static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS) :
-            static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS);
+            static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
         EXPECT_NE(PolicyNameOf(otherCode), policyName);
         if (otherCode > code) {
             std::vector<std::string> otherApps;
@@ -719,6 +719,15 @@ HWTEST_F(VirtualAppsPolicyE2ETest, SetGetRoundTripViaServiceChainTest, TestSize.
         apps.clear();
         ASSERT_EQ(QueryViaService(code, static_cast<int32_t>(QueryPolicy::ALL), true, apps), ERR_OK);
         EXPECT_EQ(SortedUnique(apps), SortedUnique({E2E_APP_B}));
+
+        /* R1 互斥适配：轮末清空本策略 combined，避免下一策略码的 SET 被互斥拒绝（BR-10） */
+        MessageParcel cleanupData;
+        MessageParcel cleanupReply;
+        cleanupData.WriteStringVector(std::vector<std::string> {E2E_APP_B});
+        ASSERT_EQ(edmMgr_->HandleDevicePolicyNew(removeCode, cleanupData, cleanupReply, E2E_USER_ID), ERR_OK);
+        apps.clear();
+        ASSERT_EQ(QueryViaService(code, static_cast<int32_t>(QueryPolicy::ALL), true, apps), ERR_OK);
+        EXPECT_TRUE(apps.empty());
     }
 }
 
@@ -914,7 +923,7 @@ HWTEST_F(VirtualAppsPolicyE2ETest, CorruptedStoredPolicyNoCrashTest, TestSize.Le
  */
 HWTEST_F(VirtualAppsPolicyE2ETest, AccountIdBoundaryTest, TestSize.Level1)
 {
-    ASSERT_EQ(SimulateSet(E2E_ADMIN_A, static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS),
+    ASSERT_EQ(SimulateSet(E2E_ADMIN_A, static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS),
         {E2E_APP_A}), ERR_OK);
     std::vector<int32_t> boundaryUserIds = {0, INT32_MAX};
     for (int32_t userId : boundaryUserIds) {
@@ -947,7 +956,7 @@ HWTEST_F(VirtualAppsPolicyE2ETest, AccountIdBoundaryTest, TestSize.Level1)
     }
     /* 对照组：写入时的 userId=100 仍可查到数据，证明上面的空结果来自账号隔离而非写入失败 */
     std::vector<std::string> ownerApps;
-    ASSERT_EQ(QueryViaService(static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS),
+    ASSERT_EQ(QueryViaService(static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS),
         static_cast<int32_t>(QueryPolicy::ALL), true, ownerApps), ERR_OK);
     EXPECT_EQ(SortedUnique(ownerApps), SortedUnique({E2E_APP_A}));
 
@@ -976,7 +985,7 @@ HWTEST_F(VirtualAppsPolicyE2ETest, AccountIdBoundaryTest, TestSize.Level1)
  */
 HWTEST_F(VirtualAppsPolicyE2ETest, ConcurrentSetTest, TestSize.Level1)
 {
-    uint32_t code = static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS);
+    uint32_t code = static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
     std::string policyName = PolicyNameOf(code);
     ExpectFirstQueryEmpty(code);
 
@@ -1032,7 +1041,7 @@ HWTEST_F(VirtualAppsPolicyE2ETest, ConcurrentSetTest, TestSize.Level1)
  */
 HWTEST_F(VirtualAppsPolicyE2ETest, ConcurrentSetViaServiceChainTest, TestSize.Level1)
 {
-    uint32_t code = static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS);
+    uint32_t code = static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
     auto plugin = GetVirtualPlugin(code);
     if (plugin == nullptr) {
         GTEST_SKIP() << "plugin so of code " << code
@@ -1285,6 +1294,138 @@ HWTEST_F(VirtualAppsPolicyE2ETest, PermissionDenied201Test, TestSize.Level1)
         EXPECT_EQ(QueryViaService(code, static_cast<int32_t>(QueryPolicy::ALL), true, apps), ERR_OK);
         EXPECT_EQ(permissionCheckerMock_->CheckHandlePolicyPermission(FuncOperateType::SET, admin, policyName,
             E2E_VIRTUAL_PERMISSION, E2E_USER_ID), ERR_OK);
+    }
+}
+
+/**
+ * @tc.name: MutexViaServiceChainTest
+ * @tc.desc: AC-5.1/5.2/5.4/5.6(R1/BR-10)：黑白名单设备级互斥端到端（真实 HandleDevicePolicyNew 链路）。
+ *           白名单非空→设黑名单拒 9200012 且不落库；get/remove 不受互斥限制；白名单清空后黑名单可设置；
+ *           反向（黑名单非空→设白名单拒绝）对称成立。
+ *           降级披露 D-7-2：依赖插件 SO（dlopen），不可用时 GTEST_SKIP 记为设备补验项。
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualAppsPolicyE2ETest, MutexViaServiceChainTest, TestSize.Level1)
+{
+    uint32_t disallowedCode = static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
+    uint32_t allowedCode = static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS);
+    if (GetVirtualPlugin(disallowedCode) == nullptr || GetVirtualPlugin(allowedCode) == nullptr) {
+        GTEST_SKIP() << "plugin so not loadable in this UT environment; verify mutex chain on device";
+    }
+    uint32_t setAllowed = POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::SET), allowedCode);
+    uint32_t setDisallowed = POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::SET), disallowedCode);
+    uint32_t removeAllowed = POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::REMOVE), allowedCode);
+    uint32_t removeDisallowed = POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::REMOVE), disallowedCode);
+
+    /* 白名单设置成功 */
+    MessageParcel d1;
+    MessageParcel r1;
+    d1.WriteStringVector(std::vector<std::string> {E2E_APP_A});
+    ASSERT_EQ(edmMgr_->HandleDevicePolicyNew(setAllowed, d1, r1, E2E_USER_ID), ERR_OK);
+
+    /* AC-5.1：白名单非空时设黑名单 → 9200012，黑名单不落库 */
+    MessageParcel d2;
+    MessageParcel r2;
+    d2.WriteStringVector(std::vector<std::string> {E2E_APP_B});
+    EXPECT_EQ(edmMgr_->HandleDevicePolicyNew(setDisallowed, d2, r2, E2E_USER_ID),
+        static_cast<ErrCode>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED));
+    std::vector<std::string> apps;
+    /* AC-5.6：get 不受互斥限制，返回空数组而非错误 */
+    ASSERT_EQ(QueryViaService(disallowedCode, static_cast<int32_t>(QueryPolicy::ALL), true, apps), ERR_OK);
+    EXPECT_TRUE(apps.empty());
+
+    /* AC-5.6：remove 黑名单不受互斥限制（幂等成功） */
+    MessageParcel d3;
+    MessageParcel r3;
+    d3.WriteStringVector(std::vector<std::string> {E2E_APP_B});
+    EXPECT_EQ(edmMgr_->HandleDevicePolicyNew(removeDisallowed, d3, r3, E2E_USER_ID), ERR_OK);
+
+    /* AC-5.4：白名单清空后黑名单可设置 */
+    MessageParcel d4;
+    MessageParcel r4;
+    d4.WriteStringVector(std::vector<std::string> {E2E_APP_A});
+    ASSERT_EQ(edmMgr_->HandleDevicePolicyNew(removeAllowed, d4, r4, E2E_USER_ID), ERR_OK);
+    MessageParcel d5;
+    MessageParcel r5;
+    d5.WriteStringVector(std::vector<std::string> {E2E_APP_B});
+    ASSERT_EQ(edmMgr_->HandleDevicePolicyNew(setDisallowed, d5, r5, E2E_USER_ID), ERR_OK);
+    apps.clear();
+    ASSERT_EQ(QueryViaService(disallowedCode, static_cast<int32_t>(QueryPolicy::ALL), true, apps), ERR_OK);
+    EXPECT_EQ(SortedUnique(apps), SortedUnique({E2E_APP_B}));
+
+    /* AC-5.2：反向对称——黑名单非空时设白名单 → 9200012 */
+    MessageParcel d6;
+    MessageParcel r6;
+    d6.WriteStringVector(std::vector<std::string> {E2E_APP_C});
+    EXPECT_EQ(edmMgr_->HandleDevicePolicyNew(setAllowed, d6, r6, E2E_USER_ID),
+        static_cast<ErrCode>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED));
+
+    /* 清理本轮状态（TearDown 亦会 ClearVirtualPolicies，双保险） */
+    MessageParcel d7;
+    MessageParcel r7;
+    d7.WriteStringVector(std::vector<std::string> {E2E_APP_B});
+    ASSERT_EQ(edmMgr_->HandleDevicePolicyNew(removeDisallowed, d7, r7, E2E_USER_ID), ERR_OK);
+}
+
+/**
+ * @tc.name: ConcurrentMutexNoCoexistTest
+ * @tc.desc: AC-5.7(R1/I-6)：双线程多轮并发交叉设置黑白名单。GROUP_VIRTUAL_APPS 冲突组使两码在
+ *           UpdateDevicePolicy 中取同一 policyStripes_ 槽位串行执行，每轮恰好一方成功（ERR_OK）、
+ *           另一方被互斥拒绝（9200012），终态黑白 combined 不同时非空，全程无死锁。
+ *           若冲突组漏注册（两码取不同槽位），check-then-act 竞态可致双方同轮成功 → 本用例 RED。
+ *           降级披露 D-7-2：依赖插件 SO（dlopen），不可用时 GTEST_SKIP 记为设备补验项。
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualAppsPolicyE2ETest, ConcurrentMutexNoCoexistTest, TestSize.Level1)
+{
+    uint32_t disallowedCode = static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
+    uint32_t allowedCode = static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS);
+    if (GetVirtualPlugin(disallowedCode) == nullptr || GetVirtualPlugin(allowedCode) == nullptr) {
+        GTEST_SKIP() << "plugin so not loadable in this UT environment; verify concurrent mutex on device";
+    }
+    const int32_t mutexRounds = 20;
+    for (int32_t round = 0; round < mutexRounds; round++) {
+        std::string app = E2E_CONCURRENT_PREFIX + "mutex_" + std::to_string(round);
+        std::atomic<int32_t> okCount {0};
+        std::atomic<int32_t> conflictCount {0};
+        std::atomic<int32_t> otherCount {0};
+        auto setOnce = [this, &app, &okCount, &conflictCount, &otherCount](uint32_t code) {
+            MessageParcel data;
+            MessageParcel reply;
+            data.WriteStringVector(std::vector<std::string> {app});
+            ErrCode ret = edmMgr_->HandleDevicePolicyNew(
+                POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::SET), code), data, reply, E2E_USER_ID);
+            if (ret == ERR_OK) {
+                okCount++;
+            } else if (ret == static_cast<ErrCode>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED)) {
+                conflictCount++;
+            } else {
+                otherCount++;
+            }
+        };
+        std::thread t1(setOnce, disallowedCode);
+        std::thread t2(setOnce, allowedCode);
+        t1.join();
+        t2.join();
+        EXPECT_EQ(otherCount.load(), 0);
+        /* 组内串行化下每轮确定性结果：恰一方成功、一方被互斥拒绝 */
+        EXPECT_EQ(okCount.load(), 1);
+        EXPECT_EQ(conflictCount.load(), 1);
+        /* I-6 不变量：黑白 combined 不同时非空，且恰有一侧非空 */
+        std::string disallowedCombined;
+        std::string allowedCombined;
+        policyMgr_->GetPolicy("", PolicyName::POLICY_DISALLOWED_INSTALL_APPS, disallowedCombined, E2E_USER_ID);
+        policyMgr_->GetPolicy("", PolicyName::POLICY_ALLOWED_INSTALL_APPS, allowedCombined, E2E_USER_ID);
+        EXPECT_TRUE(disallowedCombined.empty() || allowedCombined.empty());
+        EXPECT_TRUE(disallowedCombined.empty() != allowedCombined.empty());
+        /* 清理本轮：移空获胜侧，进入下一轮 */
+        uint32_t winnerCode = disallowedCombined.empty() ? allowedCode : disallowedCode;
+        MessageParcel removeData;
+        MessageParcel removeReply;
+        removeData.WriteStringVector(std::vector<std::string> {app});
+        ASSERT_EQ(edmMgr_->HandleDevicePolicyNew(
+            POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::REMOVE), winnerCode),
+            removeData, removeReply, E2E_USER_ID), ERR_OK);
     }
 }
 } // namespace TEST
