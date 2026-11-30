@@ -50,8 +50,8 @@ std::vector<uint32_t> PermissionChecker::supportAdminNullPolicyCode_ = {
     EdmInterfaceCode::ALLOWED_USB_DEVICES,
     EdmInterfaceCode::ALLOWED_ODD_BURN_USB_DEVICES,
     EdmInterfaceCode::IS_ALLOWED_ODD_BURN,
+    EdmInterfaceCode::ALLOWED_ODD_BURN_USB_DEVICES_FOR_ACCOUNT,
     EdmInterfaceCode::ALLOWED_HOTSPOT_CLIENT_LIST,
-    EdmInterfaceCode::IS_ALLOWED_HOTSPOT_CLIENT_CONNECT,
     EdmInterfaceCode::DISABLE_WIFI,
     EdmInterfaceCode::DISABLE_MTP_CLIENT,
     EdmInterfaceCode::DISABLE_MTP_SERVER,
@@ -141,6 +141,8 @@ std::vector<uint32_t> PermissionChecker::supportAdminNullPolicyCode_ = {
     EdmInterfaceCode::SET_KEY_CODE_POLICYS,
     EdmInterfaceCode::TELEPHONY_CALL_POLICY,
     EdmInterfaceCode::IS_ALLOWED_TELEPHONY_CALL,
+    EdmInterfaceCode::TELEPHONY_SMS_POLICY,
+    EdmInterfaceCode::IS_ALLOWED_TELEPHONY_SMS,
     EdmInterfaceCode::GET_CALL_LOGS,
     EdmInterfaceCode::ALLOWED_WIFI_LIST,
     EdmInterfaceCode::DISALLOWED_WIFI_LIST,
@@ -160,8 +162,14 @@ std::vector<uint32_t> PermissionChecker::supportAdminNullPolicyCode_ = {
     EdmInterfaceCode::DISALLOWED_FREE_WINDOW,
     EdmInterfaceCode::DISALLOW_POWER_SAVING_MODE,
     EdmInterfaceCode::DISALLOW_PARENT_CONTROL,
+    EdmInterfaceCode::SWITCH_DATACARD_DISABLE,
     EdmInterfaceCode::GET_APPLICATION_ICON_DATA,
     EdmInterfaceCode::INSTALL_DEVICE_CERTIFICATE,
+    EdmInterfaceCode::DISALLOW_SCREEN_SHOT_FOR_ACCOUNT,
+    EdmInterfaceCode::DISALLOW_SCREEN_RECORD_FOR_ACCOUNT,
+    EdmInterfaceCode::DISALLOW_SYSTEM_SHARING_PANEL,
+    EdmInterfaceCode::DISALLOW_COLLABORATION_REMOTE_SHARE,
+    EdmInterfaceCode::DISALLOW_COMPANION_AI,
 };
 
 std::unordered_set<std::string> PermissionChecker::allowDelegatedPolicies_ = {
@@ -483,7 +491,7 @@ std::string PermissionChecker::GetHapTokenBundleName(Security::AccessToken::Acce
     return GetExternalManagerFactory()->CreateAccessTokenManager()->GetHapTokenBundleName(tokenId);
 }
 
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
 ErrCode PermissionChecker::CheckSystemTimerPermission(const std::string &bundleName, int32_t userId)
 {
     std::shared_ptr<Admin> deviceAdmin =

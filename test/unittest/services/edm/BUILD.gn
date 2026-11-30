@@ -80,6 +80,9 @@ ohos_static_library("edmservice_static") {
     "../../../../services/edm/src/connection/enterprise_conn_manager.cpp",
     "../../../../services/edm/src/connection/enterprise_connection_callback.cpp",
     "../../../../services/edm/src/connection/icallback_strategy.cpp",
+    "../../../../services/edm/src/connection/app_service_connection_stub.cpp",
+    "../../../../services/edm/src/connection/app_service_connection_manager.cpp",
+    "../../../../services/edm/src/connection/edm_connection_callback_proxy.cpp",
     "../../../../services/edm/src/database/edm_rdb_data_manager.cpp",
     "../../../../services/edm/src/database/edm_rdb_open_callback.cpp",
     "../../../../services/edm/src/delay_unload_manager.cpp",
@@ -87,7 +90,13 @@ ohos_static_library("edmservice_static") {
     "../../../../services/edm/src/edm_bluetooth_manager_impl.cpp",
     "../../../../services/edm/src/edm_timer_info.cpp",
     "../../../../services/edm/src/edm_timer_manager.cpp",
+    "../../../../services/edm/src/admin_backup_data_codec.cpp",
+    "../../../../services/edm/src/admin_provisioning_proxy.cpp",
+    "../../../../services/edm/src/backup_error_mapper.cpp",
+    "../../../../services/edm/src/backup_extension_handler.cpp",
+    "../../../../services/edm/src/restore_extension_handler.cpp",
     "../../../../services/edm/src/enterprise_device_mgr_ability.cpp",
+    "../../../../services/edm/src/uninstall_self_callback.cpp",
     "../../../../services/edm/src/enterprise_device_mgr_stub.cpp",
     "../../../../services/edm/src/ext_info_manager.cpp",
     "../../../../services/edm/src/extra_policy_notification.cpp",
@@ -139,6 +148,10 @@ ohos_static_library("edmservice_static") {
     "EDM_UT_TEST",
   ]
 
+  if (enterprise_device_management_feature_pc_only) {
+    defines += [ "FEATURE_PC_ONLY" ]
+  }
+
   if (target_cpu == "arm64") {
     defines += [ "_ARM64_" ]
     print("defines _ARM64_")
@@ -154,7 +167,6 @@ ohos_static_library("edmservice_static") {
       "../../../../services/edm/src/query_policy/allowed_hotspot_client_list_query.cpp",
       "../../../../services/edm/src/query_policy/allowed_wifi_list_query.cpp",
       "../../../../services/edm/src/query_policy/disallowed_wifi_list_query.cpp",
-      "../../../../services/edm/src/query_policy/is_allowed_hotspot_client_connect_query.cpp",
     ]
     defines += [ "WIFI_EDM_ENABLE" ]
   }
@@ -209,6 +221,7 @@ ohos_static_library("edmservice_static") {
       enterprise_device_management_feature_pc_only) {
     sources += [
       "../../../../services/edm/src/query_policy/allowed_odd_burn_usb_devices_query.cpp",
+      "../../../../services/edm/src/query_policy/allowed_odd_burn_usb_devices_for_account_query.cpp",
       "../../../../services/edm/src/query_policy/is_allowed_odd_burn_query.cpp",
     ]
     defines += [ "FEATURE_PC_ONLY" ]
@@ -249,7 +262,7 @@ ohos_static_library("edmservice_static") {
     defines += [ "NET_MANAGER_BASE_EDM_ENABLE" ]
   }
 
-  if (!enterprise_device_management_feature_pc_only) {
+  if (enterprise_device_management_feature_phone_only) {
     sources += [
       "../../../../services/edm/src/database/sensitive_call_notify_rdb.cpp",
       "../../../../services/edm/src/sensitive_api_whitelist.cpp",
@@ -261,16 +274,18 @@ ohos_static_library("edmservice_static") {
     defines += [ "UINPUT_MANAGER_EDM_ENABLE" ]
   }
 
-  if (!enterprise_device_management_feature_pc_only &&
+  if (enterprise_device_management_feature_phone_only &&
       cellular_data_edm_enable) {
     sources += [
       "../../../../services/edm/src/query_policy/telephony_call_policy_query.cpp",
       "../../../../services/edm/src/query_policy/is_allowed_telephony_call_query.cpp",
+      "../../../../services/edm/src/query_policy/telephony_sms_policy_query.cpp",
+      "../../../../services/edm/src/query_policy/is_allowed_telephony_sms_query.cpp",
     ]
     defines += [ "TELEPHONY_EDM_ENABLE" ]
   }
 
-  if (!enterprise_device_management_feature_pc_only) {
+  if (enterprise_device_management_feature_phone_only) {
     sources += [
       "../../../../services/edm/src/query_policy/hide_launcher_icon_query.cpp",
       "../../../../services/edm/src/system_manager/edm_timer_info_sa.cpp",
@@ -357,6 +372,10 @@ ohos_static_library("edmservice_static") {
     defines += [ "FEATURE_PC_ONLY" ]
   }
 
+  if (enterprise_device_management_feature_phone_only) {
+    defines += [ "FEATURE_PHONE_ONLY" ]
+  }
+
   if (netmanager_ext_edm_enable) {
     defines += [ "NETMANAGER_EXT_EDM_ENABLE" ]
   }
@@ -367,7 +386,7 @@ ohos_static_library("edmservice_static") {
     defines += [ "ABILITY_FORM_FWK_EDM_ENABLE" ]
   }
 
-  if (!enterprise_device_management_feature_pc_only && sms_mms_edm_enable) {
+  if (enterprise_device_management_feature_phone_only && sms_mms_edm_enable) {
     external_deps += [ "sms_mms:tel_sms_mms_api" ]
     defines += [ "SMS_MMS_EDM_ENABLE" ]
   }
@@ -406,12 +425,18 @@ ohos_unittest("EnterpriseDeviceMgrAbilityUnitTest") {
 
   sources = [
     "../../common/mock/src/edm_data_ability_utils_mock.cpp",
+    # Provides RegisterSystemAbilityOfRemoteObject so UninstallSelf tests can inject fake BMS/EDC objects.
+    "../../common/mock/src/edm_sys_manager_mock.cpp",
     "./src/enterprise_device_mgr_ability_test.cpp",
   ]
 
   defines = []
   if (enterprise_device_management_feature_pc_only) {
     defines += [ "FEATURE_PC_ONLY" ]
+  }
+
+  if (enterprise_device_management_feature_phone_only) {
+    defines += [ "FEATURE_PHONE_ONLY" ]
   }
 
   configs = [
@@ -561,6 +586,8 @@ ohos_unittest("EdmServicesUnitTest") {
     "./src/admin_manager_test.cpp",
     "./src/admin_test.cpp",
     "./src/allowed_collaboration_service_bundles_query_test.cpp",
+    "./src/app_service_connection_stub_test.cpp",
+    "./src/app_service_connection_manager_test.cpp",
     "./src/conflict_group_registry_test.cpp",
     "./src/delay_unload_manager_test.cpp",
     "./src/device_policies_storage_rdb_test.cpp",
@@ -570,6 +597,7 @@ ohos_unittest("EdmServicesUnitTest") {
     "./src/edm_timer_manager_test.cpp",
     "./src/enhance_execute_strategy_test.cpp",
     "./src/enterprise_conn_manager_test.cpp",
+    "./src/enterprise_device_mgr_ability_connection_test.cpp",
     "./src/generic_policy_query_test.cpp",
     "./src/get_installed_bundle_storage_stats_query_test.cpp",
     "./src/installed_bundle_info_list_query_test.cpp",
@@ -588,6 +616,9 @@ ohos_unittest("EdmServicesUnitTest") {
     "./src/query_policy/enabled_notification_bundles_query_test.cpp",
     "./src/query_policy/enterprise_reset_policy_query_test.cpp",
     "./src/query_policy/get_watermark_image_apps_query_test.cpp",
+    "./src/admin_backup_data_codec_test.cpp",
+    "./src/backup_extension_handler_test.cpp",
+    "./src/restore_extension_handler_test.cpp",
     "./src/replace_execute_strategy_test.cpp",
     "./src/single_execute_strategy_test.cpp",
     "./src/system_service_start_handler_test.cpp",
@@ -603,13 +634,15 @@ ohos_unittest("EdmServicesUnitTest") {
     "./src/virtual_apps_policy_e2e_test.cpp",
   ]
 
-  if (!enterprise_device_management_feature_pc_only && cellular_data_edm_enable) {
+  if (enterprise_device_management_feature_phone_only && cellular_data_edm_enable) {
     sources += [
       "./src/query_policy/is_allowed_telephony_call_query_test.cpp",
+      "./src/switch_datacard_query_test.cpp",
+      "./src/query_policy/is_allowed_telephony_sms_query_test.cpp",
     ]
   }
 
-  if (!enterprise_device_management_feature_pc_only) {
+  if (enterprise_device_management_feature_phone_only) {
     sources += [
       "./src/sensitive_api_whitelist_test.cpp",
       "./src/sensitive_call_notify_manager_test.cpp",
@@ -634,8 +667,7 @@ ohos_unittest("EdmServicesUnitTest") {
 
   if (drivers_interface_usb_edm_enable && usb_manager_edm_enable &&
       enterprise_device_management_feature_pc_only) {
-    sources +=
-        [ "./src/query_policy/allowed_odd_burn_usb_devices_query_test.cpp" ]
+    sources += [ "./src/query_policy/allowed_odd_burn_usb_devices_query_test.cpp", "./src/query_policy/allowed_odd_burn_usb_devices_for_account_query_test.cpp" ]
   }
 
   defines = [ "EDM_SUPPORT_ALL_ENABLE" ]
@@ -644,7 +676,11 @@ ohos_unittest("EdmServicesUnitTest") {
     defines += [ "FEATURE_PC_ONLY" ]
   }
 
-  if (!enterprise_device_management_feature_pc_only) {
+  if (enterprise_device_management_feature_phone_only) {
+    defines += [ "FEATURE_PHONE_ONLY" ]
+  }
+
+  if (enterprise_device_management_feature_phone_only) {
     defines += [
       "BACKUP_AND_RESTORE_EDM_ENABLE",
       "PRIVATE_SPACE_EDM_ENABLE",

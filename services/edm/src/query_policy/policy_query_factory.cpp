@@ -35,6 +35,8 @@
 #ifdef TELEPHONY_EDM_ENABLE
 #include "telephony_call_policy_query.h"
 #include "is_allowed_telephony_call_query.h"
+#include "telephony_sms_policy_query.h"
+#include "is_allowed_telephony_sms_query.h"
 #endif
 
 #ifdef USB_SERVICE_EDM_ENABLE
@@ -43,11 +45,11 @@
 
 #ifdef FEATURE_PC_ONLY
 #include "allowed_odd_burn_usb_devices_query.h"
+#include "allowed_odd_burn_usb_devices_for_account_query.h"
 #include "is_allowed_odd_burn_query.h"
 #endif
 
 #include "allowed_hotspot_client_list_query.h"
-#include "is_allowed_hotspot_client_connect_query.h"
 
 #include "allowed_app_distribution_types_query.h"
 #include "ntp_server_query.h"
@@ -84,7 +86,7 @@
 #include "get_auto_unlock_after_reboot_query.h"
 #endif
 
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
 #include "hide_launcher_icon_query.h"
 #endif
 
@@ -181,13 +183,13 @@ std::shared_ptr<IPolicyQuery> PolicyQueryFactory::CreateCustomSecurityQuery(uint
 #ifdef FEATURE_PC_ONLY
         case EdmInterfaceCode::ALLOWED_ODD_BURN_USB_DEVICES:
             return std::make_shared<AllowedOddBurnUsbDevicesQuery>();
+        case EdmInterfaceCode::ALLOWED_ODD_BURN_USB_DEVICES_FOR_ACCOUNT:
+            return std::make_shared<AllowedOddBurnUsbDevicesForAccountQuery>();
         case EdmInterfaceCode::IS_ALLOWED_ODD_BURN:
             return std::make_shared<IsAllowedOddBurnQuery>();
 #endif
         case EdmInterfaceCode::ALLOWED_HOTSPOT_CLIENT_LIST:
             return std::make_shared<AllowedHotspotClientListQuery>();
-        case EdmInterfaceCode::IS_ALLOWED_HOTSPOT_CLIENT_CONNECT:
-            return std::make_shared<IsAllowedHotspotClientConnectQuery>();
         case EdmInterfaceCode::DEVICE_SECURITY_LEVEL_POLICY:
             return std::make_shared<DeviceSecurityLevelPolicyQuery>();
         case EdmInterfaceCode::ENTERPRISE_RESET_POLICY:
@@ -215,6 +217,10 @@ std::shared_ptr<IPolicyQuery> PolicyQueryFactory::CreateCustomAppManageQuery(uin
             return std::make_shared<TelephonyCallPolicyQuery>();
         case EdmInterfaceCode::IS_ALLOWED_TELEPHONY_CALL:
             return std::make_shared<IsAllowedTelephonyCallQuery>();
+        case EdmInterfaceCode::TELEPHONY_SMS_POLICY:
+            return std::make_shared<TelephonySmsPolicyQuery>();
+        case EdmInterfaceCode::IS_ALLOWED_TELEPHONY_SMS:
+            return std::make_shared<IsAllowedTelephonySmsQuery>();
 #endif
         case EdmInterfaceCode::GET_BUNDLE_INFO_LIST:
             return std::make_shared<InstalledBundleInfoListQuery>();
@@ -252,7 +258,7 @@ std::shared_ptr<IPolicyQuery> PolicyQueryFactory::CreateCustomOtherQuery(uint32_
         case EdmInterfaceCode::SET_AUTO_UNLOCK_AFTER_REBOOT:
             return std::make_shared<GetAutoUnlockAfterRebootQuery>();
 #endif
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
         case EdmInterfaceCode::POLICY_CODE_END + EdmConstants::PolicyCode::HIDE_LAUNCHER_ICON:
             return std::make_shared<HideLauncherIconQuery>();
 #endif

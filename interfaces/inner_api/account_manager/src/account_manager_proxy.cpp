@@ -17,6 +17,8 @@
 
 #include "edm_log.h"
 #include "func_code.h"
+#include "edm_errors.h"
+#include "ienterprise_device_mgr_idl.h"
 #ifdef OS_ACCOUNT_EDM_ENABLE
 #include "os_account_info.h"
 #endif
@@ -237,7 +239,7 @@ int32_t AccountManagerProxy::GetDomainAccountPolicy(MessageParcel &data, DomainA
 int32_t AccountManagerProxy::CreateNormalOsAccount(AppExecFwk::ElementName &admin, std::string name,
     OHOS::AccountSA::OsAccountInfo &accountInfo)
 {
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
     EDMLOGD("AccountManagerProxy::CreateNormalOsAccount");
     MessageParcel data;
     MessageParcel reply;
@@ -267,7 +269,7 @@ int32_t AccountManagerProxy::CreateNormalOsAccount(AppExecFwk::ElementName &admi
 
 int32_t AccountManagerProxy::RemoveOsAccount(MessageParcel &data)
 {
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
     EDMLOGD("AccountManagerProxy::RemoveOsAccount");
     std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE,
         EdmInterfaceCode::MANAGE_NORMAL_OS_ACCOUNT);
@@ -280,7 +282,7 @@ int32_t AccountManagerProxy::RemoveOsAccount(MessageParcel &data)
 
 int32_t AccountManagerProxy::ActivateOsAccount(MessageParcel &data)
 {
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
     EDMLOGD("AccountManagerProxy::ActivateOsAccount");
     std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
         EdmInterfaceCode::ACTIVATE_NORMAL_OS_ACCOUNT);
@@ -289,6 +291,45 @@ int32_t AccountManagerProxy::ActivateOsAccount(MessageParcel &data)
     EDMLOGW("AccountManagerProxy::ActivateOsAccount Unsupported Capabilities.");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 #endif
+}
+int32_t AccountManagerProxy::ConnectAppServiceExtensionAbilityByOsAccount(const AAFwk::Want &want,
+    int32_t accountId, const sptr<IEdmConnectionCallback> &callback, int32_t &connectionId)
+{
+    EDMLOGI("AccountManagerProxy::ConnectAppServiceExtensionAbilityByOsAccount");
+    connectionId = -1;
+    auto remote = EnterpriseDeviceMgrProxy::GetInstance()->GetEdmRemoteObject();
+    if (remote == nullptr) {
+        EDMLOGE("EDM service not available");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    auto mgrService = iface_cast<IEnterpriseDeviceMgrIdl>(remote);
+    if (mgrService == nullptr) {
+        EDMLOGE("iface_cast IEnterpriseDeviceMgrIdl failed");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    sptr<IRemoteObject> callbackObject = callback->AsObject();
+    ErrCode ret = mgrService->ConnectAppServiceExtensionAbilityByOsAccount(
+        want, accountId, callbackObject, connectionId);
+    if (FAILED(ret)) {
+        EDMLOGE("ConnectAppServiceExtensionAbilityByOsAccount failed ret=%{public}d", ret);
+    }
+    return ret;
+}
+
+int32_t AccountManagerProxy::DisconnectAppServiceExtensionAbility(int32_t connectionId)
+{
+    EDMLOGI("AccountManagerProxy::DisconnectAppServiceExtensionAbility connectionId=%{public}d", connectionId);
+    auto remote = EnterpriseDeviceMgrProxy::GetInstance()->GetEdmRemoteObject();
+    if (remote == nullptr) {
+        EDMLOGE("EDM service not available");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    auto mgrService = iface_cast<IEnterpriseDeviceMgrIdl>(remote);
+    if (mgrService == nullptr) {
+        EDMLOGE("iface_cast IEnterpriseDeviceMgrIdl failed");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    return mgrService->DisconnectAppServiceExtensionAbility(connectionId);
 }
 } // namespace EDM
 } // namespace OHOS

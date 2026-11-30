@@ -14,7 +14,9 @@
  */
 #include "system_manager_addon.h"
 
+#include <fcntl.h>
 #include "securec.h"
+#include <unistd.h>
 
 #include "edm_constants.h"
 #include "edm_log.h"
@@ -27,6 +29,59 @@
 #endif
 
 using namespace OHOS::EDM;
+
+namespace {
+void SetKeyCodeProperty(napi_env env, napi_value object, const char *name, KeyCode code)
+{
+    napi_value prop = nullptr;
+    NAPI_CALL_RETURN_VOID(env, napi_create_int32(env, static_cast<int32_t>(code), &prop));
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, object, name, prop));
+}
+
+void CreateBasicKeyCodeObject(napi_env env, napi_value value)
+{
+    static const char *const names[] = {
+        "POWER", "VOLUME_UP", "VOLUME_DOWN", "BACK", "HOME", "RECENT"
+    };
+    static const KeyCode codes[] = {
+        KeyCode::POWER, KeyCode::VOLUME_UP, KeyCode::VOLUME_DOWN,
+        KeyCode::BACK, KeyCode::HOME, KeyCode::RECENT
+    };
+    for (size_t i = 0; i < sizeof(codes) / sizeof(codes[0]); ++i) {
+        SetKeyCodeProperty(env, value, names[i], codes[i]);
+    }
+}
+
+void CreateExtendedKeyCodeObject(napi_env env, napi_value value)
+{
+    static const char *const names[] = {
+        "FN", "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER",
+        "BRIGHTNESS_UP", "BRIGHTNESS_DOWN", "ESCAPE"
+    };
+    static const KeyCode codes[] = {
+        KeyCode::FN, KeyCode::DPAD_UP, KeyCode::DPAD_DOWN, KeyCode::DPAD_LEFT,
+        KeyCode::DPAD_RIGHT, KeyCode::DPAD_CENTER, KeyCode::BRIGHTNESS_UP,
+        KeyCode::BRIGHTNESS_DOWN, KeyCode::ESCAPE
+    };
+    for (size_t i = 0; i < sizeof(codes) / sizeof(codes[0]); ++i) {
+        SetKeyCodeProperty(env, value, names[i], codes[i]);
+    }
+}
+
+void CreateFunctionKeyCodeObject(napi_env env, napi_value value)
+{
+    static const char *const names[] = {
+        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"
+    };
+    static const KeyCode codes[] = {
+        KeyCode::F1, KeyCode::F2, KeyCode::F3, KeyCode::F4, KeyCode::F5, KeyCode::F6,
+        KeyCode::F7, KeyCode::F8, KeyCode::F9, KeyCode::F10, KeyCode::F11, KeyCode::F12
+    };
+    for (size_t i = 0; i < sizeof(codes) / sizeof(codes[0]); ++i) {
+        SetKeyCodeProperty(env, value, names[i], codes[i]);
+    }
+}
+} // namespace
 
 const std::u16string DESCRIPTOR = u"ohos.edm.IEnterpriseDeviceMgr";
 
@@ -63,6 +118,8 @@ void SystemManagerAddon::AddFunctionsToExports(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("isOtaUpdateNonceEnable", IsOtaUpdateNonceEnable),
         DECLARE_NAPI_FUNCTION("setLocalHotaDomain", SetLocalHotaDomain),
         DECLARE_NAPI_FUNCTION("getLocalHotaDomain", GetLocalHotaDomain),
+        DECLARE_NAPI_FUNCTION("installFont", InstallFont),
+        DECLARE_NAPI_FUNCTION("uninstallFont", UninstallFont),
         DECLARE_NAPI_FUNCTION(OverrideInterfaceName::SystemManager::SET_VOLUME_DEGREE, SetVolumeDegree),
         DECLARE_NAPI_FUNCTION("getVolumeDegree", GetVolumeDegree),
         DECLARE_NAPI_FUNCTION("createExactTimer", CreateTimer),
@@ -132,24 +189,9 @@ napi_value SystemManagerAddon::Init(napi_env env, napi_value exports)
 
 void SystemManagerAddon::CreateKeyCodeObject(napi_env env, napi_value value)
 {
-    napi_value nPower;
-    NAPI_CALL_RETURN_VOID(env, napi_create_int32(env, static_cast<int32_t>(KeyCode::POWER), &nPower));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "POWER", nPower));
-    napi_value nVolumeUp;
-    NAPI_CALL_RETURN_VOID(env, napi_create_int32(env, static_cast<int32_t>(KeyCode::VOLUME_UP), &nVolumeUp));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "VOLUME_UP", nVolumeUp));
-    napi_value nVolumeDown;
-    NAPI_CALL_RETURN_VOID(env, napi_create_int32(env, static_cast<int32_t>(KeyCode::VOLUME_DOWN), &nVolumeDown));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "VOLUME_DOWN", nVolumeDown));
-    napi_value nBack;
-    NAPI_CALL_RETURN_VOID(env, napi_create_int32(env, static_cast<int32_t>(KeyCode::BACK), &nBack));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "BACK", nBack));
-    napi_value nHome;
-    NAPI_CALL_RETURN_VOID(env, napi_create_int32(env, static_cast<int32_t>(KeyCode::HOME), &nHome));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "HOME", nHome));
-    napi_value nRecent;
-    NAPI_CALL_RETURN_VOID(env, napi_create_int32(env, static_cast<int32_t>(KeyCode::RECENT), &nRecent));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "RECENT", nRecent));
+    CreateBasicKeyCodeObject(env, value);
+    CreateExtendedKeyCodeObject(env, value);
+    CreateFunctionKeyCodeObject(env, value);
 }
 
 void SystemManagerAddon::CreateKeyActionObject(napi_env env, napi_value value)
@@ -1367,6 +1409,100 @@ napi_value SystemManagerAddon::SetLocalHotaDomain(napi_env env, napi_callback_in
 #endif
 }
 
+napi_value SystemManagerAddon::InstallFont(napi_env env, napi_callback_info info)
+{
+    EDMLOGI("InstallFont Addon called");
+    size_t argc = ARGS_SIZE_ONE;
+    napi_value argv[ARGS_SIZE_ONE] = {nullptr};
+    napi_value thisArg = nullptr;
+    void *data = nullptr;
+    NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisArg, &data));
+    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, argc >= ARGS_SIZE_ONE, "parameter count error",
+        ErrcodeType::NUMBER);
+    auto asyncCallbackInfo = new (std::nothrow) AsyncInstallFontCallbackInfo();
+    if (asyncCallbackInfo == nullptr) {
+        return NapiThrowErrorAsync(env, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    }
+    asyncCallbackInfo->errcodeType = ErrcodeType::NUMBER;
+    std::unique_ptr<AsyncInstallFontCallbackInfo> callbackPtr{asyncCallbackInfo};
+    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, ParseString(env, asyncCallbackInfo->fontPath,
+        argv[ARR_INDEX_ZERO]), "fontPath must be string", ErrcodeType::NUMBER);
+#ifdef OS_ACCOUNT_EDM_ENABLE
+    if (FAILED(AccountSA::OsAccountManager::GetOsAccountLocalIdFromProcess(asyncCallbackInfo->userId))) {
+        EDMLOGE("InstallFont get current userId failed!");
+        return NapiThrowErrorAsync(env, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    }
+#endif
+    napi_value asyncWorkReturn = HandleAsyncWork(env, asyncCallbackInfo, "InstallFont",
+        NativeInstallFont, NativeVoidCallbackComplete);
+    callbackPtr.release();
+    return asyncWorkReturn;
+}
+
+void SystemManagerAddon::NativeInstallFont(napi_env env, void *data)
+{
+    EDMLOGI("NAPI_NativeInstallFont called");
+    if (data == nullptr) {
+        EDMLOGE("data is nullptr");
+        return;
+    }
+    auto *asyncCallbackInfo = static_cast<AsyncInstallFontCallbackInfo *>(data);
+    auto proxy = SystemManagerProxy::GetSystemManagerProxy();
+    if (proxy == nullptr) {
+        EDMLOGE("can not get EnterpriseDeviceMgrProxy");
+        asyncCallbackInfo->ret = EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return;
+    }
+    asyncCallbackInfo->ret = proxy->InstallFont(asyncCallbackInfo->fontPath, asyncCallbackInfo->userId);
+}
+
+napi_value SystemManagerAddon::UninstallFont(napi_env env, napi_callback_info info)
+{
+    EDMLOGI("UninstallFont Addon called");
+    size_t argc = ARGS_SIZE_ONE;
+    napi_value argv[ARGS_SIZE_ONE] = {nullptr};
+    napi_value thisArg = nullptr;
+    void *data = nullptr;
+    NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisArg, &data));
+    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, argc >= ARGS_SIZE_ONE, "parameter count error",
+        ErrcodeType::NUMBER);
+    auto asyncCallbackInfo = new (std::nothrow) AsyncUninstallFontCallbackInfo();
+    if (asyncCallbackInfo == nullptr) {
+        return NapiThrowErrorAsync(env, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    }
+    asyncCallbackInfo->errcodeType = ErrcodeType::NUMBER;
+    std::unique_ptr<AsyncUninstallFontCallbackInfo> callbackPtr{asyncCallbackInfo};
+    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, ParseString(env, asyncCallbackInfo->fontName,
+        argv[ARR_INDEX_ZERO]), "fontName must be string", ErrcodeType::NUMBER);
+#ifdef OS_ACCOUNT_EDM_ENABLE
+    if (FAILED(AccountSA::OsAccountManager::GetOsAccountLocalIdFromProcess(asyncCallbackInfo->userId))) {
+        EDMLOGE("UninstallFont get current userId failed!");
+        return NapiThrowErrorAsync(env, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    }
+#endif
+    napi_value asyncWorkReturn = HandleAsyncWork(env, asyncCallbackInfo, "UninstallFont",
+        NativeUninstallFont, NativeVoidCallbackComplete);
+    callbackPtr.release();
+    return asyncWorkReturn;
+}
+
+void SystemManagerAddon::NativeUninstallFont(napi_env env, void *data)
+{
+    EDMLOGI("NAPI_NativeUninstallFont called");
+    if (data == nullptr) {
+        EDMLOGE("data is nullptr");
+        return;
+    }
+    auto *asyncCallbackInfo = static_cast<AsyncUninstallFontCallbackInfo *>(data);
+    auto proxy = SystemManagerProxy::GetSystemManagerProxy();
+    if (proxy == nullptr) {
+        EDMLOGE("can not get EnterpriseDeviceMgrProxy");
+        asyncCallbackInfo->ret = EdmReturnErrCode::EXECUTE_TIME_OUT;
+        return;
+    }
+    asyncCallbackInfo->ret = proxy->UninstallFont(asyncCallbackInfo->fontName, asyncCallbackInfo->userId);
+}
+
 napi_value SystemManagerAddon::GetLocalHotaDomain(napi_env env, napi_callback_info info)
 {
     std::string domain;
@@ -1443,8 +1579,8 @@ napi_value SystemManagerAddon::GetVolumeDegree(napi_env env, napi_callback_info 
 
 napi_value SystemManagerAddon::CreateTimer(napi_env env, napi_callback_info info)
 {
-#ifdef FEATURE_PC_ONLY
-    EDMLOGW("CreateTimer not supported on PC");
+#ifndef FEATURE_PHONE_ONLY
+    EDMLOGW("CreateTimer not supported");
     return NapiThrowErrorAsync(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
 #else
     EDMLOGI("NAPI_CreateTimer called");
@@ -1472,7 +1608,7 @@ napi_value SystemManagerAddon::CreateTimer(napi_env env, napi_callback_info info
 #endif
 }
 
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
 bool SystemManagerAddon::ParseWakeupTimerOptions(napi_env env, napi_value options,
     AsyncCreateTimerCallbackInfo *info)
 {
@@ -1503,8 +1639,8 @@ bool SystemManagerAddon::ParseWakeupTimerOptions(napi_env env, napi_value option
 
 napi_value SystemManagerAddon::StartTimer(napi_env env, napi_callback_info info)
 {
-#ifdef FEATURE_PC_ONLY
-    EDMLOGW("StartTimer not supported on PC");
+#ifndef FEATURE_PHONE_ONLY
+    EDMLOGW("StartTimer not supported");
     return NapiThrowErrorAsync(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
 #else
     EDMLOGI("NAPI_StartTimer called");
@@ -1541,8 +1677,8 @@ napi_value SystemManagerAddon::StartTimer(napi_env env, napi_callback_info info)
 
 napi_value SystemManagerAddon::StopTimer(napi_env env, napi_callback_info info)
 {
-#ifdef FEATURE_PC_ONLY
-    EDMLOGW("StopTimer not supported on PC");
+#ifndef FEATURE_PHONE_ONLY
+    EDMLOGW("StopTimer not supported");
     return NapiThrowErrorAsync(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
 #else
     EDMLOGI("NAPI_StopTimer called");
@@ -1573,8 +1709,8 @@ napi_value SystemManagerAddon::StopTimer(napi_env env, napi_callback_info info)
 
 napi_value SystemManagerAddon::DestroyTimer(napi_env env, napi_callback_info info)
 {
-#ifdef FEATURE_PC_ONLY
-    EDMLOGW("DestroyTimer not supported on PC");
+#ifndef FEATURE_PHONE_ONLY
+    EDMLOGW("DestroyTimer not supported");
     return NapiThrowErrorAsync(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
 #else
     EDMLOGI("NAPI_DestroyTimer called");
@@ -1603,7 +1739,7 @@ napi_value SystemManagerAddon::DestroyTimer(napi_env env, napi_callback_info inf
 #endif
 }
 
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
 void SystemManagerAddon::NativeCreateTimer(napi_env env, void *data)
 {
     EDMLOGI("NAPI_NativeCreateTimer called");

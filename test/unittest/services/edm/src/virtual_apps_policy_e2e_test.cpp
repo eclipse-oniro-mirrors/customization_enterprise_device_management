@@ -822,7 +822,7 @@ HWTEST_F(VirtualAppsPolicyE2ETest, ReloadAfterRestartTest, TestSize.Level1)
 
 /**
  * @tc.name: CorruptedParcelNoCrashTest
- * @tc.desc: AC-DFX.1(E-9)：对 NEW 接口码(1215/1226)注入截断/字段错位/类型错配报文，直接调用 stub 入口
+ * @tc.desc: AC-DFX.1(E-9)：对 NEW 接口码(1215/1229)注入截断/字段错位/类型错配报文，直接调用 stub 入口
  *           OnRemoteRequest → 返回明确错误码、reply 可读、进程存活（后续正常请求仍可服务）、无崩溃。
  * @tc.type: FUNC
  */
@@ -1132,7 +1132,7 @@ HWTEST_F(VirtualAppsPolicyE2ETest, InvalidAccount9200012Test, TestSize.Level1)
  *           （EnterpriseDeviceMgrProxy::GetPolicyNew/HandleDevicePolicyNew：SA 为空、SendRequest 失败、
  *           SYSTEM_ABNORMALLY 归一），已由 TASK-3
  *           test/unittest/interface/inner_api/proxy/virtual_manager_proxy_test.cpp 覆盖，本用例不重复。
- *           服务侧对 1215/1226 无独立 9200016 出口：本用例逐一断言各服务端出口均不为 9200016。
+ *           服务侧对 1215/1229 无独立 9200016 出口：本用例逐一断言各服务端出口均不为 9200016。
  *           真正的「SA 未加载」端到端场景需真机停服，记为设备补验项（F-1）。
  * @tc.type: FUNC
  */

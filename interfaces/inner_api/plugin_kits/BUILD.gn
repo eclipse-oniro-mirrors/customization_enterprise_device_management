@@ -38,6 +38,7 @@ ohos_shared_library("plugin_kits") {
     "./src/ipolicy_manager.cpp",
     "./src/utils/array_int_serializer.cpp",
     "./src/utils/array_string_serializer.cpp",
+    "./src/utils/preserve_order_array_string_serializer.cpp",
     "./src/utils/cjson_serializer.cpp",
     "./src/utils/func_code_utils.cpp",
     "./src/utils/int_serializer.cpp",

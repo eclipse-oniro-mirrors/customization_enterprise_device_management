@@ -66,6 +66,12 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::DOCK_APP_NOT_IN_DOCK, "The application has not been added to the Dock."},
     {EdmReturnErrCode::DOCK_APP_BUNDLE_NOT_SUPPORT, "The application is inoperable"},
     {EdmReturnErrCode::DOCK_APP_INDEX_NOT_SUPPORT, "The location is inoperable"},
+    {EdmReturnErrCode::FONT_FILE_NOT_EXISTS, "Font file does not exist."},
+    {EdmReturnErrCode::FONT_FILE_VERIFY_FAIL, "Font not supported."},
+    {EdmReturnErrCode::FONT_INSTALLED_ALREADY, "Font already installed."},
+    {EdmReturnErrCode::FONT_MAX_FILE_COUNT, "Number of installed fonts exceeds the limit."},
+    {EdmReturnErrCode::FONT_UNINSTALL_NOT_EXISTS, "Font to uninstall does not exist."},
+    {EdmReturnErrCode::INVALID_PATH, "Invalid path."},
     {EdmReturnErrCode::SET_DEFAULT_DATA_SIM_FAILED,
         "Failed to set default data sim, please turn off airplane mode or insert sim card."},
     {EdmReturnErrCode::SCREEN_LOCK_PWD_HAS_BEEN_SET,
@@ -138,6 +144,14 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::POLICY_LIST_OVER_SIZE, "The policy list has exceeded the limit."},
     {EdmReturnErrCode::USB_DYNAMIC_CONTROL_NOT_ENABLED,
         "Failed to set the state because dynamic USB control is not enabled."},
+    {EdmReturnErrCode::AUTH_TOKEN_INVALID, "Invalid authentication token."},
+    {EdmReturnErrCode::AUTH_TOKEN_INVALID_DURATION_INVALID,
+        "The authentication token parsing duration is out of the allowed range."},
+    {EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_FAILED, "Failed to connect the app service extension ability."},
+    {EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_INVALID_TYPE, "Incorrect ability type."},
+    {EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_NOT_VISIBLE, "Cannot start an invisible component."},
+    {EdmReturnErrCode::UNINSTALL_SELF_FAILED, "Failed to uninstall the device administrator application."},
+    {EdmReturnErrCode::DNS_CACHE_NOT_EXIST, "DNS cache does not exist."},
 };
 
 napi_value CreateError(napi_env env, ErrCode errorCode, ErrcodeType errcodeType)

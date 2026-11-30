@@ -58,16 +58,14 @@ private:
     static napi_value GetValue(napi_env env, napi_callback_info info);
     static napi_value setValueForAccount(napi_env env, napi_callback_info info);
     static napi_value getValueForAccount(napi_env env, napi_callback_info info);
-    static napi_value HandleSetValueForAccountWithAdmin(napi_env env, napi_value *argv);
-    static napi_value HandleSetValueForAccountWithoutAdmin(napi_env env, napi_value *argv);
-    static napi_value HandleGetValueForAccountWithAdmin(napi_env env, napi_value *argv);
-    static napi_value HandleGetValueForAccountWithoutAdmin(napi_env env, napi_value *argv);
+    static napi_value HandleSetValueForAccountWithAdmin(napi_env env, napi_value *argv, size_t argc);
+    static napi_value HandleSetValueForAccountWithoutAdmin(napi_env env, napi_value *argv, size_t argc);
+    static napi_value HandleGetValueForAccountWithAdmin(napi_env env, napi_value *argv, size_t argc);
+    static napi_value HandleGetValueForAccountWithoutAdmin(napi_env env, napi_value *argv, size_t argc);
     static void CreateSettingsItemObject(napi_env env, napi_value value);
-    static int32_t SetPowerModeValueForAccount(const AppExecFwk::ElementName &elementName,
-        int32_t item, int32_t accountId, const std::string &value);
-    static int32_t GetPowerModeValueForAccount(const AppExecFwk::ElementName &elementName,
-        int32_t item, int32_t accountId, std::string &value);
-    static bool IsPowerModeItem(int32_t item);
+    static bool IsSettingItem(int32_t item);
+    static bool IsSettingItemSupportedWithoutAdmin(int32_t item);
+    static std::uint32_t GetInterfaceCodeBySettingItem(int32_t item);
     static bool JsStrToPowerScene(napi_env env, std::string jsStr, PowerScene &powerScene);
     static bool JsStrToPowerPolicy(napi_env env, std::string jsStr, PowerPolicy &powerPolicy);
     static int32_t ConvertPowerPolicyToJsStr(
@@ -88,6 +86,20 @@ private:
     static napi_value GetSwitchStatus(napi_env env, napi_callback_info info);
     static napi_value SetEnterpriseDisplayInfo(napi_env env, napi_callback_info info);
     static napi_value GetEnterpriseDisplayInfo(napi_env env, napi_callback_info info);
+    static napi_value SetControlPanelRestricted(napi_env env, napi_callback_info info);
+    static napi_value GetControlPanelRestricted(napi_env env, napi_callback_info info);
+    static napi_value SetControlPanelQuickToggleListForAccount(napi_env env, napi_callback_info info);
+    static napi_value GetControlPanelQuickToggleListForAccount(napi_env env, napi_callback_info info);
+    static napi_value SetControlPanelTopToggleListForAccount(napi_env env, napi_callback_info info);
+    static napi_value GetControlPanelTopToggleListForAccount(napi_env env, napi_callback_info info);
+    static void NativeSetControlPanelRestricted(napi_env env, void *data);
+    static void NativeGetControlPanelRestricted(napi_env env, void *data);
+    static void NativeSetControlPanelQuickToggleListForAccount(napi_env env, void *data);
+    static void NativeGetControlPanelQuickToggleListForAccount(napi_env env, void *data);
+    static void NativeSetControlPanelTopToggleListForAccount(napi_env env, void *data);
+    static void NativeGetControlPanelTopToggleListForAccount(napi_env env, void *data);
+    static void CreateControlPanelTopToggleListObject(napi_env env, napi_value value);
+    static void CreateControlPanelQuickToggleListObject(napi_env env, napi_value value);
 };
 } // namespace EDM
 } // namespace OHOS

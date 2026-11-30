@@ -82,9 +82,10 @@ group("fuzztest") {
     "setwatermarkimageplugin_fuzzer:SetWatermarkImagePluginFuzzTest",
     "getinstalledbundlestoragestatsquery_fuzzer:GetInstalledBundleStorageStatsQueryFuzzTest",
     "managefreezeexemptedappsplugin_fuzzer:ManageFreezeExemptedAppsPluginFuzzTest",
+    "disallowapplockplugin_fuzzer:DisallowAppLockPluginFuzzTest",
   ]
 
-  if (!enterprise_device_management_feature_pc_only) {
+  if (enterprise_device_management_feature_phone_only) {
     deps += [
       "disallowedsimplugin_fuzzer:DisallowedSimPluginFuzzTest",
       "disallowmobiledataplugin_fuzzer:DisallowMobileDataPluginFuzzTest",
@@ -101,7 +102,7 @@ group("fuzztest") {
     ]
   }
 
-  if (screenlock_mgr_edm_enable && !enterprise_device_management_feature_pc_only) {
+  if (screenlock_mgr_edm_enable && enterprise_device_management_feature_phone_only) {
     deps += [
       "disablescreenlockplugin_fuzzer:DisableScreenLockPluginFuzzTest",
     ]

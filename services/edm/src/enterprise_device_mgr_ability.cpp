@@ -16,9 +16,12 @@
 #include "enterprise_device_mgr_ability.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <future>
 #include <string_ex.h>
 #include <thread>
 #include <unistd.h>
@@ -26,8 +29,16 @@
 
 #include "ability_controller.h"
 #include "ability_controller_factory.h"
+#include "accesstoken_kit.h"
 #include "admin_observer.h"
+#include "appexecfwk_errors.h"
 #include "bundle_info.h"
+#include "bundle_installer_interface.h"
+#include "bundle_mgr_interface.h"
+#include "hap_token_info.h"
+#include "install_param.h"
+#include "status_receiver_host.h"
+#include "uninstall_self_callback.h"
 #include "clipboard_policy.h"
 #include "common_event_manager.h"
 #ifdef TELEPHONY_CORE_EDM_ENABLE
@@ -43,6 +54,11 @@
 #include "system_ability_definition.h"
 #include "system_service_start_handler.h"
 #include "admin_action.h"
+#ifdef FEATURE_PC_ONLY
+#include "admin_backup_data_codec.h"
+#include "backup_extension_handler.h"
+#include "restore_extension_handler.h"
+#endif
 #include "edm_bluetooth_manager_impl.h"
 #ifdef MOBILE_DATA_ENABLE
 #include "edm_cellular_data_manager_impl.h"
@@ -63,7 +79,7 @@
 #include "edm_timer_manager.h"
 #include "delay_unload_manager.h"
 #include "admin_manager.h"
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
 #include "system_timer_manager.h"
 #endif
 #include "adapter_factory.h"
@@ -71,6 +87,8 @@
 #include "plugin_event_router.h"
 #include "callback_strategies.h"
 #include "enterprise_conn_manager.h"
+#include "app_service_connection_manager.h"
+#include "caller_info.h"
 #include "event_subscription_manager.h"
 #include "ext_info_manager.h"
 #include "func_code_utils.h"
@@ -79,7 +97,7 @@
 #include "managed_feature.h"
 #include "notification_manager.h"
 #include "plugin_policy_reader.h"
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
 #include "sensitive_api_whitelist.h"
 #include "sensitive_call_notify_manager.h"
 #endif
@@ -159,8 +177,6 @@ const std::vector<int32_t> FEATURE_SUPPORTED_LIST = {
 
 std::shared_mutex EnterpriseDeviceMgrAbility::adminLock_;
 
-sptr<EnterpriseDeviceMgrAbility> EnterpriseDeviceMgrAbility::instance_;
-
 const int EDC_UID = 7200;
 
 // LCOV_EXCL_START
@@ -182,10 +198,6 @@ void EnterpriseDeviceMgrAbility::AddOnAddSystemAbilityFuncMapSecond()
             that->CallOnOtherServiceStart(EdmInterfaceCode::ALLOWED_KIOSK_APPS, WINDOW_MANAGER_SERVICE_ID);
             that->CallOnOtherServiceStart(EdmInterfaceCode::MANAGE_USER_NON_STOP_APPS, WINDOW_MANAGER_SERVICE_ID);
             that->CallOnOtherServiceStartForWatermark(EdmInterfaceCode::SCREEN_WATERMARK_IMAGE);
-        };
-    addSystemAbilityFuncMap_[RES_SCHED_SYS_ABILITY_ID] =
-        [](EnterpriseDeviceMgrAbility* that, int32_t systemAbilityId, const std::string &deviceId) {
-            that->CallOnOtherServiceStart(EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS, RES_SCHED_SYS_ABILITY_ID);
         };
     addSystemAbilityFuncMap_[MULTIMODAL_INPUT_SERVICE_ID] =
         [](EnterpriseDeviceMgrAbility* that, int32_t systemAbilityId, const std::string &deviceId) {
@@ -227,6 +239,46 @@ void EnterpriseDeviceMgrAbility::OnHandleInitExecute(uint32_t interfaceCode)
     PluginManager::GetInstance()->OnInitExecute(interfaceCode, bundleNames, currentUserId);
 }
 
+void EnterpriseDeviceMgrAbility::AddOnAddSystemAbilityFuncMapThird()
+{
+#ifdef USB_SERVICE_EDM_ENABLE
+    addSystemAbilityFuncMap_[USB_SYSTEM_ABILITY_ID] =
+        [](EnterpriseDeviceMgrAbility* that, int32_t systemAbilityId, const std::string &deviceId) {
+            that->CallOnOtherServiceStart(EdmInterfaceCode::DISABLE_USB);
+            that->CallOnOtherServiceStart(EdmInterfaceCode::ALLOWED_USB_DEVICES);
+            that->CallOnOtherServiceStart(EdmInterfaceCode::DISALLOWED_USB_DEVICES);
+        };
+#endif
+    addSystemAbilityFuncMap_[RENDER_SERVICE] =
+        [](EnterpriseDeviceMgrAbility* that, int32_t systemAbilityId, const std::string &deviceId) {
+            that->CallOnOtherServiceStartForWatermark(EdmInterfaceCode::WATERMARK_IMAGE);
+        };
+    addSystemAbilityFuncMap_[DISTRIBUTED_KV_DATA_SERVICE_ABILITY_ID] =
+        [](EnterpriseDeviceMgrAbility* that, int32_t systemAbilityId, const std::string &deviceId) {
+            that->OnDistributedKvDataServiceStart();
+        };
+    addSystemAbilityFuncMap_[RES_SCHED_SYS_ABILITY_ID] =
+        [](EnterpriseDeviceMgrAbility* that, int32_t systemAbilityId, const std::string &deviceId) {
+            that->CallOnOtherServiceStart(EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS, RES_SCHED_SYS_ABILITY_ID);
+#ifndef FEATURE_PC_ONLY
+            std::unordered_map<int32_t, std::vector<std::shared_ptr<Admin>>> allAdmins;
+            AdminManager::GetInstance()->GetAllAdmins(allAdmins);
+            for (const auto &userAdmins : allAdmins) {
+                if (std::any_of(userAdmins.second.begin(), userAdmins.second.end(),
+                    [](const std::shared_ptr<Admin> &admin) {
+                        return admin != nullptr && admin->adminInfo_.adminType_ == AdminType::BYOD;
+                    })) {
+                    EdmEventData eventData;
+                    eventData.eventId.code = static_cast<uint32_t>(ManagedEvent::BMS_READY);
+                    PluginManager::GetInstance()->DispatchPluginEvent(
+                        EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS, eventData, false, false);
+                    break;
+                }
+            }
+#endif
+        };
+}
+
 void EnterpriseDeviceMgrAbility::AddOnAddSystemAbilityFuncMap()
 {
     AddOnAddSystemAbilityFuncMapSecond();
@@ -251,22 +303,13 @@ void EnterpriseDeviceMgrAbility::AddOnAddSystemAbilityFuncMap()
             SystemServiceStartHandler::GetInstance()->OnNetPolicyManagerStart();
         };
 #endif
-#ifdef USB_SERVICE_EDM_ENABLE
-    addSystemAbilityFuncMap_[USB_SYSTEM_ABILITY_ID] =
+#if defined(NETMANAGER_EXT_EDM_ENABLE) && defined(FEATURE_PC_ONLY)
+    addSystemAbilityFuncMap_[COMM_FIREWALL_MANAGER_SYS_ABILITY_ID] =
         [](EnterpriseDeviceMgrAbility* that, int32_t systemAbilityId, const std::string &deviceId) {
-            that->CallOnOtherServiceStart(EdmInterfaceCode::DISABLE_USB);
-            that->CallOnOtherServiceStart(EdmInterfaceCode::ALLOWED_USB_DEVICES);
-            that->CallOnOtherServiceStart(EdmInterfaceCode::DISALLOWED_USB_DEVICES);
+            that->CallOnOtherServiceStart(EdmInterfaceCode::DISALLOWED_PACKET_FILTERING);
         };
 #endif
-    addSystemAbilityFuncMap_[RENDER_SERVICE] =
-        [](EnterpriseDeviceMgrAbility* that, int32_t systemAbilityId, const std::string &deviceId) {
-            that->CallOnOtherServiceStartForWatermark(EdmInterfaceCode::WATERMARK_IMAGE);
-        };
-    addSystemAbilityFuncMap_[DISTRIBUTED_KV_DATA_SERVICE_ABILITY_ID] =
-        [](EnterpriseDeviceMgrAbility* that, int32_t systemAbilityId, const std::string &deviceId) {
-            that->OnDistributedKvDataServiceStart();
-        };
+    AddOnAddSystemAbilityFuncMapThird();
 }
 
 void EnterpriseDeviceMgrAbility::OnCommonEventUserSwitched(const EventFwk::CommonEventData &data)
@@ -356,8 +399,13 @@ void EnterpriseDeviceMgrAbility::OnCommonEventPackageRemoved(const EventFwk::Com
         EDMLOGE("OnCommonEventPackageRemoved get INVALID_USERID");
         return;
     }
-#ifndef FEATURE_PC_ONLY
-    SensitiveCallNotifyManager::GetInstance()->ClearByApp(bundleName, appIndex);
+#ifdef FEATURE_PHONE_ONLY
+    auto notifyManager = SensitiveCallNotifyManager::GetInstance();
+    if (notifyManager != nullptr) {
+        notifyManager->ClearByApp(bundleName, appIndex);
+    } else {
+        EDMLOGE("OnCommonEventPackageRemoved: SensitiveCallNotifyManager instance is null, skip ClearByApp.");
+    }
 #endif
     std::unique_lock<std::shared_mutex> autoLock(adminLock_);
     if (appIndex == 0) {
@@ -519,14 +567,8 @@ void EnterpriseDeviceMgrAbility::HandleEdmEnabled()
 
 sptr<EnterpriseDeviceMgrAbility> EnterpriseDeviceMgrAbility::GetInstance()
 {
-    if (instance_ == nullptr) {
-        std::unique_lock<std::shared_mutex> autoLock(adminLock_);
-        if (instance_ == nullptr) {
-            EDMLOGD("EnterpriseDeviceMgrAbility:GetInstance instance = new EnterpriseDeviceMgrAbility()");
-            instance_ = new (std::nothrow) EnterpriseDeviceMgrAbility();
-        }
-    }
-    return instance_;
+    static sptr<EnterpriseDeviceMgrAbility> instance = new (std::nothrow) EnterpriseDeviceMgrAbility();
+    return instance;
 }
 
 EnterpriseDeviceMgrAbility::EnterpriseDeviceMgrAbility() : SystemAbility(ENTERPRISE_DEVICE_MANAGER_SA_ID, true)
@@ -536,16 +578,6 @@ EnterpriseDeviceMgrAbility::EnterpriseDeviceMgrAbility() : SystemAbility(ENTERPR
 
 EnterpriseDeviceMgrAbility::~EnterpriseDeviceMgrAbility()
 {
-    instance_ = nullptr;
-
-    if (AdminManager::GetInstance()) {
-        AdminManager::GetInstance().reset();
-    }
-
-    if (PluginManager::GetInstance()) {
-        PluginManager::GetInstance().reset();
-    }
-
     if (policyMgr_) {
         policyMgr_.reset();
     }
@@ -614,6 +646,7 @@ void EnterpriseDeviceMgrAbility::OnStart()
 #ifdef POWER_MANAGER_EDM_ENABLE
         PowerModeManagerImpl::GetInstance();
 #endif
+        MdmEventRelayer::GetInstance();
     }
     ExtInfoManager::GetInstance()->GetSuperHubInfo();
     ExtInfoManager::GetInstance()->GetAppUidMap();
@@ -707,6 +740,9 @@ void EnterpriseDeviceMgrAbility::AddSystemAbilityListeners()
 #endif
 #ifdef NET_MANAGER_BASE_EDM_ENABLE
     AddSystemAbilityListener(COMM_NET_POLICY_MANAGER_SYS_ABILITY_ID);
+#endif
+#if defined(NETMANAGER_EXT_EDM_ENABLE) && defined(FEATURE_PC_ONLY)
+    AddSystemAbilityListener(COMM_FIREWALL_MANAGER_SYS_ABILITY_ID);
 #endif
 #ifdef USB_EDM_ENABLE
     AddSystemAbilityListener(USB_SYSTEM_ABILITY_ID);
@@ -1276,6 +1312,64 @@ ErrCode EnterpriseDeviceMgrAbility::EnableAdminWithPermission(const AppExecFwk::
     return ERR_OK;
 }
 
+int32_t EnterpriseDeviceMgrAbility::OnExtension(const std::string& extension,
+    MessageParcel &data, MessageParcel &reply)
+{
+    EDMLOGI("OnExtension: %{public}s", extension.c_str());
+#ifdef FEATURE_PC_ONLY
+    if (extension == "backup") {
+        return BackupExtensionHandler::GetInstance()->OnBackup(data, reply);
+    }
+    if (extension == "restore") {
+        return RestoreExtensionHandler::GetInstance()->OnRestore(data, reply);
+    }
+#endif
+    EDMLOGE("OnExtension: unsupported extension %{public}s", extension.c_str());
+    return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
+}
+
+ErrCode EnterpriseDeviceMgrAbility::EnableAdminFromBackup(const AppExecFwk::ElementName &admin,
+    const EntInfo &entInfo, AdminType adminType, int32_t userId, EnableSource enableSource, bool isDebug)
+{
+    EDMLOGI("EnableAdminFromBackup: %{public}s, type=%{public}d, userId=%{public}d",
+        admin.GetBundleName().c_str(), static_cast<int32_t>(adminType), userId);
+    ErrCode res = EnableAdminPreCheck(adminType, enableSource);
+    if (FAILED(res)) {
+        return res;
+    }
+    if (FAILED(VerifyEnableAdminCondition(admin, adminType, userId, isDebug))) {
+        return EdmReturnErrCode::ENABLE_ADMIN_FAILED;
+    }
+    std::vector<AppExecFwk::ExtensionAbilityInfo> abilityInfo;
+    AAFwk::Want want;
+    want.SetElement(admin);
+    if (!GetBundleMgr()->QueryExtensionAbilityInfos(want, AppExecFwk::ExtensionAbilityType::ENTERPRISE_ADMIN,
+        AppExecFwk::ExtensionAbilityInfoFlag::GET_EXTENSION_INFO_WITH_PERMISSION, userId, abilityInfo) ||
+        abilityInfo.empty()) {
+        EDMLOGW("EnableAdminFromBackup: QueryExtensionAbilityInfos failed");
+        return EdmReturnErrCode::COMPONENT_INVALID;
+    }
+    std::vector<std::string> permissionList;
+    if (FAILED(GetPermissionChecker()->GetAllPermissionsByAdmin(admin.GetBundleName(), userId, permissionList))) {
+        EDMLOGW("EnableAdminFromBackup: GetAllPermissionsByAdmin failed");
+        return EdmReturnErrCode::COMPONENT_INVALID;
+    }
+    int32_t saveUserId = adminType == AdminType::ENT || adminType == AdminType::NORMAL
+        ? EdmConstants::DEFAULT_USER_ID : userId;
+    if (adminType == AdminType::ENT && FAILED(RemoveAdminPolicy(admin.GetBundleName(), saveUserId))) {
+        EDMLOGE("EnableAdminFromBackup: remove residual policy failed, %{public}s", admin.GetBundleName().c_str());
+        return EdmReturnErrCode::ENABLE_ADMIN_FAILED;
+    }
+    AdminInfo adminInfo = {.packageName_ = abilityInfo.at(0).bundleName, .className_ = abilityInfo.at(0).name,
+        .entInfo_ = entInfo, .permission_ = permissionList, .adminType_ = adminType, .isDebug_ = isDebug,
+        .enableSource_ = enableSource};
+    if (FAILED(AdminManager::GetInstance()->SetAdminValue(saveUserId, adminInfo))) {
+        return EdmReturnErrCode::ENABLE_ADMIN_FAILED;
+    }
+    AfterEnableAdmin(admin, adminType, userId, enableSource);
+    return ERR_OK;
+}
+
 
 ErrCode EnterpriseDeviceMgrAbility::EnableAdmin(
     const AppExecFwk::ElementName &admin, const EntInfo &entInfo, AdminType type, int32_t userId,
@@ -1390,7 +1484,6 @@ void EnterpriseDeviceMgrAbility::AfterEnableAdmin(const AppExecFwk::ElementName 
     HandleEdmEnabled();
     EDMLOGI("EnableAdmin suc.:%{public}s type:%{public}d", admin.GetBundleName().c_str(), static_cast<uint32_t>(type));
     OnAdminEnabled(admin.GetBundleName(), admin.GetAbilityName(), IEnterpriseAdmin::COMMAND_ON_ADMIN_ENABLED, userId);
-    // 如果是激活DA需要上报给SDA
     std::shared_ptr<Admin> superAdmin = AdminManager::GetInstance()->GetSuperAdmin();
     if (superAdmin != nullptr && type == AdminType::NORMAL) {
         OnAdminEnabled(superAdmin->adminInfo_, IEnterpriseAdmin::COMMAND_ON_DEVICE_ADMIN_ENABLED, userId,
@@ -1409,13 +1502,21 @@ void EnterpriseDeviceMgrAbility::AfterEnableAdmin(const AppExecFwk::ElementName 
     HiSysEventAdapter::ReportEdmEventManagerAdmin(admin.GetBundleName().c_str(),
         static_cast<int32_t>(AdminAction::ENABLE), static_cast<int32_t>(type), "",
         static_cast<int32_t>(enableSource));
+#ifndef FEATURE_PC_ONLY
+    if (type == AdminType::BYOD) {
+        EdmEventData eventData;
+        eventData.eventId.code = static_cast<uint32_t>(ManagedEvent::BMS_READY);
+        PluginManager::GetInstance()->DispatchPluginEvent(EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS,
+            eventData, false, false);
+    }
+#endif
 }
 
 ErrCode EnterpriseDeviceMgrAbility::RemoveAdminAndAdminPolicy(const std::string &adminName, int32_t userId,
     AdminType adminType)
 {
     EDMLOGD("RemoveAdminAndAdminPolicy:admin: %{public}s.", adminName.c_str());
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
     SystemTimerManager::GetInstance()->OnAdminRemove(adminName);
 #endif
     ErrCode removeAdminPolicyRet = RemoveAdminPolicy(adminName, userId);
@@ -1429,8 +1530,14 @@ ErrCode EnterpriseDeviceMgrAbility::RemoveAdminAndAdminPolicy(const std::string 
         EDMLOGE("Remove admin %{public}s fail.", adminName.c_str());
         return removeAdminRet;
     }
-#ifndef FEATURE_PC_ONLY
-    SensitiveCallNotifyManager::GetInstance()->ClearByAdmin(adminName, userId);
+#ifdef FEATURE_PHONE_ONLY
+    auto notifyManager = SensitiveCallNotifyManager::GetInstance();
+    if (notifyManager != nullptr) {
+        notifyManager->ClearByAdmin(adminName, userId);
+    } else {
+        EDMLOGE("RemoveAdminAndAdminPolicy: SensitiveCallNotifyManager instance is null, skip ClearByAdmin.");
+    }
+    AppServiceConnectionManager::GetInstance().OnAdminRemoved(adminName);
 #endif
     if (!AdminManager::GetInstance()->IsSuperAdminExist()) {
         ClearEnterpriseDisplayInfo();
@@ -1444,12 +1551,25 @@ ErrCode EnterpriseDeviceMgrAbility::RemoveAdmin(const std::string &adminName, in
     if (ret != ERR_OK && ret != ERR_EDM_UNKNOWN_ADMIN) {
         return ERR_EDM_DEL_ADMIN_FAILED;
     }
+    adminConnectMap_.erase(adminName);
+#ifndef FEATURE_PC_ONLY
+    if (adminType == AdminType::BYOD) {
+        EdmEventData eventData;
+        eventData.eventId.code = static_cast<uint32_t>(ManagedEvent::BMS_READY);
+        PluginManager::GetInstance()->DispatchPluginEvent(EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS,
+            eventData, false, false);
+    }
+#endif
     MdmEventRelayer::GetInstance().OnAdminRemoved(adminName, userId);
     return ERR_OK;
 }
 
 ErrCode EnterpriseDeviceMgrAbility::RemoveAdminPolicy(const std::string &adminName, int32_t userId)
 {
+    if (!policyMgr_) {
+        EDMLOGE("RemoveAdminPolicy: policyMgr_ is not initialized");
+        return ERR_EDM_DEL_ADMIN_FAILED;
+    }
     std::unordered_map<std::string, std::string> policyItems;
     policyMgr_->GetAllPolicyByAdmin(adminName, policyItems, userId);
     for (const auto &policyItem : policyItems) {
@@ -1827,7 +1947,7 @@ ErrCode EnterpriseDeviceMgrAbility::HandleDevicePolicy(uint32_t code, AppExecFwk
 ErrCode EnterpriseDeviceMgrAbility::HandleDevicePolicyNew(uint32_t code, MessageParcel &data,
     MessageParcel &reply, int32_t userId)
 {
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
     if (IsSystemTimerFuncCode(code)) {
         return HandleSystemTimerPolicyNew(code, data, reply, userId);
     }
@@ -1888,7 +2008,8 @@ ErrCode EnterpriseDeviceMgrAbility::CheckHandleDevicePolicyNewPermission(uint32_
         return ERR_OK;
     }
     std::string setPermission = PluginManager::GetInstance()->GetPermission(code, FuncOperateType::SET,
-        GetPermissionChecker()->AdminTypeToPermissionType(deviceAdmin->GetAdminType()), WITHOUT_PERMISSION_TAG);
+        GetPermissionChecker()->AdminTypeToPermissionType(deviceAdmin->GetAdminType()),
+        EdmConstants::PERMISSION_TAG_VERSION_12);
     EDMLOGD("CheckHandleDevicePolicyNewPermission: GetPermission = %{public}s", setPermission.c_str());
     ErrCode checkAdminPermission = GetPermissionChecker()->CheckHandlePolicyPermission(FuncOperateType::SET,
         deviceAdmin, policyName, setPermission, userId);
@@ -1927,6 +2048,29 @@ ErrCode EnterpriseDeviceMgrAbility::GetDevicePolicy(uint32_t code, MessageParcel
     return errCode;
 }
 
+#ifndef FEATURE_PC_ONLY
+// Best-effort sensitive-call notification hook for policy query. Extracted from
+// GetDevicePolicyNew to keep nesting depth within limits; uses early returns.
+void EnterpriseDeviceMgrAbility::NotifySensitivePolicyQuery(uint32_t code)
+{
+    int uid = IPCSkeleton::GetCallingUid();
+    std::string bundleName;
+    if (GetBundleMgr()->GetNameForUid(uid, bundleName) != ERR_OK || bundleName.empty()) {
+        return;
+    }
+    auto sensitiveId = SensitiveApiWhitelist::MakePolicyId(FuncCodeUtils::GetPolicyCode(code));
+    if (!SensitiveApiWhitelist::IsSensitive(sensitiveId)) {
+        return;
+    }
+    auto notifyManager = SensitiveCallNotifyManager::GetInstance();
+    if (notifyManager == nullptr) {
+        EDMLOGE("NotifySensitivePolicyQuery: SensitiveCallNotifyManager instance is null, skip notify.");
+        return;
+    }
+    notifyManager->CheckAndNotify(sensitiveId, bundleName);
+}
+#endif
+
 ErrCode EnterpriseDeviceMgrAbility::GetDevicePolicyNew(uint32_t code, MessageParcel &data, MessageParcel &reply,
     int32_t userId)
 {
@@ -1947,16 +2091,9 @@ ErrCode EnterpriseDeviceMgrAbility::GetDevicePolicyNew(uint32_t code, MessagePar
     if (errCode == ERR_CANNOT_FIND_QUERY_FAILED) {
         errCode = GetDevicePolicyFromPluginNew(code, data, reply, userId, queryPolicy);
     }
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
     if (errCode == ERR_OK) {
-        int uid = IPCSkeleton::GetCallingUid();
-        std::string bundleName;
-        if (GetBundleMgr()->GetNameForUid(uid, bundleName) == ERR_OK && !bundleName.empty()) {
-            auto sensitiveId = SensitiveApiWhitelist::MakePolicyId(FuncCodeUtils::GetPolicyCode(code));
-            if (SensitiveApiWhitelist::IsSensitive(sensitiveId)) {
-                SensitiveCallNotifyManager::GetInstance()->CheckAndNotify(sensitiveId, bundleName);
-            }
-        }
+        NotifySensitivePolicyQuery(code);
     }
 #endif
     EDMLOGI("policy query get finished");
@@ -2002,6 +2139,109 @@ ErrCode EnterpriseDeviceMgrAbility::EnableSelfDeviceAdmin(const AppExecFwk::Elem
     EDMLOGW("EnterpriseDeviceMgrAbility::EnableSelfDeviceAdmin Unsupported Capabilities.");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 #endif
+}
+
+ErrCode EnterpriseDeviceMgrAbility::UninstallSelf()
+{
+    EDMLOGI("EnterpriseDeviceMgrAbility::UninstallSelf");
+    Security::AccessToken::AccessTokenID tokenId = IPCSkeleton::GetCallingTokenID();
+    Security::AccessToken::HapTokenInfo hapTokenInfo;
+    if (FAILED(Security::AccessToken::AccessTokenKit::GetHapTokenInfo(tokenId, hapTokenInfo))) {
+        EDMLOGE("UninstallSelf: GetHapTokenInfo failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    const std::string bundleName = hapTokenInfo.bundleName;
+    const int32_t userId = hapTokenInfo.userID;
+    EDMLOGI("UninstallSelf: bundleName %{public}s, userId %{public}d, appIndex %{public}d.",
+        bundleName.c_str(), userId, hapTokenInfo.instIndex);
+
+    ErrCode ret = ERR_OK;
+    {
+        std::unique_lock<std::shared_mutex> autoLock(adminLock_);
+        std::shared_ptr<Admin> admin = AdminManager::GetInstance()->GetAdminByPkgName(bundleName, userId);
+        if (admin == nullptr) {
+            EDMLOGE("UninstallSelf: %{public}s is not an activated admin.", bundleName.c_str());
+            return EdmReturnErrCode::ADMIN_INACTIVE;
+        }
+        if (!GetPermissionChecker()->VerifyCallingPermission(tokenId,
+            EdmPermission::PERMISSION_ENTERPRISE_DEACTIVATE_DEVICE_ADMIN)) {
+            EDMLOGE("UninstallSelf: VerifyCallingPermission failed.");
+            return EdmReturnErrCode::PERMISSION_DENIED;
+        }
+        if (!admin->HasPermissionToCallServiceCode(EdmInterfaceCode::UNINSTALL_SELF)) {
+            EDMLOGE("UninstallSelf: the admin has no permission to call this service code.");
+            return EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED;
+        }
+        int32_t disableUserId = admin->IsAllowedAcrossAccountSetPolicy() ?
+                EdmConstants::DEFAULT_USER_ID : userId;
+        ret = DoDisableAdmin(admin, disableUserId, admin->GetAdminType());
+        if (FAILED(ret)) {
+            EDMLOGE("UninstallSelf: DoDisableAdmin failed, ret %{public}d.", ret);
+            ret = EdmReturnErrCode::DISABLE_ADMIN_FAILED;
+        }
+    }
+
+    ret = UninstallSelfByBundle(bundleName, AppExecFwk::Constants::ALL_USERID);
+    EDMLOGI("UninstallSelfByBundle: ret %{public}d.", ret);
+    return ret;
+}
+
+ErrCode EnterpriseDeviceMgrAbility::UninstallOnceByBundle(const std::string &bundleName, int32_t userId)
+{
+    sptr<UninstallSelfCallback> callback = new (std::nothrow) UninstallSelfCallback();
+    if (callback == nullptr) {
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    sptr<IRemoteObject> remoteObject = EdmSysManager::GetRemoteObjectOfSystemAbility(
+        OHOS::BUNDLE_MGR_SERVICE_SYS_ABILITY_ID);
+    if (remoteObject == nullptr) {
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    sptr<AppExecFwk::IBundleMgr> iBundleMgr = iface_cast<AppExecFwk::IBundleMgr>(remoteObject);
+    if (iBundleMgr == nullptr) {
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    sptr<AppExecFwk::IBundleInstaller> installer = iBundleMgr->GetBundleInstaller();
+    if (installer == nullptr || installer->AsObject() == nullptr) {
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    AppExecFwk::InstallParam installParam;
+    installParam.userId = userId;
+    if (!installer->Uninstall(bundleName, installParam, callback)) {
+        return EdmReturnErrCode::UNINSTALL_SELF_FAILED;
+    }
+    int32_t resultCode = 0;
+    std::string resultMsg;
+    if (!callback->WaitFinished(resultCode, resultMsg)) {
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    if (resultCode == ERR_OK) {
+        return ERR_OK;
+    }
+    if (resultCode == ERR_APPEXECFWK_UNINSTALL_SYSTEM_APP_ERROR) {
+        return EdmReturnErrCode::UNINSTALL_SELF_FAILED;
+    }
+    if (resultCode == ERR_BUNDLE_MANAGER_APP_CONTROL_DISALLOWED_UNINSTALL ||
+        resultCode == ERR_APPEXECFWK_UNINSTALL_STATE_NOT_ALLOW ||
+        resultCode == ERR_APPEXECFWK_UNINSTALL_CONTROLLED ||
+        resultCode == ERR_APPEXECFWK_UNINSTALL_DISPOSED_RULE_FAILED) {
+        return EdmReturnErrCode::UNINSTALL_SELF_FAILED;
+    }
+    return EdmReturnErrCode::UNINSTALL_SELF_FAILED;
+}
+
+ErrCode EnterpriseDeviceMgrAbility::UninstallSelfByBundle(const std::string &bundleName, int32_t userId)
+{
+    EDMLOGI("EnterpriseDeviceMgrAbility::UninstallSelfByBundle: %{public}s", bundleName.c_str());
+    constexpr int32_t maxRetry = 1;
+    ErrCode lastRet = EdmReturnErrCode::UNINSTALL_SELF_FAILED;
+    for (int32_t i = 0; i <= maxRetry; ++i) {
+        lastRet = UninstallOnceByBundle(bundleName, userId);
+        if (lastRet == ERR_OK) {
+            return ERR_OK;
+        }
+    }
+    return lastRet;
 }
 
 ErrCode EnterpriseDeviceMgrAbility::GetDevicePolicyFromPlugin(uint32_t code, MessageParcel &data, MessageParcel &reply,
@@ -2325,11 +2565,16 @@ ErrCode EnterpriseDeviceMgrAbility::SubscribeManagedEvent(const AppExecFwk::Elem
                 static_cast<ManagedEvent>(event));
         }
     }
-#ifndef FEATURE_PC_ONLY
-    for (uint32_t event : events) {
-        auto sensitiveId = SensitiveApiWhitelist::MakeEventId(event);
-        if (SensitiveApiWhitelist::IsSensitive(sensitiveId)) {
-            SensitiveCallNotifyManager::GetInstance()->CheckAndNotify(sensitiveId, admin.GetBundleName());
+#ifdef FEATURE_PHONE_ONLY
+    auto notifyManager = SensitiveCallNotifyManager::GetInstance();
+    if (notifyManager == nullptr) {
+        EDMLOGE("SubscribeManagedEvent: SensitiveCallNotifyManager instance is null, skip notify.");
+    } else {
+        for (uint32_t event : events) {
+            auto sensitiveId = SensitiveApiWhitelist::MakeEventId(event);
+            if (SensitiveApiWhitelist::IsSensitive(sensitiveId)) {
+                notifyManager->CheckAndNotify(sensitiveId, admin.GetBundleName());
+            }
         }
     }
 #endif
@@ -2403,7 +2648,12 @@ ErrCode EnterpriseDeviceMgrAbility::HandleSmsEvent(bool subscribe)
     if (subscribe) {
         auto sensitiveId = SensitiveApiWhitelist::MakeEventId(static_cast<uint32_t>(ManagedEvent::SMS_RECEIVED));
         if (SensitiveApiWhitelist::IsSensitive(sensitiveId)) {
-            SensitiveCallNotifyManager::GetInstance()->CheckAndNotify(sensitiveId, admin.GetBundleName());
+            auto notifyManager = SensitiveCallNotifyManager::GetInstance();
+            if (notifyManager != nullptr) {
+                notifyManager->CheckAndNotify(sensitiveId, admin.GetBundleName());
+            } else {
+                EDMLOGE("HandleSmsEvent: SensitiveCallNotifyManager instance is null, skip notify.");
+            }
         }
     }
 #endif
@@ -3028,6 +3278,60 @@ ErrCode EnterpriseDeviceMgrAbility::NotifyUnmountExternalStorageDeviceInfo(
     return ERR_OK;
 }
 
+ErrCode EnterpriseDeviceMgrAbility::ConnectAppServiceExtensionAbilityByOsAccount(
+    const AAFwk::Want &want, int32_t accountId,
+    const sptr<IRemoteObject> &connectionCallback, int32_t &connectionId)
+{
+    EDMLOGI("ConnectAppServiceExtensionAbilityByOsAccount accountId=%{public}d", accountId);
+    connectionId = -1;
+    int32_t uid = IPCSkeleton::GetCallingUid();
+    std::string bundleName;
+    if (GetBundleMgr()->GetNameForUid(uid, bundleName) != ERR_OK || bundleName.empty()) {
+        EDMLOGE("GetCallingBundleName failed");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    auto deviceAdmin = AdminManager::GetInstance()->GetAdminByPkgName(bundleName, GetCurrentUserId());
+    if (deviceAdmin == nullptr) {
+        EDMLOGE("admin not active: %{public}s", bundleName.c_str());
+        return EdmReturnErrCode::ADMIN_INACTIVE;
+    }
+    auto tokenId = IPCSkeleton::GetCallingTokenID();
+    if (!GetPermissionChecker()->VerifyCallingPermission(
+        tokenId, EdmPermission::PERMISSION_ENTERPRISE_SET_ACCOUNT_POLICY)) {
+        EDMLOGE("permission denied: %{public}s", bundleName.c_str());
+        return EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED;
+    }
+    bool isExist = false;
+    GetOsAccountMgr()->IsOsAccountExists(accountId, isExist);
+    if (!isExist) {
+        EDMLOGE("os account not exist: %{public}d", accountId);
+        return EdmReturnErrCode::UID_INVALID;
+    }
+    sptr<IEdmConnectionCallback> connectionCallbackImpl = iface_cast<IEdmConnectionCallback>(connectionCallback);
+    if (connectionCallbackImpl == nullptr) {
+        EDMLOGE("iface_cast IEdmConnectionCallback failed");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    auto indirectCallerInfo = std::make_shared<AAFwk::IndirectCallerInfo>();
+    indirectCallerInfo->tokenId = IPCSkeleton::GetCallingTokenID();
+    indirectCallerInfo->callerUid = IPCSkeleton::GetCallingUid();
+    indirectCallerInfo->callerPid = IPCSkeleton::GetCallingPid();
+    int32_t ret = AppServiceConnectionManager::GetInstance()
+        .ConnectAppServiceExtensionAbilityByOsAccount(want, accountId, connectionCallbackImpl, bundleName,
+            indirectCallerInfo, connectionId);
+    if (FAILED(ret)) {
+        EDMLOGE("ConnectAppServiceExtensionAbilityByOsAccount failed ret=%{public}d", ret);
+        return ret;
+    }
+    return ERR_OK;
+}
+
+ErrCode EnterpriseDeviceMgrAbility::DisconnectAppServiceExtensionAbility(int32_t connectionId)
+{
+    EDMLOGI("DisconnectAppServiceExtensionAbility connectionId=%{public}d", connectionId);
+    return AppServiceConnectionManager::GetInstance().DisconnectAppServiceExtensionAbility(connectionId);
+}
+
 ErrCode EnterpriseDeviceMgrAbility::CheckStartAbility(int32_t currentUserId, const AppExecFwk::ElementName &admin,
     const std::string &bundleName)
 {
@@ -3150,7 +3454,7 @@ ErrCode EnterpriseDeviceMgrAbility::EnableAdminPreCheck(AdminType type, EnableSo
         enableSource > EnableSource::INTRANET_DEPLOY) {
         return EdmReturnErrCode::PARAM_ERROR;
     }
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
     if (enableSource != EnableSource::DEPLOY &&
         enableSource != EnableSource::INTRANET_DEPLOY) {
         return EdmReturnErrCode::PARAM_ERROR;
@@ -3168,7 +3472,7 @@ void EnterpriseDeviceMgrAbility::CheckAndReportInstalledBundleInfoOnStart()
     InstalledBundleInfoUtil::GetInstance()->ReportAndClear();
 }
 
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
 bool EnterpriseDeviceMgrAbility::IsSystemTimerFuncCode(uint32_t code)
 {
     uint32_t policyCode = FUNC_TO_POLICY(code);

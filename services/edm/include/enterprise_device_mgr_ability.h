@@ -16,6 +16,7 @@
 #ifndef SERVICES_EDM_INCLUDE_EDM_ENTERPRISE_DEVICE_MGR_ABILITY_H
 #define SERVICES_EDM_INCLUDE_EDM_ENTERPRISE_DEVICE_MGR_ABILITY_H
 
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <memory>
@@ -28,6 +29,7 @@
 #include "enterprise_device_mgr_stub.h"
 #include "enable_source.h"
 #include "event_subscription_manager.h"
+#include "i_edm_connection_callback.h"
 #include "extra_policy_notification.h"
 #include "hilog/log.h"
 #include "installed_bundle_info_util.h"
@@ -92,8 +94,13 @@ public:
     ErrCode SetEnterpriseDisplayInfo(const std::string &displayInfo) override;
     ErrCode GetEnterpriseDisplayInfo(std::string &displayInfo) override;
     ErrCode EnableSelfDeviceAdmin(const AppExecFwk::ElementName &admin, const std::string &credential) override;
+    ErrCode UninstallSelf() override;
     ErrCode EnableAdmin(const AppExecFwk::ElementName &admin, const EntInfo &entInfo, AdminType adminType,
         int32_t userId, bool enableSelf, EnableSource enableSource = EnableSource::DEPLOY) override;
+
+    int32_t OnExtension(const std::string& extension, MessageParcel &data, MessageParcel &reply) override;
+    ErrCode EnableAdminFromBackup(const AppExecFwk::ElementName &admin, const EntInfo &entInfo,
+        AdminType adminType, int32_t userId, EnableSource enableSource, bool isDebug);
 
     ErrCode HandleDevicePolicy(uint32_t code, AppExecFwk::ElementName &admin, MessageParcel &data, MessageParcel &reply,
         int32_t userId) override;
@@ -109,6 +116,9 @@ public:
         const std::string &mediaBundleName, int32_t status) override;
     ErrCode StartAbilityByAdmin(const AppExecFwk::ElementName &admin, const AAFwk::Want &want) override;
     ErrCode NotifyUnmountExternalStorageDeviceInfo(const ExternalStorageDeviceInfo &deviceInfo) override;
+    ErrCode ConnectAppServiceExtensionAbilityByOsAccount(const AAFwk::Want &want, int32_t accountId,
+        const sptr<IRemoteObject> &connectionCallback, int32_t &connectionId) override;
+    ErrCode DisconnectAppServiceExtensionAbility(int32_t connectionId) override;
     bool ConnectAbility(const int32_t accountId, std::shared_ptr<Admin> admin);
     std::unordered_map<int32_t,
         std::function<void(EnterpriseDeviceMgrAbility *that, int32_t systemAbilityId, const std::string &deviceId)>>
@@ -125,6 +135,7 @@ protected:
 private:
     void AddOnAddSystemAbilityFuncMap();
     void AddOnAddSystemAbilityFuncMapSecond();
+    void AddOnAddSystemAbilityFuncMapThird();
     void NotifyAdminEnabled(bool isEnabled);
     void HandleEdmEnabled();
     void CheckAndUpdateByodSettingsData();
@@ -133,10 +144,11 @@ private:
     ErrCode RemoveAdminAndAdminPolicy(const std::string &adminName, int32_t userId, AdminType adminType);
     ErrCode RemoveAdmin(const std::string &adminName, int32_t userId, AdminType adminType);
     ErrCode RemoveAdminPolicy(const std::string &adminName, int32_t userId);
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
     bool IsSystemTimerFuncCode(uint32_t code);
     ErrCode HandleSystemTimerPolicyNew(uint32_t code, MessageParcel &data,
         MessageParcel &reply, int32_t userId);
+    void NotifySensitivePolicyQuery(uint32_t code);
 #endif
     ErrCode RemoveSubSuperAdminAndAdminPolicy(const std::string &bundleName, AdminType adminType);
     ErrCode RemoveSuperAdminAndAdminPolicy(const std::string &bundleName);
@@ -170,6 +182,8 @@ private:
     ErrCode DelDisallowUninstallApp(const std::string &bundleName);
     ErrCode AddDisallowUninstallAppForAccount(const std::string &bundleName, int32_t userId);
     ErrCode DelDisallowUninstallAppForAccount(const std::string &bundleName, int32_t userId);
+    ErrCode UninstallSelfByBundle(const std::string &bundleName, int32_t userId);
+    ErrCode UninstallOnceByBundle(const std::string &bundleName, int32_t userId);
     void AfterEnableAdmin(const AppExecFwk::ElementName &admin, AdminType type, int32_t userId,
         EnableSource enableSource);
     void AfterEnableAdminReportEdmEvent(const AppExecFwk::ElementName &newAdmin,
@@ -229,7 +243,6 @@ public:
     void DeleteSubUserLogDirIfNeed(int32_t userId);
 #endif
     static std::shared_mutex adminLock_;
-    static sptr<EnterpriseDeviceMgrAbility> instance_;
     std::shared_ptr<PolicyManager> policyMgr_;
     std::shared_ptr<ExtraPolicyNotification> policyNotification_;
     bool registerToService_ = false;

@@ -106,6 +106,9 @@ ohos_shared_library("edmservice") {
       "./src/connection/enterprise_conn_manager.cpp",
       "./src/connection/enterprise_connection_callback.cpp",
       "./src/connection/icallback_strategy.cpp",
+      "./src/connection/app_service_connection_stub.cpp",
+      "./src/connection/app_service_connection_manager.cpp",
+      "./src/connection/edm_connection_callback_proxy.cpp",
       "./src/database/edm_rdb_data_manager.cpp",
       "./src/database/edm_rdb_open_callback.cpp",
       "./src/delay_unload_manager.cpp",
@@ -114,6 +117,7 @@ ohos_shared_library("edmservice") {
       "./src/edm_timer_info.cpp",
       "./src/edm_timer_manager.cpp",
       "./src/enterprise_device_mgr_ability.cpp",
+      "./src/uninstall_self_callback.cpp",
       "./src/ext_info_manager.cpp",
       "./src/extra_policy_notification.cpp",
       "./src/language_manager.cpp",
@@ -158,7 +162,6 @@ ohos_shared_library("edmservice") {
       "./src/query_policy/allowed_hotspot_client_list_query.cpp",
       "./src/query_policy/allowed_wifi_list_query.cpp",
       "./src/query_policy/disallowed_wifi_list_query.cpp",
-      "./src/query_policy/is_allowed_hotspot_client_connect_query.cpp",
     ]
     defines += [ "WIFI_EDM_ENABLE" ]
   }
@@ -180,6 +183,11 @@ ohos_shared_library("edmservice") {
 
   if (enterprise_device_management_feature_pc_only) {
     sources += [
+      "./src/admin_backup_data_codec.cpp",
+      "./src/admin_provisioning_proxy.cpp",
+      "./src/backup_extension_handler.cpp",
+      "./src/backup_error_mapper.cpp",
+      "./src/restore_extension_handler.cpp",
       "./src/query_policy/get_auto_unlock_after_reboot_query.cpp",
       "./src/query_policy/install_local_enterprise_app_enabled_for_account_query.cpp",
       "./src/query_policy/install_local_enterprise_app_enabled_query.cpp",
@@ -191,6 +199,10 @@ ohos_shared_library("edmservice") {
     if (certificate_manager_edm_enable) {
       defines += [ "CERTIFICATE_MANAGER_EDM_ENABLE" ]
     }
+  }
+
+  if (enterprise_device_management_feature_phone_only) {
+    defines += [ "FEATURE_PHONE_ONLY" ]
   }
 
   if (ability_runtime_edm_enable) {
@@ -229,6 +241,7 @@ ohos_shared_library("edmservice") {
       enterprise_device_management_feature_pc_only) {
     sources += [
       "./src/query_policy/allowed_odd_burn_usb_devices_query.cpp",
+      "./src/query_policy/allowed_odd_burn_usb_devices_for_account_query.cpp",
       "./src/query_policy/is_allowed_odd_burn_query.cpp",
     ]
     defines += [ "FEATURE_PC_ONLY" ]
@@ -304,7 +317,7 @@ ohos_shared_library("edmservice") {
     "./src/query_policy/set_browser_policies_query.cpp",
   ]
 
-  if (!enterprise_device_management_feature_pc_only) {
+  if (enterprise_device_management_feature_phone_only) {
     sources += [
       "./src/system_manager/edm_timer_info_sa.cpp",
       "./src/system_manager/system_timer_manager.cpp",
@@ -312,12 +325,12 @@ ohos_shared_library("edmservice") {
     ]
   }
 
-  if (!enterprise_device_management_feature_pc_only && sms_mms_edm_enable) {
+  if (enterprise_device_management_feature_phone_only && sms_mms_edm_enable) {
     external_deps += [ "sms_mms:tel_sms_mms_api" ]
     defines += [ "SMS_MMS_EDM_ENABLE" ]
   }
 
-  if (!enterprise_device_management_feature_pc_only) {
+  if (enterprise_device_management_feature_phone_only) {
     sources += [ "./src/query_policy/hide_launcher_icon_query.cpp" ]
     defines += [
       "BACKUP_AND_RESTORE_EDM_ENABLE",
@@ -326,13 +339,15 @@ ohos_shared_library("edmservice") {
     ]
   }
 
-  if (!enterprise_device_management_feature_pc_only &&
+  if (enterprise_device_management_feature_phone_only &&
       cellular_data_edm_enable) {
     external_deps += [ "cellular_data:tel_cellular_data_api" ]
     sources += [
       "./src/edm_cellular_data_manager_impl.cpp",
       "./src/query_policy/telephony_call_policy_query.cpp",
       "./src/query_policy/is_allowed_telephony_call_query.cpp",
+      "./src/query_policy/telephony_sms_policy_query.cpp",
+      "./src/query_policy/is_allowed_telephony_sms_query.cpp",
     ]
     defines += [
       "APN_EDM_ENABLE",
@@ -350,7 +365,7 @@ ohos_shared_library("edmservice") {
   if (notification_edm_enable) {
     defines += [ "NOTIFICATION_EDM_ENABLE" ]
   }
-  if (!enterprise_device_management_feature_pc_only) {
+  if (enterprise_device_management_feature_phone_only) {
     sources += [
       "./src/database/sensitive_call_notify_rdb.cpp",
       "./src/sensitive_api_whitelist.cpp",

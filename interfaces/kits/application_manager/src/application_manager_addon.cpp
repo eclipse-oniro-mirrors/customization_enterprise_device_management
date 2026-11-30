@@ -1379,12 +1379,14 @@ napi_value ApplicationManagerAddon::GetApplicationIconData(napi_env env, napi_ca
         env, ParseString(env, bundleName, argv[ARR_INDEX_ZERO]), "bundleName parse error.",
         ErrcodeType::NUMBER);
 
-    // GET_APPLICATION_ICON_DATA does not bind a specific admin, so QueryPolicy::ALL is required
-    // to pass the admin-null permission check of the new interface.
+    // This API must be invoked by an activated administrator application. QueryPolicy::SELF lets
+    // the service resolve the caller bundle by calling uid and verify the caller admin identity.
+    int32_t userId = 0;
+    AccountSA::OsAccountManager::GetOsAccountLocalIdFromProcess(userId);
     MessageParcel parcelData;
     parcelData.WriteInterfaceToken(DESCRIPTOR);
-    parcelData.WriteInt32(EdmConstants::DEFAULT_USER_ID);
-    parcelData.WriteInt32(static_cast<int32_t>(QueryPolicy::ALL));
+    parcelData.WriteInt32(userId);
+    parcelData.WriteInt32(static_cast<int32_t>(QueryPolicy::SELF));
     parcelData.WriteString(bundleName);
 
     auto applicationManagerProxy = ApplicationManagerProxy::GetApplicationManagerProxy();
@@ -1874,7 +1876,7 @@ napi_value ApplicationManagerAddon::RemoveHideLauncherIcon(napi_env env, napi_ca
 
 napi_value ApplicationManagerAddon::AddOrRemoveHideLauncherIcon(napi_env env, napi_callback_info info, bool isAdd)
 {
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
     size_t argc = ARGS_SIZE_TWO;
     napi_value argv[ARGS_SIZE_TWO] = {nullptr};
     napi_value thisArg = nullptr;
@@ -1907,7 +1909,7 @@ napi_value ApplicationManagerAddon::AddOrRemoveHideLauncherIcon(napi_env env, na
 
 napi_value ApplicationManagerAddon::GetHideLauncherIcon(napi_env env, napi_callback_info info)
 {
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
     EDMLOGI("NAPI_GetHideLauncherIcon called");
     size_t argc = ARGS_SIZE_ONE;
     napi_value argv[ARGS_SIZE_ONE] = {nullptr};

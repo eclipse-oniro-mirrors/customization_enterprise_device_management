@@ -40,6 +40,7 @@ const char* const PLUGIN_DIR = "/system/lib/edm_plugin/";
 #endif
 
 std::shared_ptr<PluginManager> PluginManager::instance_;
+std::once_flag PluginManager::instanceFlag_;
 std::shared_timed_mutex PluginManager::mutexLock_;
 std::shared_timed_mutex PluginManager::soPinMutex_;
 constexpr int32_t TIMER_TIMEOUT = 180000; // 3 * 60 * 1000;
@@ -58,7 +59,8 @@ std::vector<uint32_t> PluginManager::deviceCoreSoCodes_ = {
     EdmInterfaceCode::DISABLE_MICROPHONE, EdmInterfaceCode::DISABLE_BLUETOOTH,
     EdmInterfaceCode::ALLOWED_BLUETOOTH_DEVICES, EdmInterfaceCode::INACTIVE_USER_FREEZE,
     EdmInterfaceCode::SNAPSHOT_SKIP,
-    EdmInterfaceCode::DISABLE_CAMERA, EdmInterfaceCode::DOMAIN_ACCOUNT_POLICY,
+    EdmInterfaceCode::DISABLE_CAMERA, EdmInterfaceCode::DISALLOWED_CAMERA_FOR_ACCOUNT,
+    EdmInterfaceCode::DOMAIN_ACCOUNT_POLICY,
     EdmInterfaceCode::DISABLE_MAINTENANCE_MODE, EdmInterfaceCode::SWITCH_BLUETOOTH,
     EdmInterfaceCode::GET_BUNDLE_INFO_LIST, EdmInterfaceCode::DISABLE_BACKUP_AND_RESTORE,
     EdmInterfaceCode::DISALLOWED_BLUETOOTH_DEVICES, EdmInterfaceCode::DISABLE_USER_MTP_CLIENT,
@@ -107,6 +109,12 @@ std::vector<uint32_t> PluginManager::deviceCoreSoCodes_ = {
     EdmInterfaceCode::CONTROL_PANEL_RESTRICTED,
     EdmInterfaceCode::CONTROL_PANEL_QUICK_TOGGLE_LIST,
     EdmInterfaceCode::CONTROL_PANEL_TOP_TOGGLE_LIST,
+    EdmInterfaceCode::DISALLOW_SCREEN_SHOT_FOR_ACCOUNT,
+    EdmInterfaceCode::DISALLOW_SCREEN_RECORD_FOR_ACCOUNT,
+    EdmInterfaceCode::DISALLOW_SYSTEM_SHARING_PANEL,
+    EdmInterfaceCode::DISALLOW_COLLABORATION_REMOTE_SHARE,
+    EdmInterfaceCode::DISALLOW_COMPANION_AI,
+    EdmInterfaceCode::INSTALL_EXISTED,
 };
 
 std::vector<uint32_t> PluginManager::communicationSoCodes_ = {
@@ -126,8 +134,10 @@ std::vector<uint32_t> PluginManager::communicationSoCodes_ = {
     EdmInterfaceCode::DISABLE_SAMBA_CLIENT, EdmInterfaceCode::DISABLE_SAMBA_SERVER,
     EdmInterfaceCode::TURNONOFF_MOBILE_DATA, EdmInterfaceCode::SET_APN_INFO,
     EdmInterfaceCode::DISALLOWED_SIM, EdmInterfaceCode::DISALLOWED_MOBILE_DATA,
+    EdmInterfaceCode::SWITCH_DATACARD_DISABLE,
     EdmInterfaceCode::DISALLOW_MODIFY_ETHERNET_IP, EdmInterfaceCode::DISALLOWED_AIRPLANE_MODE,
     EdmInterfaceCode::TELEPHONY_CALL_POLICY, EdmInterfaceCode::DISALLOWED_TELEPHONY_CALL,
+    EdmInterfaceCode::TELEPHONY_SMS_POLICY,
     EdmInterfaceCode::DISALLOW_VPN, EdmInterfaceCode::DISALLOWED_EXTERNAL_STORAGE_CARD,
     EdmInterfaceCode::DISALLOWED_RANDOM_MAC_ADDRESS, EdmInterfaceCode::HANG_UP_CALLING,
     EdmInterfaceCode::SET_NETWORK_INTERFACE_CONFIG, EdmInterfaceCode::DISALLOW_USB_SERIAL,
@@ -138,6 +148,7 @@ std::vector<uint32_t> PluginManager::communicationSoCodes_ = {
     EdmInterfaceCode::DISALLOWED_PERMISSIVE_USB_DEVICES,
     EdmInterfaceCode::GET_USB_SERIAL_NUMBER,
     EdmInterfaceCode::ALLOWED_ODD_BURN_USB_DEVICES,
+    EdmInterfaceCode::ALLOWED_ODD_BURN_USB_DEVICES_FOR_ACCOUNT,
     EdmInterfaceCode::EXTERNAL_STORAGE_INTERCEPT_ENABLE,
     EdmInterfaceCode::EXTERNAL_STORAGE_DEVICE_MOUNT_POLICY,
     EdmInterfaceCode::GET_EXTERNAL_STORAGE_DEVICE_INFOS,
@@ -162,7 +173,7 @@ std::vector<uint32_t> PluginManager::sysServiceSoCodes_ = {
     EdmInterfaceCode::ALLOWED_NOTIFICATION_BUNDLES, EdmInterfaceCode::QUERY_BUNDLE_STATS_INFOS,
     EdmInterfaceCode::DISALLOWED_PERMISSION, EdmInterfaceCode::ALLOWED_PERMISSION_BUNDLE,
     EdmInterfaceCode::USER_EXT_SESSION, EdmInterfaceCode::USER_EXT_CREDENTIAL,
-    EdmInterfaceCode::PASSWORD_LAST_CHANGED_TIME,
+    EdmInterfaceCode::PASSWORD_LAST_CHANGED_TIME, EdmInterfaceCode::FONT_MANAGER,
     EdmInterfaceCode::ALLOWED_PRINTER_IP_ADDRESS_FOR_DEVICE,
     EdmInterfaceCode::ALLOWED_PRINTER_IP_ADDRESS_FOR_ACCOUNT,
     EdmInterfaceCode::GET_CREDENTIAL_ID,
@@ -182,7 +193,7 @@ std::vector<uint32_t> PluginManager::needExtraSoCodes_ = {
     EdmInterfaceCode::ENABLE_SELF_DEVICE_ADMIN, EdmInterfaceCode::OTA_UPDATE_NONCE,
     EdmInterfaceCode::DISALLOWED_UINPUT, EdmInterfaceCode::LOCAL_HOTA_DOMAIN,
     EdmInterfaceCode::GET_PATCH_INFO, EdmInterfaceCode::DISALLOW_POWER_SAVING_MODE,
-    EdmInterfaceCode::GET_SHARED_PATH_LIST
+    EdmInterfaceCode::GET_SHARED_PATH_LIST, EdmInterfaceCode::DISALLOW_APP_LOCK
 };
 
 std::vector<uint32_t> PluginManager::watermarkSoCodes_ = {
@@ -204,14 +215,12 @@ PluginManager::~PluginManager()
 
 std::shared_ptr<PluginManager> PluginManager::GetInstance()
 {
-    if (instance_ == nullptr) {
-        std::unique_lock<std::shared_timed_mutex> autoLock(mutexLock_);
+    std::call_once(instanceFlag_, []() {
         if (instance_ == nullptr) {
             instance_.reset(new (std::nothrow) PluginManager());
         }
-    }
-
-    IPluginManager::pluginManagerInstance_ = instance_.get();
+        IPluginManager::pluginManagerInstance_ = instance_.get();
+    });
     return instance_;
 }
 

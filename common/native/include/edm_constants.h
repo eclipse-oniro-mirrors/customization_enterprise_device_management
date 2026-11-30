@@ -77,7 +77,8 @@ namespace EdmConstants {
     const char* const PERMISSION_TAG_NORMAL = "normal";
     const char* const SCENE_APP_UNINSTALL = "app_uninstall";
     const char* const EDM_CONFIG_CHANGED_EVENT = "usual.event.EDM_CONFIG_CHANGED";
-    const char* const CONTROL_CENTER_BUNDLE_NAME = "com.ohos.sceneboard";
+    const char* const COMPANION_AI_CHANGED_EVENT = "edm.event.COMPANION_AI_CHANGED";
+    const char* const SCENEBOARD_BUNDLE_NAME = "com.ohos.sceneboard";
 
     const char* const DISALLOW_FOR_ACCOUNT_TYPE = "disallowForAccount";
     const char* const FINGERPRINT_AUTH_TYPE = "fingerprintAuth";
@@ -132,9 +133,6 @@ namespace EdmConstants {
     // 控制中心图标裁剪管控标记persist参数
     constexpr const char* PARAM_EDM_CONTROL_PANEL_RESTRICTED = "persist.edm.control_panel_restricted";
     
-    // 网络共享MAC地址可用名单管控使能persist参数，可用名单不为空时为true，可用名单为空时为false
-    const char* const PERSIST_EDM_HOTSPOT_CLIENT_POLICY_ENABLED = "persist.edm.is_hotspot_client_policy_enabled";
-
     // USB 拦截管控使能 persist 参数（以需求/SDK 为准：true/false）
     constexpr const char* PARAM_EDM_USB_INTERCEPT_ENABLE =
         "persist.edm.usb.intercept_enable";
@@ -149,6 +147,10 @@ namespace EdmConstants {
 
     namespace BundleManager {
         const char* const HAP_DIRECTORY = "/data/service/el1/public/edm/stream_install";
+    }
+
+    namespace SystemManager {
+        constexpr int64_t MAX_FONT_FILE_SIZE = 1024 * 1024 * 1024;
     }
 
     namespace Browser {
@@ -339,6 +341,12 @@ namespace EdmConstants {
         const std::string INCOMING = "incoming";
     }
 
+    namespace SmsPolicy {
+        const std::string OUTGOING = "outgoing";
+        const std::string INCOMING = "incoming";
+        const std::string NUMBER_LIST_ASHMEM_NAME = "EdmSmsPolicyNumberList";
+    }
+
     namespace SystemTimer {
         constexpr uint32_t TIMER_NAME_MAX_LEN = 64;
         constexpr uint64_t TIMER_INTERVAL_MIN_MS = 1000;
@@ -455,6 +463,8 @@ namespace PolicyName {
     const char* const POLICY_ALLOWED_INSTALL_BUNDLES = "allowed_install_bundles";
     const char* const POLICY_ALLOWED_USB_DEVICES = "allowed_usb_devices";
     const char* const POLICY_ALLOWED_ODD_BURN_USB_DEVICES = "allowed_odd_burn_usb_devices";
+    const char* const POLICY_ALLOWED_ODD_BURN_USB_DEVICES_FOR_ACCOUNT =
+        "allowed_odd_burn_usb_devices_for_account";
     const char* const POLICY_CLIPBOARD_POLICY = "clipboard_policy";
     const char* const POLICY_DISABLED_APP_CLONE = "disabled_app_clone";
     const char* const POLICY_DISABLED_BLUETOOTH = "disabled_bluetooth";
@@ -482,6 +492,8 @@ namespace PolicyName {
     const char* const POLICY_DISALLOW_MODIFY_DATETIME = "disallow_modify_datetime";
     const char* const POLICY_DISALLOW_UNMUTE_DEVICE = "disallow_unmute_device";
     const char* const POLICY_DISALLOW_VIRTUAL_SERVICE = "disallow_virtual_service";
+    const char* const POLICY_DISALLOW_SYSTEM_SHARING_PANEL = "disallow_system_sharing_panel";
+    const char* const POLICY_DISALLOW_COLLABORATION_REMOTE_SHARE = "disallow_collaboration_remote_share";
     const char* const POLICY_DISALLOWED_INSTALL_BUNDLES = "disallowed_install_bundles";
     const char* const POLICY_DISALLOW_RUNNING_BUNDLES = "disallow_running_bundles";
     const char* const POLICY_ALLOW_RUNNING_BUNDLES = "allow_running_bundles";
@@ -572,6 +584,7 @@ namespace PolicyName {
     const char* const POLICY_DISALLOW_VPN = "disallow_vpn";
     const char* const POLICY_SET_INSTALL_LOCAL_ENTERPRISE_APP_ENABLED = "set_install_local_enterprise_app_enabled";
     const char* const POLICY_TELEPHONY_CALL_POLICY = "telephony_call_policy";
+    const char* const POLICY_TELEPHONY_SMS_POLICY = "telephony_sms_policy";
     const char* const POLICY_DISALLOWED_TELEPHONY_CALL = "disallowed_telephony_call";
     const char* const POLICY_HANG_UP_CALLING = "hang_up_calling";
     const char* const POLICY_SET_WALL_PAPER = "set_wall_paper";
@@ -615,6 +628,8 @@ namespace PolicyName {
     const char* const POLICY_GET_SECURITY_PATCH_TAG = "get_security_patch_tag";
     const char* const POLICY_POLICY_SCREEN_SHOT = "policy_screen_shot";
     const char* const POLICY_POLICY_SCREEN_RECORD = "policy_screen_record";
+    const char* const POLICY_DISALLOW_SCREEN_SHOT_FOR_ACCOUNT = "disallow_screen_shot_for_account";
+    const char* const POLICY_DISALLOW_SCREEN_RECORD_FOR_ACCOUNT = "disallow_screen_record_for_account";
     const char* const POLICY_DISALLOWED_RANDOM_MAC_ADDRESS = "disallowed_random_mac_address";
     const char* const POLICY_DISALLOWED_EXTERNAL_STORAGE_CARD = "disallowed_external_storage_card";
     const char* const POLICY_ALLOW_ALL = "allow_all";
@@ -653,6 +668,7 @@ namespace PolicyName {
     const char* const POLICY_DISABLE_SUPER_PRIVACY_MODE = "disable_super_privacy_mode";
     const char* const POLICY_DISALLOWED_PACKET_FILTERING = "disallowed_packet_filtering";
     const char* const POLICY_VOLUME_DEGREE = "volume_degree";
+    const char* const POLICY_FONT_MANAGER = "font_manager";
     const char* const POLICY_DEFAULT_APPLICATION = "default_application";
     const char* const POLICY_PASSWORD_LAST_CHANGED_TIME = "password_last_changed_time";
     const char* const POLICY_GET_SHARED_PATH_LIST = "get_shared_path_list";
@@ -664,11 +680,16 @@ namespace PolicyName {
     const char* const POLICY_DISALLOW_POWER_SAVING_MODE = "disallow_power_saving_mode";
     const char* const POLICY_CLEAR_DNS_CACHE = "clear_dns_cache";
     const char* const POLICY_DISALLOW_PARENT_CONTROL = "disallow_parent_control";
+    const char* const POLICY_DISALLOW_COMPANION_AI = "disallow_companion_ai";
     const char* const POLICY_GET_APPLICATION_ICON_DATA = "get_application_icon_data";
     const char* const POLICY_DISALLOW_INSTALL_DEVICE_CERTIFICATE = "disallow_install_device_certificate";
     const char* const POLICY_CONTROL_PANEL_RESTRICTED = "control_panel_restricted";
     const char* const POLICY_CONTROL_PANEL_QUICK_TOGGLE_LIST = "control_panel_quick_toggle_list";
     const char* const POLICY_CONTROL_PANEL_TOP_TOGGLE_LIST = "control_panel_top_toggle_list";
+const char* const POLICY_DISABLE_SWITCH_DATACARD = "disable_switch_datacard";
+    const char* const POLICY_DISALLOW_APP_LOCK = "disallow_app_lock";
+    const char* const POLICY_DISABLED_CAMERA_FOR_ACCOUNT = "disabled_camera_for_account";
+    const char* const POLICY_INSTALL_EXISTED = "install_existed";
 } // namespace PolicyName
 } // namespace EDM
 } // namespace OHOS

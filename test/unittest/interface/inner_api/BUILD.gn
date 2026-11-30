@@ -40,6 +40,7 @@ ohos_unittest("EdmInnerApiUnitTest") {
     "./common/json_builder_test.cpp",
     "./common/notification_received_info_test.cpp",
     "./common/patch_info_test.cpp",
+    "./common/key_code_test.cpp",
     "./common/usb_device_info_test.cpp",
     "./common/policy_changed_event_test.cpp",
     "./proxy/bundle_storage_info_test.cpp",
@@ -96,6 +97,9 @@ ohos_unittest("EdmInnerApiUnitTest") {
   if (enterprise_device_management_feature_pc_only) {
     defines += [ "FEATURE_PC_ONLY" ]
   }
+  if (enterprise_device_management_feature_phone_only) {
+    defines += [ "FEATURE_PHONE_ONLY" ]
+  }
   if (os_account_edm_enable && netmanager_base_edm_enable &&
       netmanager_ext_edm_enable) {
     external_deps += [
@@ -104,6 +108,7 @@ ohos_unittest("EdmInnerApiUnitTest") {
     ]
     sources += [
       "./proxy/account_manager_proxy_test.cpp",
+      "./proxy/account_manager_proxy_connection_test.cpp",
       "./proxy/bundle_manager_proxy_test.cpp",
       "./proxy/device_info_proxy_test.cpp",
       "./proxy/enterprise_device_mgr_proxy_test.cpp",
@@ -192,7 +197,7 @@ ohos_unittest("EdmInnerApiUnitTest") {
     defines += [ "LOG_SERVICE_PLUGIN_EDM_ENABLE" ]
   }
 
-  if (!enterprise_device_management_feature_pc_only) {
+  if (enterprise_device_management_feature_phone_only) {
     sources += [ "./proxy/edm_client_timer_callback_test.cpp" ]
   }
 

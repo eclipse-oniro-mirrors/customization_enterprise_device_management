@@ -124,6 +124,27 @@ HWTEST_F(PolicyQueryConfigTableTest, TestFindConfig_ReturnsNonNullForValidCodes,
     ASSERT_EQ(entry->code, static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_P2P));
 }
 
+/**
+ * @tc.name: TestAppLockEntry
+ * @tc.desc: Test the DISALLOW_APP_LOCK config table entry (BOOL, saved, PUBLIC and the
+ *           feature gate is unconditionally enabled without any build macro).
+ * @tc.type: FUNC
+ */
+HWTEST_F(PolicyQueryConfigTableTest, TestAppLockEntry, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry* entry = PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOW_APP_LOCK);
+    ASSERT_NE(entry, nullptr);
+    ASSERT_EQ(entry->code, static_cast<uint32_t>(EdmInterfaceCode::DISALLOW_APP_LOCK));
+    ASSERT_STREQ(entry->config.policyName, PolicyName::POLICY_DISALLOW_APP_LOCK);
+    ASSERT_TRUE(entry->config.dataType == PolicyDataType::BOOL);
+    ASSERT_TRUE(entry->config.isPolicySaved);
+    ASSERT_TRUE(entry->config.apiType == IPlugin::ApiType::PUBLIC);
+    ASSERT_TRUE(entry->config.isFeatureEnabled);
+    std::string perm = entry->config.permissionConfig.GetPermission(
+        IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "");
+    ASSERT_EQ(perm, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS);
+}
+
 HWTEST_F(PolicyQueryConfigTableTest, TestFindConfig_ReturnsNullForInvalidCodes, TestSize.Level1)
 {
     const PolicyQueryConfigEntry* entry = PolicyQueryConfigTable::FindConfig(99999);
@@ -235,7 +256,7 @@ static std::unordered_map<uint32_t, std::string> BuildExpectedSuperPermMap()
 #ifdef APN_EDM_ENABLE
     map[EdmInterfaceCode::DISALLOW_MODIFY_APN] = EdmPermission::PERMISSION_ENTERPRISE_SET_USER_RESTRICTION;
 #endif
-#if defined(POWER_MANAGER_EDM_ENABLE) && !defined(FEATURE_PC_ONLY)
+#if defined(POWER_MANAGER_EDM_ENABLE) && defined(FEATURE_PHONE_ONLY)
     map[EdmInterfaceCode::DISALLOW_POWER_LONG_PRESS] = EdmPermission::PERMISSION_ENTERPRISE_SET_USER_RESTRICTION;
 #endif
 #ifdef WIFI_EDM_ENABLE
@@ -254,6 +275,8 @@ static std::unordered_map<uint32_t, std::string> BuildExpectedSuperPermMap()
 #ifdef TELEPHONY_EDM_ENABLE
     map[EdmInterfaceCode::DISALLOWED_TELEPHONY_CALL] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
     map[EdmInterfaceCode::TELEPHONY_CALL_POLICY] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY;
+    map[EdmInterfaceCode::SWITCH_DATACARD_DISABLE] =
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY;
 #endif
 #ifdef SAMBA_EDM_ENABLE
     map[EdmInterfaceCode::DISABLE_SAMBA_CLIENT] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
@@ -286,6 +309,7 @@ static std::unordered_map<uint32_t, std::string> BuildExpectedSuperPermMap()
     map[EdmInterfaceCode::DISALLOWED_MULTI_WINDOW] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
 #endif
     map[EdmInterfaceCode::DISALLOWED_FREE_WINDOW] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
+    map[EdmInterfaceCode::DISALLOW_APP_LOCK] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
 #ifdef ABILITY_RUNTIME_EDM_ENABLE
     map[EdmInterfaceCode::ALLOW_RUNNING_BUNDLES] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION;
     map[EdmInterfaceCode::DISALLOW_RUNNING_BUNDLES] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION;
@@ -304,7 +328,10 @@ static std::unordered_map<uint32_t, std::string> BuildExpectedSuperPermMap()
 #ifdef OS_ACCOUNT_EDM_ENABLE
     map[EdmInterfaceCode::DISALLOW_MODIFY_WALLPAPER] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
 #endif
-#ifndef FEATURE_PC_ONLY
+    map[EdmInterfaceCode::DISALLOW_SYSTEM_SHARING_PANEL] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
+    map[EdmInterfaceCode::DISALLOW_COLLABORATION_REMOTE_SHARE] =
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
+#ifdef FEATURE_PHONE_ONLY
     map[EdmInterfaceCode::POLICY_CODE_END + EdmConstants::PolicyCode::HIDE_LAUNCHER_ICON] =
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION;
 #endif
@@ -449,12 +476,15 @@ HWTEST_F(PolicyQueryConfigTableTest, TestRestrictionNoByodEntries, TestSize.Leve
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOWED_MULTI_WINDOW);
 #endif
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOWED_FREE_WINDOW);
+    superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_APP_LOCK);
 #ifndef FEATURE_PC_ONLY
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_MULTI_WINDOW_DOCK);
 #endif
 #ifdef OS_ACCOUNT_EDM_ENABLE
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_MODIFY_WALLPAPER);
 #endif
+    superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_SYSTEM_SHARING_PANEL);
+    superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_COLLABORATION_REMOTE_SHARE);
 #ifdef APN_EDM_ENABLE
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_MODIFY_APN);
 #endif
@@ -551,6 +581,8 @@ HWTEST_F(PolicyQueryConfigTableTest, TestSpecificPermissionEntries, TestSize.Lev
 #endif
 #ifdef TELEPHONY_EDM_ENABLE
         {EdmInterfaceCode::TELEPHONY_CALL_POLICY, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY},
+        {EdmInterfaceCode::SWITCH_DATACARD_DISABLE,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY},
 #endif
 #ifdef BLUETOOTH_EDM_ENABLE
         {EdmInterfaceCode::ALLOWED_BLUETOOTH_DEVICES, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_BLUETOOTH},
@@ -566,10 +598,13 @@ HWTEST_F(PolicyQueryConfigTableTest, TestSpecificPermissionEntries, TestSize.Lev
 #ifdef OS_ACCOUNT_EDM_ENABLE
         {EdmInterfaceCode::DISALLOW_ADD_LOCAL_ACCOUNT, EdmPermission::PERMISSION_ENTERPRISE_SET_ACCOUNT_POLICY},
 #endif
+        {EdmInterfaceCode::DISALLOW_SYSTEM_SHARING_PANEL, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+        {EdmInterfaceCode::DISALLOW_COLLABORATION_REMOTE_SHARE,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
 #ifdef APN_EDM_ENABLE
         {EdmInterfaceCode::DISALLOW_MODIFY_APN, EdmPermission::PERMISSION_ENTERPRISE_SET_USER_RESTRICTION},
 #endif
-#if defined(POWER_MANAGER_EDM_ENABLE) && !defined(FEATURE_PC_ONLY)
+#if defined(POWER_MANAGER_EDM_ENABLE) && defined(FEATURE_PHONE_ONLY)
         {EdmInterfaceCode::DISALLOW_POWER_LONG_PRESS, EdmPermission::PERMISSION_ENTERPRISE_SET_USER_RESTRICTION},
 #endif
 #ifdef POWER_MANAGER_EDM_ENABLE
@@ -595,7 +630,7 @@ HWTEST_F(PolicyQueryConfigTableTest, TestSpecificPermissionEntries, TestSize.Lev
         {EdmInterfaceCode::DISALLOWED_MULTI_WINDOW, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
 #endif
         {EdmInterfaceCode::DISALLOWED_FREE_WINDOW, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_ONLY
         {EdmInterfaceCode::POLICY_CODE_END + EdmConstants::PolicyCode::HIDE_LAUNCHER_ICON,
             EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION},
 #endif
@@ -697,7 +732,7 @@ HWTEST_F(ConfigTableVirtualAppsTest, TestVirtualAppsEntriesExist, TestSize.Level
         PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::ALLOWED_INSTALL_APPS);
     ASSERT_NE(installEntry, nullptr);
     ASSERT_EQ(installEntry->code, static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS));
-    ASSERT_EQ(installEntry->code, static_cast<uint32_t>(1226));
+    ASSERT_EQ(installEntry->code, static_cast<uint32_t>(1229));
 }
 
 HWTEST_F(ConfigTableVirtualAppsTest, TestDisallowedInstallAppsConfig, TestSize.Level1)
@@ -748,6 +783,37 @@ HWTEST_F(ConfigTableVirtualAppsTest, TestVirtualAppsRegisteredInKnownEntries, Te
     }
     ASSERT_TRUE(foundUninstallApps);
     ASSERT_TRUE(foundInstallApps);
+}
+HWTEST_F(PolicyQueryConfigTableTest, TestFindConfigHitsAllEntries, TestSize.Level1)
+{
+    // FindConfig relies on lower_bound over the sorted table; a misplaced entry silently
+    // drops the policy (801 at runtime), so every registered code must be reachable.
+    auto entries = PolicyQueryConfigTable::GetAllEntries();
+    size_t count = PolicyQueryConfigTable::GetConfigCount();
+    for (size_t i = 0; i < count; i++) {
+        const PolicyQueryConfigEntry* entry = PolicyQueryConfigTable::FindConfig(entries[i].code);
+        ASSERT_NE(entry, nullptr) << "FindConfig missed registered code " << entries[i].code;
+        ASSERT_EQ(entry, &entries[i]) << "FindConfig returned wrong entry for code " << entries[i].code;
+    }
+}
+
+HWTEST_F(PolicyQueryConfigTableTest, TestSwitchDatacardConfigEntry, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry* entry =
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::SWITCH_DATACARD_DISABLE);
+    ASSERT_NE(entry, nullptr);
+    ASSERT_EQ(entry->config.policyName, PolicyName::POLICY_DISABLE_SWITCH_DATACARD);
+    ASSERT_EQ(entry->config.dataType, PolicyDataType::BOOL);
+    ASSERT_EQ(entry->config.apiType, IPlugin::ApiType::PUBLIC);
+    // The plugin uses the super device admin telephony permission, so the query must resolve
+    // the same one (SpecificPermission pattern).
+    ASSERT_EQ(entry->config.permissionConfig.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, ""),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY);
+#ifdef TELEPHONY_EDM_ENABLE
+    ASSERT_TRUE(entry->config.isFeatureEnabled);
+#else
+    ASSERT_FALSE(entry->config.isFeatureEnabled);
+#endif
 }
 
 } // namespace TEST
