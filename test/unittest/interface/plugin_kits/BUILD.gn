@@ -33,6 +33,7 @@ ohos_unittest("EdmPluginKitsUnitTest") {
     "./policy_serializer_test.cpp",
     "./utils/array_int_serializer_test.cpp",
     "./utils/bit_serializer_test.cpp",
+    "./utils/preserve_order_array_string_serializer_test.cpp",
     "../../../../interfaces/inner_api/plugin_kits/src/utils/bit_serializer.cpp",
     "../../../../interfaces/inner_api/plugin_kits/src/utils/uint_serializer.cpp",
     "./utils/cjson_serializer_test.cpp",
