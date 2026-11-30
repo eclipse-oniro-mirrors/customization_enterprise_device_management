@@ -145,6 +145,26 @@ HWTEST_F(PolicyQueryConfigTableTest, TestAppLockEntry, TestSize.Level1)
     ASSERT_EQ(perm, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS);
 }
 
+/**
+ * @tc.name: TestSafeModeEntry
+ * @tc.desc: Test the DISALLOW_SAFE_MODE config table entry.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PolicyQueryConfigTableTest, TestSafeModeEntry, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry* entry = PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOW_SAFE_MODE);
+    ASSERT_NE(entry, nullptr);
+    ASSERT_EQ(entry->code, static_cast<uint32_t>(EdmInterfaceCode::DISALLOW_SAFE_MODE));
+    ASSERT_STREQ(entry->config.policyName, PolicyName::POLICY_DISALLOW_SAFE_MODE);
+    ASSERT_TRUE(entry->config.dataType == PolicyDataType::BOOL);
+    ASSERT_TRUE(entry->config.isPolicySaved);
+    ASSERT_TRUE(entry->config.apiType == IPlugin::ApiType::PUBLIC);
+    ASSERT_TRUE(entry->config.isFeatureEnabled);
+    std::string perm = entry->config.permissionConfig.GetPermission(
+        IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "");
+    ASSERT_EQ(perm, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS);
+}
+
 HWTEST_F(PolicyQueryConfigTableTest, TestFindConfig_ReturnsNullForInvalidCodes, TestSize.Level1)
 {
     const PolicyQueryConfigEntry* entry = PolicyQueryConfigTable::FindConfig(99999);
@@ -310,6 +330,7 @@ static std::unordered_map<uint32_t, std::string> BuildExpectedSuperPermMap()
 #endif
     map[EdmInterfaceCode::DISALLOWED_FREE_WINDOW] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
     map[EdmInterfaceCode::DISALLOW_APP_LOCK] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
+    map[EdmInterfaceCode::DISALLOW_SAFE_MODE] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
 #ifdef ABILITY_RUNTIME_EDM_ENABLE
     map[EdmInterfaceCode::ALLOW_RUNNING_BUNDLES] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION;
     map[EdmInterfaceCode::DISALLOW_RUNNING_BUNDLES] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION;
@@ -477,6 +498,7 @@ HWTEST_F(PolicyQueryConfigTableTest, TestRestrictionNoByodEntries, TestSize.Leve
 #endif
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOWED_FREE_WINDOW);
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_APP_LOCK);
+    superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_SAFE_MODE);
 #ifndef FEATURE_PC_ONLY
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_MULTI_WINDOW_DOCK);
 #endif
