@@ -205,6 +205,10 @@ ohos_shared_library("edmservice") {
     defines += [ "FEATURE_PHONE_ONLY" ]
   }
 
+  if (enterprise_device_management_feature_tv_only) {
+    defines += [ "FEATURE_TV_ONLY" ]
+  }
+
   if (ability_runtime_edm_enable) {
     defines += [ "ABILITY_RUNTIME_EDM_ENABLE" ]
   }
