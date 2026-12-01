@@ -32,6 +32,7 @@ namespace OHOS {
 namespace EDM {
 const bool REGISTER_RESULT = IPluginManager::GetInstance()->AddPlugin(std::make_shared<TelephonySmsPolicyPlugin>());
 const std::string PARAM_DISALLOWED_SMS = "persist.edm.sms_disable";
+const std::string PARAM_SMS_POLICY_NUMBERS_ENABLE = "persist.edm.sms_policy_numbers_enable";
 
 namespace {
 ErrCode ReadSmsNumberListFromAshmem(MessageParcel &data, std::vector<std::string> &addList)
@@ -136,8 +137,22 @@ ErrCode TelephonySmsPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
     policyData.isChanged = true;
     policyData.policyData = afterHandle;
     policyData.mergePolicyData = afterMerge;
+    UpdateSmsPolicyNumbersEnableParam(mergePolicies);
 
     return ERR_OK;
+}
+
+void TelephonySmsPolicyPlugin::UpdateSmsPolicyNumbersEnableParam(
+    const std::map<std::string, TelephonySmsPolicyType> &mergePolicies)
+{
+    bool hasSmsPolicyNumbers = false;
+    for (const auto &policy : mergePolicies) {
+        if (!policy.second.numberList.empty()) {
+            hasSmsPolicyNumbers = true;
+            break;
+        }
+    }
+    system::SetParameter(PARAM_SMS_POLICY_NUMBERS_ENABLE, hasSmsPolicyNumbers ? "true" : "false");
 }
 
 std::vector<std::string> TelephonySmsPolicyPlugin::MergeAndRemoveDuplicates(const std::vector<std::string> &v1,
@@ -279,6 +294,13 @@ ErrCode TelephonySmsPolicyPlugin::GetOthersMergePolicyData(const std::string &ad
 ErrCode TelephonySmsPolicyPlugin::OnAdminRemove(const std::string &adminName,
     const std::string &policyData, const std::string &mergeData, int32_t userId)
 {
+    std::map<std::string, TelephonySmsPolicyType> mergePolicies;
+    auto serializer = TelephonySmsPolicySerializer::GetInstance();
+    if (!serializer->Deserialize(mergeData, mergePolicies)) {
+        EDMLOGE("OnAdminRemove Deserialize merge policy failed.");
+        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+    }
+    UpdateSmsPolicyNumbersEnableParam(mergePolicies);
     return ERR_OK;
 }
 } // namespace EDM
