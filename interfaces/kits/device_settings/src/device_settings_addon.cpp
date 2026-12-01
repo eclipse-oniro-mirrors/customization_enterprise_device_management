@@ -46,7 +46,7 @@ struct ControlPanelToggleItem {
 };
 
 // Keep this table in sync with ControlPanelTopToggleType in the .d.ts declaration.
-constexpr std::array<ControlPanelToggleItem, 7> CONTROL_PANEL_TOP_TOGGLES = {{
+constexpr std::array<ControlPanelToggleItem, 10> CONTROL_PANEL_TOP_TOGGLES = {{
     {"SUPER_DEVICE", 0, "super_device"},
     {"BRIGHTNESS", 1, "brightness"},
     {"SCENARIO_MODE", 2, "focus_mode"},
@@ -54,6 +54,9 @@ constexpr std::array<ControlPanelToggleItem, 7> CONTROL_PANEL_TOP_TOGGLES = {{
     {"VOLUME_BRIGHTNESS_SLIDER", 4, "combined_slider"},
     {"HOTSPOT", 5, "hotspot_tagged"},
     {"MOBILE_DATA", 6, "mobile_data_tagged"},
+    {"HARMONY_SHARE", 7, "harmony_share"},
+    {"WIRELESS_CAST", 8, "wireless_cast"},
+    {"KEYBOARD_MOUSE_SHARING", 9, "key_mouse_share"},
 }};
 
 // Keep this table in sync with ControlPanelQuickToggleType in the .d.ts declaration.
@@ -146,7 +149,7 @@ ErrCode ConvertToggleListToKeys(napi_env env, napi_value argv, MessageParcel &da
     bool isArray = false;
     if (napi_is_array(env, argv, &isArray) != napi_ok || !isArray) {
         EDMLOGE("Control panel toggle list is not an array.");
-        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+        return EdmReturnErrCode::PARAM_ERROR;
     }
     uint32_t length = 0;
     if (napi_get_array_length(env, argv, &length) != napi_ok ||
@@ -161,6 +164,11 @@ ErrCode ConvertToggleListToKeys(napi_env env, napi_value argv, MessageParcel &da
         napi_value element = nullptr;
         if (napi_get_element(env, argv, i, &element) != napi_ok) {
             return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+        }
+        napi_valuetype valueType = napi_undefined;
+        if (napi_typeof(env, element, &valueType) != napi_ok || valueType != napi_number) {
+            EDMLOGE("Control panel toggle list element is not a number.");
+            return EdmReturnErrCode::PARAM_ERROR;
         }
         int32_t value = 0;
         if (!IsValidEnumNumber(env, element, value) || value < 0 ||
