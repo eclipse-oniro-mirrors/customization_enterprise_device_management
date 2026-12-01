@@ -640,8 +640,17 @@ HWTEST_F(LanguageManagerTest, TestValidateEnterpriseDisplayInfo_DefaultMissing, 
         EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
     EXPECT_EQ(LanguageManager::ValidateEnterpriseDisplayInfo(R"({"default":1,"en":"ExampleCorp"})"),
         EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
-    // The default language is not required to point to a configured language.
-    EXPECT_EQ(LanguageManager::ValidateEnterpriseDisplayInfo(R"({"default":"en","zh-Hans":"示例企业"})"), ERR_OK);
+    // The default language must point to a language key configured in the same json.
+    EXPECT_EQ(LanguageManager::ValidateEnterpriseDisplayInfo(R"({"default":"en","zh-Hans":"示例企业"})"),
+        EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    // The default language pointing to a non-existent key is rejected.
+    EXPECT_EQ(LanguageManager::ValidateEnterpriseDisplayInfo(R"({"default":"fr","zh-Hans":"示例企业"})"),
+        EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    // The default value equal to "default" is rejected.
+    EXPECT_EQ(LanguageManager::ValidateEnterpriseDisplayInfo(R"({"default":"default","en":"ExampleCorp"})"),
+        EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    // The default language pointing to a configured key is accepted.
+    EXPECT_EQ(LanguageManager::ValidateEnterpriseDisplayInfo(R"({"default":"zh-Hans","zh-Hans":"示例企业"})"), ERR_OK);
 }
 
 /**
