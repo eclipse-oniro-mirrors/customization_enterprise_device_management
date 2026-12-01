@@ -1300,7 +1300,7 @@ HWTEST_F(VirtualAppsPolicyE2ETest, PermissionDenied201Test, TestSize.Level1)
 /**
  * @tc.name: MutexViaServiceChainTest
  * @tc.desc: AC-5.1/5.2/5.4/5.6(R1/BR-10)：黑白名单设备级互斥端到端（真实 HandleDevicePolicyNew 链路）。
- *           白名单非空→设黑名单拒 9200012 且不落库；get/remove 不受互斥限制；白名单清空后黑名单可设置；
+ *           白名单非空→设黑名单拒 9200010 且不落库；get/remove 不受互斥限制；白名单清空后黑名单可设置；
  *           反向（黑名单非空→设白名单拒绝）对称成立。
  *           降级披露 D-7-2：依赖插件 SO（dlopen），不可用时 GTEST_SKIP 记为设备补验项。
  * @tc.type: FUNC
@@ -1323,12 +1323,12 @@ HWTEST_F(VirtualAppsPolicyE2ETest, MutexViaServiceChainTest, TestSize.Level1)
     d1.WriteStringVector(std::vector<std::string> {E2E_APP_A});
     ASSERT_EQ(edmMgr_->HandleDevicePolicyNew(setAllowed, d1, r1, E2E_USER_ID), ERR_OK);
 
-    /* AC-5.1：白名单非空时设黑名单 → 9200012，黑名单不落库 */
+    /* AC-5.1：白名单非空时设黑名单 → 9200010，黑名单不落库 */
     MessageParcel d2;
     MessageParcel r2;
     d2.WriteStringVector(std::vector<std::string> {E2E_APP_B});
     EXPECT_EQ(edmMgr_->HandleDevicePolicyNew(setDisallowed, d2, r2, E2E_USER_ID),
-        static_cast<ErrCode>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED));
+        static_cast<ErrCode>(EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED));
     std::vector<std::string> apps;
     /* AC-5.6：get 不受互斥限制，返回空数组而非错误 */
     ASSERT_EQ(QueryViaService(disallowedCode, static_cast<int32_t>(QueryPolicy::ALL), true, apps), ERR_OK);
@@ -1353,12 +1353,12 @@ HWTEST_F(VirtualAppsPolicyE2ETest, MutexViaServiceChainTest, TestSize.Level1)
     ASSERT_EQ(QueryViaService(disallowedCode, static_cast<int32_t>(QueryPolicy::ALL), true, apps), ERR_OK);
     EXPECT_EQ(SortedUnique(apps), SortedUnique({E2E_APP_B}));
 
-    /* AC-5.2：反向对称——黑名单非空时设白名单 → 9200012 */
+    /* AC-5.2：反向对称——黑名单非空时设白名单 → 9200010 */
     MessageParcel d6;
     MessageParcel r6;
     d6.WriteStringVector(std::vector<std::string> {E2E_APP_C});
     EXPECT_EQ(edmMgr_->HandleDevicePolicyNew(setAllowed, d6, r6, E2E_USER_ID),
-        static_cast<ErrCode>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED));
+        static_cast<ErrCode>(EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED));
 
     /* 清理本轮状态（TearDown 亦会 ClearVirtualPolicies，双保险） */
     MessageParcel d7;
@@ -1371,7 +1371,7 @@ HWTEST_F(VirtualAppsPolicyE2ETest, MutexViaServiceChainTest, TestSize.Level1)
  * @tc.name: ConcurrentMutexNoCoexistTest
  * @tc.desc: AC-5.7(R1/I-6)：双线程多轮并发交叉设置黑白名单。GROUP_VIRTUAL_APPS 冲突组使两码在
  *           UpdateDevicePolicy 中取同一 policyStripes_ 槽位串行执行，每轮恰好一方成功（ERR_OK）、
- *           另一方被互斥拒绝（9200012），终态黑白 combined 不同时非空，全程无死锁。
+ *           另一方被互斥拒绝（9200010），终态黑白 combined 不同时非空，全程无死锁。
  *           若冲突组漏注册（两码取不同槽位），check-then-act 竞态可致双方同轮成功 → 本用例 RED。
  *           降级披露 D-7-2：依赖插件 SO（dlopen），不可用时 GTEST_SKIP 记为设备补验项。
  * @tc.type: FUNC
@@ -1397,7 +1397,7 @@ HWTEST_F(VirtualAppsPolicyE2ETest, ConcurrentMutexNoCoexistTest, TestSize.Level1
                 POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::SET), code), data, reply, E2E_USER_ID);
             if (ret == ERR_OK) {
                 okCount++;
-            } else if (ret == static_cast<ErrCode>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED)) {
+            } else if (ret == static_cast<ErrCode>(EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED)) {
                 conflictCount++;
             } else {
                 otherCount++;

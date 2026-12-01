@@ -44,7 +44,7 @@ ErrCode DisallowedInstallAppsPlugin::SetOtherModulePolicy(const std::vector<std:
 {
     if (HasConflictPolicy(userId)) {
         EDMLOGE("DisallowedInstallAppsPlugin set policy conflict: allowed install apps is not empty");
-        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+        return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
     }
     return ERR_OK;
 }

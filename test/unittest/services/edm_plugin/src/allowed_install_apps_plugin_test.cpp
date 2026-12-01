@@ -357,11 +357,11 @@ private:
 } // namespace
 
 /**
- * @tc.name: MutexSetRejected9200012Test
- * @tc.desc: AC-5.2(R1)：黑名单 combined 非空时设置白名单被拒 9200012，数据不变更（与黑名单侧对称）。
+ * @tc.name: MutexSetRejected9200010Test
+ * @tc.desc: AC-5.2(R1)：黑名单 combined 非空时设置白名单被拒 9200010，数据不变更（与黑名单侧对称）。
  * @tc.type: FUNC
  */
-HWTEST_F(AllowedInstallAppsPluginTest, MutexSetRejected9200012Test, TestSize.Level1)
+HWTEST_F(AllowedInstallAppsPluginTest, MutexSetRejected9200010Test, TestSize.Level1)
 {
     AllowedInstallAppsPlugin plugin;
     InitInstallStorageAttributes(plugin);
@@ -372,14 +372,14 @@ HWTEST_F(AllowedInstallAppsPluginTest, MutexSetRejected9200012Test, TestSize.Lev
     std::vector<std::string> mergeData;
     std::vector<std::string> setData = {TEST_INSTALL_APP_A};
     ErrCode ret = plugin.OnBasicSetPolicy(setData, currentData, mergeData, DEFAULT_USER_ID);
-    EXPECT_EQ(ret, static_cast<ErrCode>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED));
+    EXPECT_EQ(ret, static_cast<ErrCode>(EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED));
     EXPECT_TRUE(currentData.empty());
     EXPECT_TRUE(mergeData.empty());
 }
 
 /**
  * @tc.name: MutexEmptyArrayBypassTest
- * @tc.desc: AC-5.5(R1)：空数组 no-op 优先于互斥检查，白名单侧同样不报 9200012。
+ * @tc.desc: AC-5.5(R1)：空数组 no-op 优先于互斥检查，白名单侧同样不报 9200010。
  * @tc.type: FUNC
  */
 HWTEST_F(AllowedInstallAppsPluginTest, MutexEmptyArrayBypassTest, TestSize.Level1)
