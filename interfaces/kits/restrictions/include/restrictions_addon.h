@@ -88,6 +88,7 @@ private:
     static OHOS::ErrCode GetInterfaceCodeAndFeatureForAccount(napi_env env, napi_value value,
         std::string &feature, uint32_t &ipcCode, ErrcodeType &errcodeType);
     static int32_t ParseQueryPolicyForAccount(napi_env env, napi_value value, size_t argc);
+    static bool IsGetDisallowedPolicyForAccountImplicitAdminForm(napi_env env, size_t argc, napi_value *argv);
     static OHOS::ErrCode NativeGetDisallowedPolicyForAccountImplicitAdmin(int32_t accountId, uint32_t ipcCode,
         int32_t queryPolicy, bool &disallow);
     static void CreateFeatureForDeviceObject(napi_env env, napi_value value);

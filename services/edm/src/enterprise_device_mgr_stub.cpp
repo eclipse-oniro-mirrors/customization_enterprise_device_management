@@ -53,13 +53,17 @@ void EnterpriseDeviceMgrStub::InitSystemCodeList()
     };
 }
 
+bool EnterpriseDeviceMgrStub::IsSystemCode(uint32_t code)
+{
+    return std::find(systemCodeList.begin(), systemCodeList.end(), code) != systemCodeList.end();
+}
+
 #ifdef EDM_SUPPORT_ALL_ENABLE
 ErrCode EnterpriseDeviceMgrStub::OnRemoteRequestIdl(uint32_t code, MessageParcel &data, MessageParcel &reply,
     MessageOption &option)
 {
     EDMLOGI("EnterpriseDeviceMgrStub OnRemoteRequestIdl code %{public}u", code);
-    if (std::find(systemCodeList.begin(), systemCodeList.end(), code) != systemCodeList.end() &&
-        !PermissionChecker::GetInstance()->CheckIsSystemAppOrNative()) {
+    if (IsSystemCode(code) && !PermissionChecker::GetInstance()->CheckIsSystemAppOrNative()) {
         EDMLOGE("EnterpriseDeviceMgrStub OnRemoteRequestIdl not system app or native process");
         return EdmReturnErrCode::SYSTEM_API_DENIED;
     }
@@ -71,6 +75,13 @@ int32_t EnterpriseDeviceMgrStub::OnRemoteRequest(uint32_t code, MessageParcel &d
     MessageOption &option)
 {
 #ifdef EDM_SUPPORT_ALL_ENABLE
+#ifdef FEATURE_TV_ONLY
+    if (!IsSystemCode(code) && FUNC_TO_OPERATE(code) != static_cast<int>(FuncOperateType::GET)) {
+        EDMLOGE("EnterpriseDeviceMgrStub code %{public}u is not supported on tv device", code);
+        reply.WriteInt32(EdmReturnErrCode::INTERFACE_UNSUPPORTED);
+        return ERR_OK;
+    }
+#endif
     int32_t result = HandleOnRemoteRequest(code, data, reply, option);
     DelayUnloadManager::GetInstance()->TryStartDelayUnload();
     return result;

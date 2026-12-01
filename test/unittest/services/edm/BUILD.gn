@@ -680,6 +680,15 @@ ohos_unittest("EdmServicesUnitTest") {
     defines += [ "FEATURE_PHONE_ONLY" ]
   }
 
+  # Keep the test compilation flags in sync with the service source_set, which
+  # compiles policy_query_config_table.cpp with TELEPHONY_EDM_ENABLE. Otherwise
+  # TestSwitchDatacardConfigEntry takes the #else branch and expects false while
+  # the config table entry is true on phone builds.
+  if (enterprise_device_management_feature_phone_only &&
+      cellular_data_edm_enable) {
+    defines += [ "TELEPHONY_EDM_ENABLE" ]
+  }
+
   if (enterprise_device_management_feature_phone_only) {
     defines += [
       "BACKUP_AND_RESTORE_EDM_ENABLE",
