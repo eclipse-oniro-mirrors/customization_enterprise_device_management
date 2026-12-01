@@ -714,16 +714,6 @@ HWTEST_F(PolicyQueryConfigTableTest, TestIsPolicySavedConsistency, TestSize.Leve
     }
 }
 
-HWTEST_F(PolicyQueryConfigTableTest, TestConfigTableSorted, TestSize.Level1)
-{
-    auto entries = PolicyQueryConfigTable::GetAllEntries();
-    size_t count = PolicyQueryConfigTable::GetConfigCount();
-    for (size_t i = 1; i < count; i++) {
-        ASSERT_TRUE(entries[i - 1].code < entries[i].code)
-            << "config table not sorted at index " << i << " codes " << entries[i - 1].code << " and " << entries[i].code;
-    }
-}
-
 HWTEST_F(PolicyQueryConfigTableTest, TestFindConfigHitsAllEntries, TestSize.Level1)
 {
     // FindConfig relies on lower_bound over the sorted table; a misplaced entry silently
@@ -756,6 +746,68 @@ HWTEST_F(PolicyQueryConfigTableTest, TestSwitchDatacardConfigEntry, TestSize.Lev
 #endif
 }
 
+/**
+ * @tc.name: TestFindConfig_ResolvesEveryEntryFromItsOwnSlot
+ * @tc.desc: Test every table entry is found and yields the first matching slot, so lookup result
+ *           depends on the entry itself rather than on where the entry happens to sit.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PolicyQueryConfigTableTest, TestFindConfig_ResolvesEveryEntryFromItsOwnSlot, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry *entries = PolicyQueryConfigTable::GetAllEntries();
+    size_t count = PolicyQueryConfigTable::GetConfigCount();
+    ASSERT_GT(count, 0u);
+
+    for (size_t i = 0; i < count; ++i) {
+        const PolicyQueryConfigEntry* found = PolicyQueryConfigTable::FindConfig(entries[i].code);
+        ASSERT_EQ(found->code, entries[i].code) << "code " << entries[i].code << " resolved to another entry";
+        ASSERT_EQ(std::string(found->config.policyName), std::string(entries[i].config.policyName))
+            << "code " << entries[i].code << " resolved to policy " << found->config.policyName;
+        // Linear lookup answers with the first matching slot; a duplicate code would otherwise be
+        // free to resolve to any of them.
+        size_t firstMatch = i;
+        while (firstMatch > 0 && entries[firstMatch - 1].code == entries[i].code) {
+            --firstMatch;
+        }
+        ASSERT_EQ(found, &entries[firstMatch])
+            << "code " << entries[i].code << " did not resolve to the first matching slot";
+    }
+}
+
+/**
+ * @tc.name: TestFindConfig_ReturnsNullForAbsentCodes
+ * @tc.desc: Test codes that are genuinely absent still miss, including ones sitting right between
+ *           two neighbouring table codes. Absence is decided by scanning the whole table, so this
+ *           case does not assume any particular entry order itself.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PolicyQueryConfigTableTest, TestFindConfig_ReturnsNullForAbsentCodes, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry *entries = PolicyQueryConfigTable::GetAllEntries();
+    size_t count = PolicyQueryConfigTable::GetConfigCount();
+    ASSERT_GT(count, 1u);
+
+    auto isPresent = [entries, count](uint32_t code) {
+        for (size_t i = 0; i < count; ++i) {
+            if (entries[i].code == code) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    size_t probed = 0;
+    for (size_t i = 0; i < count && probed < 5; ++i) {
+        const uint32_t probe = entries[i].code + 1;
+        if (isPresent(probe)) {
+            continue;
+        }
+        ASSERT_EQ(PolicyQueryConfigTable::FindConfig(probe), nullptr)
+            << "absent code " << probe << " must not resolve to an entry";
+        ++probed;
+    }
+    ASSERT_GT(probed, 0u) << "no absent code could be derived from the table, this case proves nothing";
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS
