@@ -109,6 +109,12 @@ bool UsbDeviceAddedStrategy::ExecuteImpl(const sptr<EnterpriseAdminProxy>& proxy
     return proxy->OnUsbDeviceAdded(usbDeviceInfo_);
 }
 
+bool NetworkInterfaceStateChangedStrategy::ExecuteImpl(const sptr<EnterpriseAdminProxy>& proxy)
+{
+    EDMLOGI("NetworkInterfaceStateChangedStrategy::ExecuteImpl");
+    return proxy->OnNetworkInterfaceStateChange(interfaceName_, state_);
+}
+
 // PasswordFailed策略
 bool PasswordFailedStrategy::ExecuteImpl(const sptr<EnterpriseAdminProxy>& proxy)
 {

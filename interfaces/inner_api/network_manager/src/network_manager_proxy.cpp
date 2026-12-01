@@ -45,7 +45,7 @@ int32_t NetworkManagerProxy::GetAllNetworkInterfaces(const AppExecFwk::ElementNa
     std::vector<std::string> &networkInterface, bool isSync)
 {
 #ifdef NETMANAGER_BASE_EDM_ENABLE
-    EDMLOGD("NetworkManagerProxy::GetAllNetworkInterfaces");
+    EDMLOGI("NetworkManagerProxy::GetAllNetworkInterfaces");
     auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
     MessageParcel data;
     MessageParcel reply;
@@ -73,7 +73,7 @@ int32_t NetworkManagerProxy::GetAllNetworkInterfaces(MessageParcel &data,
     std::vector<std::string> &networkInterface)
 {
 #ifdef NETMANAGER_BASE_EDM_ENABLE
-    EDMLOGD("NetworkManagerProxy::GetAllNetworkInterfaces");
+    EDMLOGI("NetworkManagerProxy::GetAllNetworkInterfaces");
     auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
     MessageParcel reply;
     proxy->GetPolicy(EdmInterfaceCode::GET_NETWORK_INTERFACES, data, reply);
@@ -95,7 +95,7 @@ int32_t NetworkManagerProxy::GetIpOrMacAddress(const AppExecFwk::ElementName &ad
     const std::string &networkInterface, int policyCode, std::string &info, bool isSync)
 {
 #ifdef NETMANAGER_BASE_EDM_ENABLE
-    EDMLOGD("NetworkManagerProxy::GetIpOrMacAddress");
+    EDMLOGI("NetworkManagerProxy::GetIpOrMacAddress");
     auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
     MessageParcel data;
     MessageParcel reply;
@@ -123,7 +123,7 @@ int32_t NetworkManagerProxy::GetIpOrMacAddress(const AppExecFwk::ElementName &ad
 int32_t NetworkManagerProxy::GetIpOrMacAddress(MessageParcel &data, int policyCode, std::string &info)
 {
 #ifdef NETMANAGER_BASE_EDM_ENABLE
-    EDMLOGD("NetworkManagerProxy::GetIpOrMacAddress");
+    EDMLOGI("NetworkManagerProxy::GetIpOrMacAddress");
     auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
     MessageParcel reply;
     proxy->GetPolicy(policyCode, data, reply);
@@ -145,7 +145,7 @@ int32_t NetworkManagerProxy::SetNetworkInterfaceDisabled(const AppExecFwk::Eleme
     const std::string &networkInterface, bool isDisabled, bool isSync)
 {
 #ifdef NETMANAGER_BASE_EDM_ENABLE
-    EDMLOGD("NetworkManagerProxy::SetNetworkInterfaceDisabled");
+    EDMLOGI("NetworkManagerProxy::SetNetworkInterfaceDisabled");
     auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
     MessageParcel data;
     std::uint32_t funcCode =
@@ -168,7 +168,7 @@ int32_t NetworkManagerProxy::SetNetworkInterfaceDisabled(const AppExecFwk::Eleme
 int32_t NetworkManagerProxy::SetNetworkInterfaceDisabled(MessageParcel &data)
 {
 #ifdef NETMANAGER_BASE_EDM_ENABLE
-    EDMLOGD("NetworkManagerProxy::SetNetworkInterfaceDisabled");
+    EDMLOGI("NetworkManagerProxy::SetNetworkInterfaceDisabled");
     auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
     std::uint32_t funcCode =
         POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET, EdmInterfaceCode::DISABLED_NETWORK_INTERFACE);
@@ -183,7 +183,7 @@ int32_t NetworkManagerProxy::IsNetworkInterfaceDisabled(const AppExecFwk::Elemen
     const std::string &networkInterface, bool &status, bool isSync)
 {
 #ifdef NETMANAGER_BASE_EDM_ENABLE
-    EDMLOGD("NetworkManagerProxy::IsNetworkInterfaceDisabled");
+    EDMLOGI("NetworkManagerProxy::IsNetworkInterfaceDisabled");
     auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
     MessageParcel data;
     MessageParcel reply;
@@ -211,7 +211,7 @@ int32_t NetworkManagerProxy::IsNetworkInterfaceDisabled(const AppExecFwk::Elemen
 int32_t NetworkManagerProxy::IsNetworkInterfaceDisabled(MessageParcel &data, bool &status)
 {
 #ifdef NETMANAGER_BASE_EDM_ENABLE
-    EDMLOGD("NetworkManagerProxy::IsNetworkInterfaceDisabled");
+    EDMLOGI("NetworkManagerProxy::IsNetworkInterfaceDisabled");
     auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
     MessageParcel reply;
     proxy->GetPolicy(EdmInterfaceCode::DISABLED_NETWORK_INTERFACE, data, reply);
@@ -231,7 +231,7 @@ int32_t NetworkManagerProxy::IsNetworkInterfaceDisabled(MessageParcel &data, boo
 
 int32_t NetworkManagerProxy::AddIptablesFilterRule(MessageParcel &data)
 {
-    EDMLOGD("NetworkManagerProxy::AddIptablesFilterRule");
+    EDMLOGI("NetworkManagerProxy::AddIptablesFilterRule");
     std::uint32_t funcCode = POLICY_FUNC_CODE(static_cast<std::uint32_t>(FuncOperateType::SET),
         EdmInterfaceCode::IPTABLES_RULE);
     return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicy(funcCode, data);
@@ -239,7 +239,7 @@ int32_t NetworkManagerProxy::AddIptablesFilterRule(MessageParcel &data)
 
 int32_t NetworkManagerProxy::RemoveIptablesFilterRule(MessageParcel &data)
 {
-    EDMLOGD("NetworkManagerProxy::RemoveIptablesFilterRule");
+    EDMLOGI("NetworkManagerProxy::RemoveIptablesFilterRule");
     std::uint32_t funcCode = POLICY_FUNC_CODE(static_cast<std::uint32_t>(FuncOperateType::REMOVE),
         EdmInterfaceCode::IPTABLES_RULE);
     return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicy(funcCode, data);
@@ -247,7 +247,7 @@ int32_t NetworkManagerProxy::RemoveIptablesFilterRule(MessageParcel &data)
 
 int32_t NetworkManagerProxy::ListIptablesFilterRules(MessageParcel &data, std::string &result)
 {
-    EDMLOGD("NetworkManagerProxy::ListIptablesFilterRules");
+    EDMLOGI("NetworkManagerProxy::ListIptablesFilterRules");
     MessageParcel reply;
     EnterpriseDeviceMgrProxy::GetInstance()->GetPolicy(EdmInterfaceCode::IPTABLES_RULE, data, reply);
     int32_t ret = ERR_INVALID_VALUE;
@@ -309,7 +309,7 @@ int32_t NetworkManagerProxy::GetFirewallRules(MessageParcel &data,
         }
         result.push_back(firewallRuleParcel.GetRule());
     }
-    EDMLOGD("EnterpriseDeviceMgrProxy:GetFirewallRules success. %{public}d", size);
+    EDMLOGI("EnterpriseDeviceMgrProxy:GetFirewallRules success. %{public}d", size);
     return ERR_OK;
 }
 
@@ -362,13 +362,13 @@ int32_t NetworkManagerProxy::GetDomainFilterRules(MessageParcel &data,
         }
         result.push_back(domainFilterRuleParcel.GetRule());
     }
-    EDMLOGD("EnterpriseDeviceMgrProxy:GetDomainFilterRules success. %{public}d", size);
+    EDMLOGI("EnterpriseDeviceMgrProxy:GetDomainFilterRules success. %{public}d", size);
     return ERR_OK;
 }
 
 int32_t NetworkManagerProxy::TurnOnMobileData(MessageParcel &data)
 {
-    EDMLOGD("NetworkManagerProxy::TurnOnMobileData");
+    EDMLOGI("NetworkManagerProxy::TurnOnMobileData");
     std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
         EdmInterfaceCode::TURNONOFF_MOBILE_DATA);
     return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicy(funcCode, data);
@@ -376,7 +376,7 @@ int32_t NetworkManagerProxy::TurnOnMobileData(MessageParcel &data)
 
 int32_t NetworkManagerProxy::TurnOffMobileData(MessageParcel &data)
 {
-    EDMLOGD("NetworkManagerProxy::TurnOffMobileData");
+    EDMLOGI("NetworkManagerProxy::TurnOffMobileData");
     std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE,
         EdmInterfaceCode::TURNONOFF_MOBILE_DATA);
     return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicy(funcCode, data);
@@ -384,7 +384,7 @@ int32_t NetworkManagerProxy::TurnOffMobileData(MessageParcel &data)
 
 int32_t NetworkManagerProxy::ForceTurnOnMobileData(const AppExecFwk::ElementName &admin)
 {
-    EDMLOGD("NetworkManagerProxy::ForceTurnOnMobileData");
+    EDMLOGI("NetworkManagerProxy::ForceTurnOnMobileData");
     MessageParcel data;
     data.WriteInterfaceToken(DESCRIPTOR);
     data.WriteInt32(WITHOUT_USERID);
@@ -429,7 +429,7 @@ int32_t NetworkManagerProxy::AddApn(const AppExecFwk::ElementName &admin,
 
 int32_t NetworkManagerProxy::DeleteApn(MessageParcel &data)
 {
-    EDMLOGD("NetworkManagerProxy::DeleteApn");
+    EDMLOGI("NetworkManagerProxy::DeleteApn");
     std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE, EdmInterfaceCode::SET_APN_INFO);
     return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicy(funcCode, data);
 }
@@ -515,7 +515,7 @@ int32_t NetworkManagerProxy::QueryApn(const AppExecFwk::ElementName &admin, cons
         apnInfoMap[keys[i]] = values[i];
     }
 
-    EDMLOGD("EnterpriseDeviceMgrProxy:QueryApn success");
+    EDMLOGI("EnterpriseDeviceMgrProxy:QueryApn success");
     return ERR_OK;
 }
 
@@ -553,7 +553,7 @@ int32_t NetworkManagerProxy::QueryApnIds(const AppExecFwk::ElementName &admin,
         std::string id = reply.ReadString();
         apnIds.push_back(id);
     }
-    EDMLOGD("EnterpriseDeviceMgrProxy:QueryApnIds success. %{public}d", size);
+    EDMLOGI("EnterpriseDeviceMgrProxy:QueryApnIds success. %{public}d", size);
     return ERR_OK;
 }
 
@@ -580,7 +580,7 @@ int32_t NetworkManagerProxy::SetEthernetConfig(const AppExecFwk::ElementName &ad
 #ifdef NETMANAGER_BASE_EDM_ENABLE
 int32_t NetworkManagerProxy::SetGlobalHttpProxy(MessageParcel &data)
 {
-    EDMLOGD("NetworkManagerProxy::SetGlobalHttpProxy");
+    EDMLOGI("NetworkManagerProxy::SetGlobalHttpProxy");
     std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET, EdmInterfaceCode::GLOBAL_PROXY);
     int32_t ret = EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicy(funcCode, data);
     EDMLOGI("NetworkManagerProxy::SetGlobalHttpProxy ret = %{public}d", ret);
@@ -590,7 +590,7 @@ int32_t NetworkManagerProxy::SetGlobalHttpProxy(MessageParcel &data)
 int32_t NetworkManagerProxy::GetGlobalHttpProxy(const AppExecFwk::ElementName *admin,
     NetManagerStandard::HttpProxy &httpProxy, int32_t accountId)
 {
-    EDMLOGD("NetworkManagerProxy::GetGlobalHttpProxy");
+    EDMLOGI("NetworkManagerProxy::GetGlobalHttpProxy");
     MessageParcel data;
     MessageParcel reply;
     data.WriteInterfaceToken(DESCRIPTOR);
@@ -652,6 +652,30 @@ int32_t NetworkManagerProxy::ClearDnsCache(MessageParcel &data)
     std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
         EdmInterfaceCode::CLEAR_DNS_CACHE);
     return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicyNew(funcCode, data);
+}
+
+int32_t NetworkManagerProxy::SetNetworkInterfaceState(MessageParcel &data)
+{
+    EDMLOGI("NetworkManagerProxy::SetNetworkInterfaceState");
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::NETWORK_INTERFACE_STATE);
+    return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicyNew(funcCode, data);
+}
+
+int32_t NetworkManagerProxy::GetNetworkInterfaceState(MessageParcel &data, MessageParcel &reply, int32_t &state)
+{
+    EDMLOGI("NetworkManagerProxy::GetNetworkInterfaceState");
+    int32_t ret = EnterpriseDeviceMgrProxy::GetInstance()->GetPolicyNew(
+        EdmInterfaceCode::NETWORK_INTERFACE_STATE, data, reply);
+    if (ret != ERR_OK) {
+        EDMLOGW("NetworkManagerProxy::GetNetworkInterfaceState fail. %{public}d", ret);
+        return ret;
+    }
+    if (!reply.ReadInt32(state)) {
+        EDMLOGE("NetworkManagerProxy::GetNetworkInterfaceState read state failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    return ERR_OK;
 }
 } // namespace EDM
 } // namespace OHOS

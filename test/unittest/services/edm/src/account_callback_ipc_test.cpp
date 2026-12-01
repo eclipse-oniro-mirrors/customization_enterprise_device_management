@@ -84,6 +84,8 @@ public:
 
     bool OnNotificationReceived(const NotificationReceivedInfo &info) override { return true; }
 
+    bool OnNetworkInterfaceStateChange(const std::string &interfaceName, int32_t state) override { return true; }
+
     uint32_t lastCode_ = 0;
     int32_t lastAccountId_ = 0;
     int32_t lastOldAccountId_ = 0;

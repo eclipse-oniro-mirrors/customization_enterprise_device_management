@@ -216,6 +216,18 @@ private:
     UsbDeviceInfo usbDeviceInfo_;
 };
 
+class NetworkInterfaceStateChangedStrategy : public ICallbackStrategy {
+public:
+    NetworkInterfaceStateChangedStrategy(const std::string &interfaceName, int32_t state)
+        : ICallbackStrategy(IEnterpriseAdmin::COMMAND_ON_NETWORK_INTERFACE_STATE_CHANGED),
+          interfaceName_(interfaceName), state_(state) {}
+
+private:
+    bool ExecuteImpl(const sptr<EnterpriseAdminProxy>& proxy) override;
+    std::string interfaceName_;
+    int32_t state_;
+};
+
 } // namespace EDM
 } // namespace OHOS
 #endif // SERVICES_EDM_INCLUDE_CONNECTION_CALLBACK_STRATEGIES_H

@@ -401,6 +401,7 @@ ohos_static_library("edmservice_fuzz_static") {
       external_deps += [
         "netmanager_base:net_conn_manager_if",
         "netmanager_base:net_conn_parcel",
+        "netmanager_base:net_native_manager_if",
         "netmanager_base:net_policy_manager_if",
         "netmanager_base:netsys_controller",
         "netmanager_ext:ethernet_manager_if",
@@ -432,6 +433,8 @@ ohos_static_library("edmservice_fuzz_static") {
         "../../../services/edm_plugin/src/utils/domain_filter_rule_serializer.cpp",
         "../../../services/edm_plugin/src/utils/firewall_rule_serializer.cpp",
         "../../../services/edm_plugin/src/utils/http_proxy_serializer.cpp",
+        "../../../services/edm/src/event_management/network_interface_callback_impl.cpp",
+        "../../../services/edm/src/event_management/network_interface_event_adapter.cpp",
       ]
       defines += [ "NET_MANAGER_BASE_EDM_ENABLE" ]
       defines += [ "NETMANAGER_EXT_EDM_ENABLE" ]

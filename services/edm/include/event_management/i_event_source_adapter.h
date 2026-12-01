@@ -25,6 +25,7 @@ enum class AdapterType {
     USER_AUTH,
     USB_DEVICE_CONTROL,
     ANS_SUBSCRIBER,
+    NETWORK_INTERFACE,
 };
 
 class IEventSourceAdapter {

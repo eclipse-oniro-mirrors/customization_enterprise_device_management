@@ -171,6 +171,14 @@ public:
     virtual bool OnNotificationReceived(const NotificationReceivedInfo &info) = 0;
 
     /**
+     * @brief 处理网卡链路状态变更事件。
+     * @param interfaceName 网卡名称，如 eth0。
+     * @param state 网卡状态，0 表示 UP，1 表示 DOWN。
+     * @return 处理成功返回true，失败返回false。
+     */
+    virtual bool OnNetworkInterfaceStateChange(const std::string &interfaceName, int32_t state) = 0;
+
+    /**
      * @brief IPC命令码枚举，定义了所有事件通知的命令码。
      */
     enum {
@@ -225,7 +233,9 @@ public:
         /** USB 设备插入（动态管控）事件 */
         COMMAND_ON_USB_DEVICE_ADDED = 25,
         /** 通知到达事件 */
-        COMMAND_ON_NOTIFICATION_RECEIVED = 26
+        COMMAND_ON_NOTIFICATION_RECEIVED = 26,
+        /** 网卡链路状态变更事件 */
+        COMMAND_ON_NETWORK_INTERFACE_STATE_CHANGED = 27
     };
 };
 } // namespace EDM

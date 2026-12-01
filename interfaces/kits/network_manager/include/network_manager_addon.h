@@ -131,6 +131,10 @@ private:
     static napi_value ConvertSharedPathListToJS(
         napi_env env, const std::vector<PathSharedData> &result);
     static napi_value ClearDnsCache(napi_env env, napi_callback_info info);
+    static napi_value SetNetworkInterfaceState(napi_env env, napi_callback_info info);
+    static void NativeSetNetworkInterfaceState(napi_env env, void *data);
+    static napi_value GetNetworkInterfaceState(napi_env env, napi_callback_info info);
+    static void NativeGetNetworkInterfaceState(napi_env env, void *data);
 };
 } // namespace EDM
 } // namespace OHOS

@@ -156,6 +156,7 @@ namespace EdmReturnErrCode {
     constexpr uint32_t NOTIFICATION_SYSTEM_LIVE_VIEW_NOT_REMOVABLE = 9201066;
     constexpr uint32_t NOTIFICATION_USER_DELETABLE_ONLY = 9201067;
     constexpr uint32_t NOTIFICATION_NOT_EXIST = 9201068;
+    constexpr uint32_t NETWORK_INTERFACE_NOT_EXIST = 9201080;
 };
 
 // Error code for SERVICE: 0x2000000,value:33554432

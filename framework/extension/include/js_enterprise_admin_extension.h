@@ -94,6 +94,8 @@ public:
 
     void OnSmsReceived(const SmsReceiveInfo &smsInfo);
 
+    void OnNetworkInterfaceStateChange(const std::string &interfaceName, int32_t state);
+
     void OnUsbDeviceAdded(const UsbDeviceInfo &usbDeviceInfo);
 
 private:

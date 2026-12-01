@@ -166,6 +166,7 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::NOTIFICATION_USER_DELETABLE_ONLY,
         "Only the user can delete this notification."},
     {EdmReturnErrCode::NOTIFICATION_NOT_EXIST, "The notification does not exist."},
+    {EdmReturnErrCode::NETWORK_INTERFACE_NOT_EXIST, "The network interface does not exist."},
 };
 
 napi_value CreateError(napi_env env, ErrCode errorCode, ErrcodeType errcodeType)
