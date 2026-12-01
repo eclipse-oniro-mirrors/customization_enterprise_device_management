@@ -21,15 +21,17 @@
 #include "application_instance.h"
 #include "bundle_mgr_interface.h"
 #include "edm_constants.h"
+#include "edm_event_data.h"
 #include "edm_ipc_interface_code.h"
 #include "edm_log.h"
-#include "edm_os_account_manager_impl.h"
 #include "edm_sys_manager.h"
+#include "iext_info_manager.h"
 #include "iplugin_manager.h"
+#include "iplugin_event_subscribe_manager.h"
 #include "ipolicy_manager.h"
 #include "manage_apps_serializer.h"
+#include "managed_event.h"
 #include "parameters.h"
-#include "iext_info_manager.h"
 
 namespace OHOS {
 namespace EDM {
@@ -87,18 +89,10 @@ ErrCode DisallowParentControlPlugin::SetOtherModulePolicy(bool data, int32_t use
         EDMLOGE("DisallowParentControlPlugin can not get iBundleMgr");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
-    std::vector<int32_t> ids;
-    ErrCode queryRet = std::make_shared<EdmOsAccountManagerImpl>()->QueryActiveOsAccountIds(ids);
-    if (FAILED(queryRet) || ids.empty()) {
-        EDMLOGE("DisallowParentControlPlugin QueryActiveOsAccountIds failed");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
-    }
-    for (int32_t accountId : ids) {
-        ErrCode ret = iBundleMgr->SetApplicationEnabled(IExtInfoManager::parentControlBundleName, !data, accountId);
-        if (FAILED(ret)) {
-            EDMLOGE("DisallowParentControlPlugin SetApplicationEnabled failed:%{public}d", ret);
-            return EdmReturnErrCode::EXECUTE_TIME_OUT;
-        }
+    ErrCode ret = iBundleMgr->SetApplicationEnabled(IExtInfoManager::parentControlBundleName, !data, userId);
+    if (FAILED(ret)) {
+        EDMLOGE("DisallowParentControlPlugin SetApplicationEnabled failed:%{public}d", ret);
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     return ERR_OK;
 }
@@ -111,5 +105,60 @@ ErrCode DisallowParentControlPlugin::OnGetPolicy(std::string& policyData, Messag
     reply.WriteBool(system::GetBoolParameter(persistParam_, false));
     return ERR_OK;
 }
+
+// LCOV_EXCL_START
+bool DisallowParentControlPlugin::SubscribeEvent()
+{
+    auto *manager = IPluginEventSubscribeManager::GetInstance();
+    if (manager == nullptr) {
+        EDMLOGE("DisallowParentControlPlugin SubscribeEvent manager is nullptr");
+        return false;
+    }
+    return manager->SubscribeEvent(PolicyName::POLICY_DISALLOW_PARENT_CONTROL,
+        static_cast<uint32_t>(ManagedEvent::USER_SWITCHED),
+        EdmInterfaceCode::DISALLOW_PARENT_CONTROL, false, false);
+}
+// LCOV_EXCL_STOP
+
+// LCOV_EXCL_START
+bool DisallowParentControlPlugin::UnsubscribeEvent()
+{
+    auto *manager = IPluginEventSubscribeManager::GetInstance();
+    if (manager == nullptr) {
+        EDMLOGE("DisallowParentControlPlugin UnsubscribeEvent manager is nullptr");
+        return false;
+    }
+    manager->UnsubscribeEvent(PolicyName::POLICY_DISALLOW_PARENT_CONTROL,
+        static_cast<uint32_t>(ManagedEvent::USER_SWITCHED));
+    return true;
+}
+// LCOV_EXCL_STOP
+
+// LCOV_EXCL_START
+void DisallowParentControlPlugin::OnPluginEvent(const std::string &adminName, HandlePolicyData &policyData,
+    const EdmEventData &data, int32_t userId)
+{
+    if (data.eventId.code == static_cast<uint32_t>(ManagedEvent::USER_SWITCHED)) {
+        OnUserSwitched(policyData, data);
+    }
+}
+// LCOV_EXCL_STOP
+
+// LCOV_EXCL_START
+void DisallowParentControlPlugin::OnUserSwitched(HandlePolicyData &policyData, const EdmEventData &data)
+{
+    EDMLOGI("DisallowParentControlPlugin OnUserSwitched");
+    int32_t switchedUserId = data.commonEventData.GetCode();
+    if (switchedUserId < 0) {
+        EDMLOGE("DisallowParentControlPlugin OnUserSwitched invalid switched user id");
+        return;
+    }
+    bool disallow = policyData.mergePolicyData == EdmConstants::CONST_TRUE;
+    ErrCode ret = SetOtherModulePolicy(disallow, switchedUserId);
+    if (FAILED(ret)) {
+        EDMLOGE("DisallowParentControlPlugin OnUserSwitched fail res: %{public}d", ret);
+    }
+}
+// LCOV_EXCL_STOP
 } // namespace EDM
 } // namespace OHOS
