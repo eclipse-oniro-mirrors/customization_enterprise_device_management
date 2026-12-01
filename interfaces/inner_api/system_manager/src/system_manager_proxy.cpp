@@ -510,27 +510,20 @@ int32_t SystemManagerProxy::SetLocalHotaDomain(MessageParcel &data)
     return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicyNew(funcCode, data);
 }
 
-ErrCode SystemManagerProxy::OpenFontFile(const std::string &fontPath, int32_t &fd, std::string &fileName)
+ErrCode SystemManagerProxy::OpenFontFile(const std::string &fontPath, int32_t &fd)
 {
+    if (fontPath.empty() || fontPath.front() != '/') {
+        EDMLOGE("invalid font file path, only absolute path is allowed");
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
     char realPath[PATH_MAX] = {0};
-    if (realpath(fontPath.c_str(), realPath) == nullptr || access(realPath, R_OK) != 0) {
+    if (realpath(fontPath.c_str(), realPath) == nullptr) {
         EDMLOGE("open font file failed due to invalid path, errno: %{public}d", errno);
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
-    std::string filePath(realPath);
-    size_t pos = filePath.find_last_of('/');
-    if (pos == std::string::npos || pos == filePath.size() - 1) {
-        EDMLOGE("invalid font file path");
-        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
-    }
-    fileName = filePath.substr(pos + 1);
-    if (fileName == "." || fileName == "..") {
-        EDMLOGE("invalid font file name");
-        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
-    }
-    fd = open(realPath, O_RDONLY);
+    fd = open(realPath, O_RDONLY | O_NOFOLLOW);
     if (fd < 0) {
-        EDMLOGE("open font file failed");
+        EDMLOGE("open font file failed, errno: %{public}d", errno);
         return EdmReturnErrCode::FONT_FILE_NOT_EXISTS;
     }
     fdsan_exchange_owner_tag(fd, 0, EdmConstants::LOG_DOMAINID);
@@ -541,8 +534,7 @@ int32_t SystemManagerProxy::InstallFont(const std::string &fontPath, int32_t use
 {
     EDMLOGD("SystemManagerProxy::InstallFont");
     int32_t fd = -1;
-    std::string fileName;
-    ErrCode openRet = OpenFontFile(fontPath, fd, fileName);
+    ErrCode openRet = OpenFontFile(fontPath, fd);
     if (openRet != ERR_OK) {
         return openRet;
     }
