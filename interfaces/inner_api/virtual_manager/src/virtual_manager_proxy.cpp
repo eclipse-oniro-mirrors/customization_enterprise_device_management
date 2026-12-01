@@ -45,16 +45,11 @@ int32_t VirtualManagerProxy::AddOrRemoveDisallowedInstallApps(MessageParcel &dat
     return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicyNew(funcCode, data);
 }
 
-int32_t VirtualManagerProxy::GetDisallowedInstallApps(int32_t userId, QueryPolicy queryPolicy,
-    std::vector<std::string> &apps)
+int32_t VirtualManagerProxy::GetDisallowedInstallApps(MessageParcel &data, std::vector<std::string> &apps)
 {
-    EDMLOGD("VirtualManagerProxy::GetDisallowedInstallApps userId:%{public}d", userId);
-    MessageParcel data;
-    MessageParcel reply;
-    data.WriteInterfaceToken(DESCRIPTOR);
-    data.WriteInt32(userId);
-    data.WriteInt32(static_cast<int32_t>(queryPolicy));
+    EDMLOGD("VirtualManagerProxy::GetDisallowedInstallApps");
     auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
+    MessageParcel reply;
     int32_t ret = proxy->GetPolicyNew(EdmInterfaceCode::DISALLOWED_INSTALL_APPS, data, reply);
     if (ret != ERR_OK) {
         EDMLOGE("EnterpriseDeviceMgrProxy:GetPolicyNew fail. %{public}d", ret);
@@ -62,6 +57,17 @@ int32_t VirtualManagerProxy::GetDisallowedInstallApps(int32_t userId, QueryPolic
     }
     reply.ReadStringVector(&apps);
     return ERR_OK;
+}
+
+int32_t VirtualManagerProxy::GetDisallowedInstallApps(int32_t userId, QueryPolicy queryPolicy,
+    std::vector<std::string> &apps)
+{
+    EDMLOGD("VirtualManagerProxy::GetDisallowedInstallApps userId:%{public}d", userId);
+    MessageParcel data;
+    data.WriteInterfaceToken(DESCRIPTOR);
+    data.WriteInt32(userId);
+    data.WriteInt32(static_cast<int32_t>(queryPolicy));
+    return GetDisallowedInstallApps(data, apps);
 }
 
 int32_t VirtualManagerProxy::AddOrRemoveAllowedInstallApps(MessageParcel &data, FuncOperateType operateType)
@@ -72,16 +78,11 @@ int32_t VirtualManagerProxy::AddOrRemoveAllowedInstallApps(MessageParcel &data, 
     return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicyNew(funcCode, data);
 }
 
-int32_t VirtualManagerProxy::GetAllowedInstallApps(int32_t userId, QueryPolicy queryPolicy,
-    std::vector<std::string> &apps)
+int32_t VirtualManagerProxy::GetAllowedInstallApps(MessageParcel &data, std::vector<std::string> &apps)
 {
-    EDMLOGD("VirtualManagerProxy::GetAllowedInstallApps userId:%{public}d", userId);
-    MessageParcel data;
-    MessageParcel reply;
-    data.WriteInterfaceToken(DESCRIPTOR);
-    data.WriteInt32(userId);
-    data.WriteInt32(static_cast<int32_t>(queryPolicy));
+    EDMLOGD("VirtualManagerProxy::GetAllowedInstallApps");
     auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
+    MessageParcel reply;
     int32_t ret = proxy->GetPolicyNew(EdmInterfaceCode::ALLOWED_INSTALL_APPS, data, reply);
     if (ret != ERR_OK) {
         EDMLOGE("EnterpriseDeviceMgrProxy:GetPolicyNew fail. %{public}d", ret);
@@ -89,6 +90,17 @@ int32_t VirtualManagerProxy::GetAllowedInstallApps(int32_t userId, QueryPolicy q
     }
     reply.ReadStringVector(&apps);
     return ERR_OK;
+}
+
+int32_t VirtualManagerProxy::GetAllowedInstallApps(int32_t userId, QueryPolicy queryPolicy,
+    std::vector<std::string> &apps)
+{
+    EDMLOGD("VirtualManagerProxy::GetAllowedInstallApps userId:%{public}d", userId);
+    MessageParcel data;
+    data.WriteInterfaceToken(DESCRIPTOR);
+    data.WriteInt32(userId);
+    data.WriteInt32(static_cast<int32_t>(queryPolicy));
+    return GetAllowedInstallApps(data, apps);
 }
 } // namespace EDM
 } // namespace OHOS

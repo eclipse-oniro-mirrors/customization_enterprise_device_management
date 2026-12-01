@@ -111,7 +111,7 @@ HWTEST_F(VirtualManagerProxyTest, FunccodeAssembleTest, TestSize.Level1)
 {
     uint32_t capturedCode = 0;
     EXPECT_CALL(*object_, SendRequest(_, _, _, _))
-        .Times(4)
+        .Times(5)
         .WillRepeatedly(Invoke([&capturedCode](uint32_t code, MessageParcel &data, MessageParcel &reply,
             MessageOption &option) {
             capturedCode = code;
@@ -155,6 +155,17 @@ HWTEST_F(VirtualManagerProxyTest, FunccodeAssembleTest, TestSize.Level1)
     ASSERT_EQ(FUNC_TO_OPERATE(capturedCode), static_cast<uint32_t>(FuncOperateType::GET));
     ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS));
     ASSERT_EQ(apps.size(), 1U);
+
+    /* R4: MessageParcel 重载与显式参数重载走同一 funccode 通道 */
+    apps.clear();
+    MessageParcel parcelData;
+    parcelData.WriteInt32(EdmConstants::DEFAULT_USER_ID);
+    parcelData.WriteInt32(static_cast<int32_t>(QueryPolicy::SELF));
+    ASSERT_EQ(virtualManagerProxy_->GetAllowedInstallApps(parcelData, apps), ERR_OK);
+    ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::GET),
+        EdmInterfaceCode::ALLOWED_INSTALL_APPS));
+    ASSERT_EQ(apps.size(), 1U);
+    ASSERT_EQ(apps[0], TEST_BUNDLE_NAME);
 }
 
 /**
