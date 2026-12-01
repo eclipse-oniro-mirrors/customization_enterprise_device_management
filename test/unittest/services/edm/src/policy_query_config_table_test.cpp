@@ -317,10 +317,10 @@ static std::unordered_map<uint32_t, std::string> BuildExpectedSuperPermMap()
     map[EdmInterfaceCode::DISALLOWED_NOTIFICATION] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
 #endif
 #ifdef MOBILE_DATA_ENABLE
-    map[EdmInterfaceCode::DISALLOWED_MOBILE_DATA] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK;
+    map[EdmInterfaceCode::DISALLOWED_MOBILE_DATA] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
 #endif
 #ifdef NET_MANAGER_BASE_EDM_ENABLE
-    map[EdmInterfaceCode::DISALLOWED_AIRPLANE_MODE] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK;
+    map[EdmInterfaceCode::DISALLOWED_AIRPLANE_MODE] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
 #endif
 #ifdef EXTERNAL_DISK_MANAGER_EDM_ENABLE
     map[EdmInterfaceCode::DISALLOWED_EXTERNAL_STORAGE_CARD] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
@@ -530,26 +530,10 @@ HWTEST_F(PolicyQueryConfigTableTest, TestRestrictionNoByodEntries, TestSize.Leve
 
 HWTEST_F(PolicyQueryConfigTableTest, TestTagPermissionEntries, TestSize.Level1)
 {
+    // TAG pattern策略:tagPermission = specificPermission,非空tag和空tag都返回同一权限
     std::vector<std::pair<uint32_t, std::string>> tagPermEntries = {
-        {EdmInterfaceCode::DISALLOW_MODIFY_DATETIME, EdmPermission::PERMISSION_ENTERPRISE_SET_DATETIME},
-#ifdef BLUETOOTH_EDM_ENABLE
-        {EdmInterfaceCode::DISABLE_BLUETOOTH, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_BLUETOOTH},
-#endif
-#ifdef AUDIO_FRAMEWORK_EDM_ENABLE
-        {EdmInterfaceCode::DISABLED_HDC, EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY},
-        {EdmInterfaceCode::DISABLED_PRINTER, EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY},
-#endif
-#ifdef USB_SERVICE_EDM_ENABLE
-        {EdmInterfaceCode::DISABLE_USB, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB},
-#endif
 #ifdef USB_DISK_MANAGER_EDM_ENABLE
         {EdmInterfaceCode::USB_READ_ONLY, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB},
-#endif
-#ifdef WIFI_EDM_ENABLE
-        {EdmInterfaceCode::DISABLE_WIFI, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_WIFI},
-#endif
-#ifdef ABILITY_RUNTIME_EDM_ENABLE
-        {EdmInterfaceCode::DISALLOW_RUNNING_BUNDLES, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY},
 #endif
 #ifdef USERIAM_EDM_ENABLE
         {EdmInterfaceCode::PASSWORD_POLICY, ""},
@@ -564,6 +548,79 @@ HWTEST_F(PolicyQueryConfigTableTest, TestTagPermissionEntries, TestSize.Level1)
         std::string tagPerm = entry->config.permissionConfig.GetPermission(
             IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "test_tag");
         ASSERT_EQ(tagPerm, expectedTagPerm) << "tagPermission mismatch for code " << code;
+    }
+}
+
+HWTEST_F(PolicyQueryConfigTableTest, TestTagVersionPermissionEntries, TestSize.Level1)
+{
+    // TAG_VERSION策略:V11→tagPermission(模块专用API权限),V12/V23/空→specificPermission(通用API权限)
+    struct TagVersionExpectation {
+        uint32_t code;
+        std::string v11Permission;
+        std::string defaultPermission;
+    };
+    std::vector<TagVersionExpectation> expectations = {
+        {EdmInterfaceCode::DISALLOW_MODIFY_DATETIME,
+            EdmPermission::PERMISSION_ENTERPRISE_SET_DATETIME,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#ifdef ABILITY_RUNTIME_EDM_ENABLE
+        {EdmInterfaceCode::DISALLOW_RUNNING_BUNDLES,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION},
+#endif
+#ifdef AUDIO_FRAMEWORK_EDM_ENABLE
+        {EdmInterfaceCode::DISABLED_PRINTER,
+            EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+        {EdmInterfaceCode::DISABLED_HDC,
+            EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#endif
+#ifdef USB_SERVICE_EDM_ENABLE
+        {EdmInterfaceCode::DISABLE_USB,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#endif
+#ifdef WIFI_EDM_ENABLE
+        {EdmInterfaceCode::DISABLE_WIFI,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_WIFI,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#endif
+#ifdef BLUETOOTH_EDM_ENABLE
+        {EdmInterfaceCode::DISABLE_BLUETOOTH,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_BLUETOOTH,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#endif
+#ifdef MOBILE_DATA_ENABLE
+        {EdmInterfaceCode::DISALLOWED_MOBILE_DATA,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#endif
+#ifdef NET_MANAGER_BASE_EDM_ENABLE
+        {EdmInterfaceCode::DISALLOWED_AIRPLANE_MODE,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#endif
+    };
+    for (auto& exp : expectations) {
+        const PolicyQueryConfigEntry* entry = PolicyQueryConfigTable::FindConfig(exp.code);
+        if (entry == nullptr || !entry->config.isFeatureEnabled) {
+            continue;
+        }
+        ASSERT_EQ(entry->config.permissionConfig.pattern, PermissionPattern::TAG_VERSION)
+            << "code " << exp.code << " should have TAG_VERSION permission";
+        ASSERT_EQ(entry->config.permissionConfig.GetPermission(
+            IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_11"), exp.v11Permission)
+            << "V11 permission mismatch for code " << exp.code;
+        ASSERT_EQ(entry->config.permissionConfig.GetPermission(
+            IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_12"), exp.defaultPermission)
+            << "V12 permission mismatch for code " << exp.code;
+        ASSERT_EQ(entry->config.permissionConfig.GetPermission(
+            IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_23"), exp.defaultPermission)
+            << "V23 permission mismatch for code " << exp.code;
+        ASSERT_EQ(entry->config.permissionConfig.GetPermission(
+            IPlugin::PermissionType::SUPER_DEVICE_ADMIN, ""), exp.defaultPermission)
+            << "empty tag permission mismatch for code " << exp.code;
     }
 }
 
@@ -631,12 +688,6 @@ HWTEST_F(PolicyQueryConfigTableTest, TestSpecificPermissionEntries, TestSize.Lev
 #endif
 #ifdef POWER_MANAGER_EDM_ENABLE
         {EdmInterfaceCode::DISALLOW_POWER_SAVING_MODE, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
-#endif
-#ifdef MOBILE_DATA_ENABLE
-        {EdmInterfaceCode::DISALLOWED_MOBILE_DATA, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK},
-#endif
-#ifdef NET_MANAGER_BASE_EDM_ENABLE
-        {EdmInterfaceCode::DISALLOWED_AIRPLANE_MODE, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK},
 #endif
 #ifdef FEATURE_PC_ONLY
         {EdmInterfaceCode::DISALLOWED_FILEBOOST_OPEN, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},

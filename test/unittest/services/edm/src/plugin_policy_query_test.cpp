@@ -491,6 +491,56 @@ HWTEST_F(PluginPolicyQueryTest, TestAllTagPermissionByodEntries, TestSize.Level1
     }
 }
 
+HWTEST_F(PluginPolicyQueryTest, TestAllTagVersionPermissionEntriesV11, TestSize.Level1)
+{
+    auto entries = PolicyQueryConfigTable::GetAllEntries();
+    size_t count = PolicyQueryConfigTable::GetConfigCount();
+    for (size_t i = 0; i < count; i++) {
+        if (!entries[i].config.isFeatureEnabled) {
+            continue;
+        }
+        if (entries[i].config.permissionConfig.pattern != PermissionPattern::TAG_VERSION) {
+            continue;
+        }
+        auto query = PolicyQueryFactory::CreateQuery(entries[i].code);
+        ASSERT_NE(query, nullptr);
+        std::string queryPerm = query->GetPermission(
+            IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_11");
+        std::string configPerm = entries[i].config.permissionConfig.GetPermission(
+            IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_11");
+        ASSERT_EQ(queryPerm, configPerm)
+            << "TAG_VERSION V11 query/config mismatch for code " << entries[i].code;
+        ASSERT_FALSE(queryPerm.empty())
+            << "TAG_VERSION V11 permission should not be empty for code " << entries[i].code;
+    }
+}
+
+HWTEST_F(PluginPolicyQueryTest, TestAllTagVersionPermissionEntriesV12AndUnknown, TestSize.Level1)
+{
+    auto entries = PolicyQueryConfigTable::GetAllEntries();
+    size_t count = PolicyQueryConfigTable::GetConfigCount();
+    for (size_t i = 0; i < count; i++) {
+        if (!entries[i].config.isFeatureEnabled) {
+            continue;
+        }
+        if (entries[i].config.permissionConfig.pattern != PermissionPattern::TAG_VERSION) {
+            continue;
+        }
+        auto query = PolicyQueryFactory::CreateQuery(entries[i].code);
+        ASSERT_NE(query, nullptr);
+        for (const auto& tag : {"version_12", "version_23", "", "unknown_tag"}) {
+            std::string queryPerm = query->GetPermission(
+                IPlugin::PermissionType::SUPER_DEVICE_ADMIN, tag);
+            std::string configPerm = entries[i].config.permissionConfig.GetPermission(
+                IPlugin::PermissionType::SUPER_DEVICE_ADMIN, tag);
+            ASSERT_EQ(queryPerm, configPerm)
+                << "TAG_VERSION query/config mismatch for code " << entries[i].code << " tag " << tag;
+            ASSERT_EQ(queryPerm, std::string(entries[i].config.permissionConfig.specificPermission))
+                << "TAG_VERSION unknown/empty tag should return specificPermission for code " << entries[i].code;
+        }
+    }
+}
+
 HWTEST_F(PluginPolicyQueryTest, TestGetDeviceEncryptionStatusQuery, TestSize.Level1)
 {
     std::shared_ptr<IPolicyQuery> plugin = std::make_shared<GetDeviceEncryptionStatusQuery>();
