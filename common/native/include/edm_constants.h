@@ -23,6 +23,7 @@ namespace EDM {
 namespace EdmConstants {
     constexpr int32_t DECIMAL = 10;
     constexpr uint32_t APPID_MAX_SIZE = 200;
+    constexpr uint32_t DISALLOWED_UNINSTALL_APPS_MAX_SIZE = 200;
     constexpr int32_t DEFAULT_USER_ID = 100;
     constexpr int32_t BLUETOOTH_SERVICE_UID = 1002;
     constexpr int32_t USERIAM_SERVICE_UID = 1088;
@@ -446,7 +447,7 @@ namespace EdmPermission {
     // api 26.1.0
     const char* const PERMISSION_ENTERPRISE_REQUEST_PUBLISH_FORM =
         "ohos.permission.ENTERPRISE_REQUEST_PUBLISH_FORM";
-    // api 26.2.0
+    // api 26.1.0
     const char* const PERMISSION_ENTERPRISE_READ_CALL_LOG = "ohos.permission.ENTERPRISE_READ_CALL_LOG";
     const char* const PERMISSION_ENTERPRISE_MANAGE_NOTIFICATION =
         "ohos.permission.ENTERPRISE_MANAGE_NOTIFICATION";
@@ -506,6 +507,7 @@ namespace PolicyName {
     const char* const POLICY_DISALLOWED_UNINSTALL_BUNDLES = "disallowed_uninstall_bundles";
     const char* const POLICY_DISALLOWED_INSTALL_APPS = "disallowed_install_apps";
     const char* const POLICY_ALLOWED_INSTALL_APPS = "allowed_install_apps";
+    const char* const POLICY_DISALLOWED_UNINSTALL_APPS = "disallowed_uninstall_apps";
     const char* const POLICY_DISALLOWED_USB_DEVICES = "disallowed_usb_devices";
     const char* const POLICY_DISALLOWED_PERMISSIVE_USB_DEVICES = "disallowed_permissive_usb_devices";
     const char* const POLICY_DISALLOWED_EXPORT_RECOVERY_KEY = "disallowed_export_recovery_key";

@@ -16,8 +16,12 @@
 #ifndef INTERFACES_KITS_VIRTUAL_MANAGER_INCLUDE_VIRTUAL_MANAGER_ADDON_H
 #define INTERFACES_KITS_VIRTUAL_MANAGER_INCLUDE_VIRTUAL_MANAGER_ADDON_H
 
+#include "array_string_serializer.h"
+#include "edm_constants.h"
 #include "edm_errors.h"
+#include "edm_utils.h"
 #include "func_code.h"
+#include "napi_edm_adapter.h"
 #include "napi/native_api.h"
 #include "napi/native_common.h"
 #include "napi/native_node_api.h"
@@ -40,13 +44,19 @@ public:
     static napi_value AddAllowedInstallApps(napi_env env, napi_callback_info info);
     static napi_value RemoveAllowedInstallApps(napi_env env, napi_callback_info info);
     static napi_value GetAllowedInstallApps(napi_env env, napi_callback_info info);
+    static napi_value AddDisallowedUninstallApps(napi_env env, napi_callback_info info);
+    static napi_value RemoveDisallowedUninstallApps(napi_env env, napi_callback_info info);
+    static napi_value GetDisallowedUninstallApps(napi_env env, napi_callback_info info);
 
 private:
     static napi_value AddOrRemoveDisallowedInstallApps(napi_env env, napi_callback_info info,
         FuncOperateType operateType);
     static napi_value AddOrRemoveAllowedInstallApps(napi_env env, napi_callback_info info,
         FuncOperateType operateType);
+    static napi_value AddOrRemoveDisallowedUninstallApps(napi_env env, napi_callback_info info, bool isAdd);
+    static int32_t ParsePackageNameArray(napi_env env, std::vector<std::string> &packageNames, napi_value object);
 };
 } // namespace EDM
 } // namespace OHOS
+
 #endif // INTERFACES_KITS_VIRTUAL_MANAGER_INCLUDE_VIRTUAL_MANAGER_ADDON_H

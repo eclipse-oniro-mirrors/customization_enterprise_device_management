@@ -171,6 +171,7 @@ std::vector<uint32_t> PermissionChecker::supportAdminNullPolicyCode_ = {
     EdmInterfaceCode::DISALLOW_COLLABORATION_REMOTE_SHARE,
     EdmInterfaceCode::DISALLOW_COMPANION_AI,
     EdmInterfaceCode::DISALLOW_SAFE_MODE,
+    EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS,
 };
 
 std::unordered_set<std::string> PermissionChecker::allowDelegatedPolicies_ = {
