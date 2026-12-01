@@ -61,6 +61,7 @@ ohos_unittest("EdmPluginTest") {
 
   sources = [
     "../../../../services/edm_plugin/src/admin_manager/enable_self_device_admin_plugin.cpp",
+    "../../../../services/edm_plugin/src/device_settings/hidden_settings_menu_plugin.cpp",
     "../../../../services/edm_plugin/src/device_settings/set_wall_paper_plugin.cpp",
     "../../../../services/edm_plugin/src/system_manager/notify_update_packages_plugin.cpp",
     "../../../../services/edm_plugin/src/system_manager/set_update_policy_plugin.cpp",
@@ -114,6 +115,7 @@ ohos_unittest("EdmPluginTest") {
     "./src/get_all_main_window_states_plugin_test.cpp",
     "./src/get_application_window_states_plugin_test.cpp",
     "./src/get_ext_info_plugin_test.cpp",
+    "./src/hidden_settings_menu_plugin_test.cpp",
     "./src/install_enterprise_re_signature_certificate_plugin_test.cpp",
     "./src/install_plugin_test.cpp",
     "./src/kiosk_feature_plugin_test.cpp",
@@ -565,7 +567,6 @@ ohos_unittest("EdmPluginTest") {
     sources += [
       "../../../../services/edm_plugin/src/account_manager/activate_normal_os_account_plugin.cpp",
       "../../../../services/edm_plugin/src/account_manager/manage_normal_os_account_plugin.cpp",
-      "../../../../services/edm_plugin/src/device_settings/hidden_settings_menu_plugin.cpp",
       "../../../../services/edm_plugin/src/restrictions/disable_private_space_plugin.cpp",
       "../../../../services/edm_plugin/src/restrictions/disallow_free_window_plugin.cpp",
       "../../../../services/edm_plugin/src/restrictions/disallow_multi_window_dock_plugin.cpp",
@@ -576,7 +577,6 @@ ohos_unittest("EdmPluginTest") {
       "./src/disallow_free_window_plugin_test.cpp",
       "./src/disallow_multi_window_dock_plugin_test.cpp",
       "./src/disallow_multi_window_test_plugin.cpp",
-      "./src/hidden_settings_menu_plugin_test.cpp",
       "./src/manage_normal_os_account_plugin_test.cpp",
     ]
   }

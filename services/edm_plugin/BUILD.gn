@@ -801,6 +801,7 @@ ohos_shared_library("sys_service_plugin") {
 ohos_shared_library("need_extra_plugin") {
   version_script = "libedm_plugin.map"
   sources = [
+    "./src/device_settings/hidden_settings_menu_plugin.cpp",
     "./src/utils/operate_device_param_serializer.cpp",
     "./src/utils/uninstall_param_serializer.cpp",
   ]
@@ -863,12 +864,6 @@ ohos_shared_library("need_extra_plugin") {
   }
 
   sources += [ "./src/device_settings/set_key_code_plugin.cpp" ]
-
-  if (enterprise_device_management_feature_phone_only) {
-    sources += [
-      "./src/device_settings/hidden_settings_menu_plugin.cpp",
-    ]
-  }
 
   if (nfc_edm_enable) {
     external_deps += [ "nfc:nfc_inner_kits_controller" ]
