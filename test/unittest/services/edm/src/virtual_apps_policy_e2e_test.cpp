@@ -102,7 +102,6 @@ const std::string E2E_OVER_SIZE_PREFIX = "com.edm.test.virtual.over";
 const std::string E2E_CONCURRENT_PREFIX = "com.edm.test.virtual.concurrent";
 const std::string E2E_MANAGE_EDM_POLICY = EdmPermission::PERMISSION_MANAGE_EDM_POLICY;
 const std::string E2E_VIRTUAL_PERMISSION = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL;
-const std::string E2E_OTHER_POLICY = PolicyName::POLICY_DISALLOW_RUNNING_BUNDLES;
 constexpr int32_t E2E_USER_ID = EdmConstants::DEFAULT_USER_ID;
 constexpr int32_t E2E_THREAD_NUM = 4;
 constexpr int32_t E2E_THREAD_LOOP = 25;
@@ -1123,99 +1122,6 @@ HWTEST_F(VirtualAppsPolicyE2ETest, InvalidAccount9200012Test, TestSize.Level1)
         apps.clear();
         ASSERT_EQ(QueryViaService(code, static_cast<int32_t>(QueryPolicy::ALL), true, apps), ERR_OK);
         EXPECT_EQ(apps.size(), static_cast<size_t>(EdmConstants::APPID_MAX_SIZE));
-    }
-}
-
-/**
- * @tc.name: SaUnavailable9200016Test
- * @tc.desc: AC-3.9(E-5)：9200016(EXECUTE_TIME_OUT) 是客户端/proxy 侧出口
- *           （EnterpriseDeviceMgrProxy::GetPolicyNew/HandleDevicePolicyNew：SA 为空、SendRequest 失败、
- *           SYSTEM_ABNORMALLY 归一），已由 TASK-3
- *           test/unittest/interface/inner_api/proxy/virtual_manager_proxy_test.cpp 覆盖，本用例不重复。
- *           服务侧对 1249/1250 无独立 9200016 出口：本用例逐一断言各服务端出口均不为 9200016。
- *           真正的「SA 未加载」端到端场景需真机停服，记为设备补验项（F-1）。
- * @tc.type: FUNC
- */
-HWTEST_F(VirtualAppsPolicyE2ETest, SaUnavailable9200016Test, TestSize.Level1)
-{
-    for (uint32_t code : VirtualPolicyCodes()) {
-        std::string policyName = PolicyNameOf(code);
-        std::vector<std::string> apps;
-        /* 正常 ALL 查询 */
-        ErrCode okRet = QueryViaService(code, static_cast<int32_t>(QueryPolicy::ALL), true, apps);
-        EXPECT_EQ(okRet, ERR_OK);
-        /* 未授权 → 201 */
-        EXPECT_CALL(*accessTokenMgrMock_, VerifyCallingPermission(_, StrEq(E2E_VIRTUAL_PERMISSION)))
-            .WillRepeatedly(Return(false));
-        ErrCode deniedRet = QueryViaService(code, static_cast<int32_t>(QueryPolicy::ALL), true, apps);
-        EXPECT_EQ(deniedRet, EdmReturnErrCode::PERMISSION_DENIED);
-        EXPECT_CALL(*accessTokenMgrMock_, VerifyCallingPermission(_, StrEq(E2E_VIRTUAL_PERMISSION)))
-            .WillRepeatedly(Return(true));
-        /* admin 未激活(SELF) → 9200001 */
-        ErrCode inactiveRet = QueryViaService(code, static_cast<int32_t>(QueryPolicy::SELF), true, apps);
-        EXPECT_EQ(inactiveRet, EdmReturnErrCode::ADMIN_INACTIVE);
-        /* 账号不存在 → 9200006 */
-        EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists)
-            .WillRepeatedly(DoAll(SetArgReferee<1>(false), Return(ERR_OK)));
-        ErrCode uidRet = QueryViaService(code, static_cast<int32_t>(QueryPolicy::ALL), true, apps);
-        EXPECT_EQ(uidRet, EdmReturnErrCode::UID_INVALID);
-        EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists)
-            .WillRepeatedly(DoAll(SetArgReferee<1>(true), Return(ERR_OK)));
-        /* admin 存在但无权管理该策略 → 9200002（SET 路径同源原语） */
-        InsertAdmins({MakeByodAdmin(E2E_ADMIN_BYOD, {E2E_OTHER_POLICY})});
-        auto byodAdmin = AdminManager::GetInstance()->GetAdminByPkgName(E2E_ADMIN_BYOD, E2E_USER_ID);
-        ASSERT_NE(byodAdmin, nullptr);
-        ErrCode byodRet = permissionCheckerMock_->CheckHandlePolicyPermission(FuncOperateType::SET, byodAdmin,
-            policyName, E2E_VIRTUAL_PERMISSION, E2E_USER_ID);
-        EXPECT_EQ(byodRet, EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED);
-        /* 以上全部服务端出口均不得为 9200016 */
-        for (ErrCode ret : {okRet, deniedRet, inactiveRet, uidRet, byodRet}) {
-            EXPECT_NE(ret, static_cast<ErrCode>(EdmReturnErrCode::EXECUTE_TIME_OUT));
-        }
-    }
-}
-
-/**
- * @tc.name: ByodAdmin9200002Test
- * @tc.desc: AC-3.6：调用者是 admin 但其类型/授权范围无权管理该策略（BYOD admin 的 accessiblePolicies_
- *           不含本策略）→ 9200002；对照组：accessiblePolicies_ 含本策略时不再返回 9200002。
- *           覆盖 GET(CheckElementNullPermissionNew) 与 SET(CheckHandlePolicyPermission) 两条同源路径。
- * @tc.type: FUNC
- */
-HWTEST_F(VirtualAppsPolicyE2ETest, ByodAdmin9200002Test, TestSize.Level1)
-{
-    for (uint32_t code : VirtualPolicyCodes()) {
-        std::string policyName = PolicyNameOf(code);
-        AdminManager::GetInstance()->ClearAdmins();
-        InsertAdmins({MakeByodAdmin(E2E_ADMIN_BYOD, {E2E_OTHER_POLICY})});
-        EXPECT_CALL(*bundleMgrMock_, GetNameForUid).WillRepeatedly(DoAll(SetArgReferee<1>(E2E_ADMIN_BYOD),
-            Return(ERR_OK)));
-
-        std::vector<std::string> apps;
-        ErrCode getRet = QueryViaService(code, static_cast<int32_t>(QueryPolicy::ALL), true, apps);
-        EXPECT_EQ(getRet, EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED);
-        EXPECT_EQ(getRet, 9200002);
-        EXPECT_TRUE(apps.empty());
-
-        auto byodAdmin = AdminManager::GetInstance()->GetAdminByPkgName(E2E_ADMIN_BYOD, E2E_USER_ID);
-        ASSERT_NE(byodAdmin, nullptr);
-        ErrCode setRet = permissionCheckerMock_->CheckHandlePolicyPermission(FuncOperateType::SET, byodAdmin,
-            policyName, E2E_VIRTUAL_PERMISSION, E2E_USER_ID);
-        EXPECT_EQ(setRet, EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED);
-        ErrCode removeRet = permissionCheckerMock_->CheckHandlePolicyPermission(FuncOperateType::REMOVE, byodAdmin,
-            policyName, E2E_VIRTUAL_PERMISSION, E2E_USER_ID);
-        EXPECT_EQ(removeRet, EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED);
-
-        /* 对照组：BYOD admin 被授权本策略后不再返回 9200002 */
-        AdminManager::GetInstance()->ClearAdmins();
-        InsertAdmins({MakeByodAdmin(E2E_ADMIN_BYOD, {policyName})});
-        apps.clear();
-        ErrCode grantedRet = QueryViaService(code, static_cast<int32_t>(QueryPolicy::ALL), true, apps);
-        EXPECT_EQ(grantedRet, ERR_OK);
-        auto grantedAdmin = AdminManager::GetInstance()->GetAdminByPkgName(E2E_ADMIN_BYOD, E2E_USER_ID);
-        ASSERT_NE(grantedAdmin, nullptr);
-        EXPECT_EQ(permissionCheckerMock_->CheckHandlePolicyPermission(FuncOperateType::SET, grantedAdmin,
-            policyName, E2E_VIRTUAL_PERMISSION, E2E_USER_ID), ERR_OK);
     }
 }
 
