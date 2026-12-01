@@ -635,7 +635,7 @@ napi_value RestrictionsAddon::SetDisallowedPolicy(napi_env env, napi_callback_in
     ASSERT_AND_THROW_PARAM_ERROR(env, argc >= ARGS_SIZE_TWO, "parameter count error");
     napi_valuetype valueType = napi_undefined;
     NAPI_CALL(env, napi_typeof(env, argv[ARR_INDEX_ZERO], &valueType));
-    if (valueType == napi_number) {
+    if (valueType == napi_number || argc == ARGS_SIZE_TWO) {
         return SetDisallowedPolicyImplicitAdmin(env, info);
     }
     std::uint32_t ipcCode = 0;
@@ -670,7 +670,7 @@ OHOS::ErrCode RestrictionsAddon::GetInterfaceCodeAndFeatureAll(napi_env env, nap
 {
     int32_t featureNumber = -1;
     if (!ParseInt(env, featureNumber, value)) {
-        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+        return EdmReturnErrCode::PARAM_ERROR;
     }
     auto it = featureEnum2InterfaceCodeMap.find(featureNumber);
     if (it == featureEnum2InterfaceCodeMap.end()) {
@@ -784,7 +784,7 @@ napi_value RestrictionsAddon::GetDisallowedPolicy(napi_env env, napi_callback_in
     ASSERT_AND_THROW_PARAM_ERROR(env, argc >= ARGS_SIZE_ONE, "parameter count error");
     napi_valuetype valueType = napi_undefined;
     NAPI_CALL(env, napi_typeof(env, argv[ARR_INDEX_ZERO], &valueType));
-    if (valueType == napi_number) {
+    if (valueType == napi_number || argc == ARGS_SIZE_ONE) {
         return GetDisallowedPolicyImplicitAdmin(env, info);
     }
     std::uint32_t ipcCode = 0;
