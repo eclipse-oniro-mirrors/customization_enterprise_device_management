@@ -78,6 +78,7 @@ namespace EdmConstants {
     const char* const SCENE_APP_UNINSTALL = "app_uninstall";
     const char* const EDM_CONFIG_CHANGED_EVENT = "usual.event.EDM_CONFIG_CHANGED";
     const char* const COMPANION_AI_CHANGED_EVENT = "edm.event.COMPANION_AI_CHANGED";
+    const char* const GESTURE_POLICY_CHANGED_EVENT = "edm.event.GESTURE_POLICY_CHANGED";
     const char* const SCENEBOARD_BUNDLE_NAME = "com.ohos.sceneboard";
 
     const char* const DISALLOW_FOR_ACCOUNT_TYPE = "disallowForAccount";

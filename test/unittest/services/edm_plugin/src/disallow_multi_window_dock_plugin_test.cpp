@@ -15,7 +15,9 @@
 
 #include <gtest/gtest.h>
 
+#define private public
 #include "disallow_multi_window_dock_plugin.h"
+#undef private
 #include "edm_ipc_interface_code.h"
 #include "parameters.h"
 #include "utils.h"
@@ -73,6 +75,36 @@ HWTEST_F(DisallowMultiWindowDockPluginTest, TestOnSetPolicy, TestSize.Level1)
     ASSERT_EQ(ret, ERR_OK);
     ASSERT_TRUE(handlePolicyDataAfterSet.isChanged);
     ASSERT_EQ(system::GetParameter(PARAM_MULTI_WINDOW_DOCK_DISABLE, "true"), "false");
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyDone
+ * @tc.desc: Test DisallowMultiWindowDockPlugin::OnHandlePolicyDone function.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowMultiWindowDockPluginTest, TestOnHandlePolicyDone, TestSize.Level1)
+{
+    auto plugin = std::make_shared<DisallowMultiWindowDockPlugin>();
+    std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::DISALLOW_MULTI_WINDOW_DOCK);
+    plugin->OnHandlePolicyDone(funcCode, "testAdmin", true, DEFAULT_USER_ID);
+    plugin->OnHandlePolicyDone(funcCode, "testAdmin", false, DEFAULT_USER_ID);
+}
+
+/**
+ * @tc.name: TestOnAdminRemove
+ * @tc.desc: Test DisallowMultiWindowDockPlugin::OnAdminRemove function.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowMultiWindowDockPluginTest, TestOnAdminRemove, TestSize.Level1)
+{
+    auto plugin = std::make_shared<DisallowMultiWindowDockPlugin>();
+    bool data = true;
+    bool mergeData = false;
+    system::SetParameter(PARAM_MULTI_WINDOW_DOCK_DISABLE, "true");
+    ErrCode ret = plugin->OnAdminRemove("testAdmin", data, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, ERR_OK);
+    EXPECT_EQ(system::GetParameter(PARAM_MULTI_WINDOW_DOCK_DISABLE, "true"), "false");
 }
 } // namespace TEST
 } // namespace EDM
