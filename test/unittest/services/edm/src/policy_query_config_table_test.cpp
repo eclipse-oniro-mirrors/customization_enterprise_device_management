@@ -748,13 +748,13 @@ HWTEST_F(ConfigTableVirtualAppsTest, TestVirtualAppsEntriesExist, TestSize.Level
         PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
     ASSERT_NE(uninstallEntry, nullptr);
     ASSERT_EQ(uninstallEntry->code, static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS));
-    ASSERT_EQ(uninstallEntry->code, static_cast<uint32_t>(1215));
+    ASSERT_EQ(uninstallEntry->code, static_cast<uint32_t>(1249));
 
     const PolicyQueryConfigEntry* installEntry =
         PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::ALLOWED_INSTALL_APPS);
     ASSERT_NE(installEntry, nullptr);
     ASSERT_EQ(installEntry->code, static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS));
-    ASSERT_EQ(installEntry->code, static_cast<uint32_t>(1229));
+    ASSERT_EQ(installEntry->code, static_cast<uint32_t>(1250));
 }
 
 HWTEST_F(ConfigTableVirtualAppsTest, TestDisallowedInstallAppsConfig, TestSize.Level1)

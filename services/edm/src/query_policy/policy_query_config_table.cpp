@@ -670,9 +670,6 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION), false, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::INSTALL_DEVICE_CERTIFICATE, {PolicyName::POLICY_DISALLOW_INSTALL_DEVICE_CERTIFICATE,
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
-    {EdmInterfaceCode::DISALLOWED_INSTALL_APPS, {PolicyName::POLICY_DISALLOWED_INSTALL_APPS,
-        PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::USB_INTERCEPT_ENABLE,
         {PolicyName::POLICY_USB_INTERCEPT_ENABLE, PolicyDataType::BOOL,
         PermissionConfig::SpecificPermission(EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB), true,
@@ -694,9 +691,6 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
     }},
     // CONTROL_PANEL_RESTRICTED intentionally has no query entry. GET falls back to
     // ControlPanelRestrictedPlugin::OnGetPolicy to read the device-level persist value.
-    {EdmInterfaceCode::ALLOWED_INSTALL_APPS, {PolicyName::POLICY_ALLOWED_INSTALL_APPS,
-        PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOW_SCREEN_SHOT_FOR_ACCOUNT, {PolicyName::POLICY_DISALLOW_SCREEN_SHOT_FOR_ACCOUNT,
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOW_SCREEN_RECORD_FOR_ACCOUNT, {PolicyName::POLICY_DISALLOW_SCREEN_RECORD_FOR_ACCOUNT,
@@ -729,6 +723,12 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOW_SAFE_MODE, {PolicyName::POLICY_DISALLOW_SAFE_MODE,
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::DISALLOWED_INSTALL_APPS, {PolicyName::POLICY_DISALLOWED_INSTALL_APPS,
+        PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL), true, IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::ALLOWED_INSTALL_APPS, {PolicyName::POLICY_ALLOWED_INSTALL_APPS,
+        PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL), true, IPlugin::ApiType::PUBLIC, true}},
     {static_cast<uint32_t>(EdmInterfaceCode::POLICY_CODE_END +
         EdmConstants::PolicyCode::HIDE_LAUNCHER_ICON), {PolicyName::POLICY_HIDE_LAUNCHER_ICON,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(

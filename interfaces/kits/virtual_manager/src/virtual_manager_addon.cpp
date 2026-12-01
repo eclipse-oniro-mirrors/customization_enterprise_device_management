@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 
+#include "edm_constants.h"
 #include "edm_log.h"
 #include "napi_edm_adapter.h"
 
@@ -88,6 +89,23 @@ static void ThrowPreValidateError(napi_env env, const std::string &methodName, c
 {
     EDMLOGE("%{public}s parameter pre-validation failed: %{public}s", methodName.c_str(), reason.c_str());
     napi_throw(env, CreateError(env, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED, ErrcodeType::NUMBER));
+}
+
+/* R3：与框架 QueryPolicyArgToData 相同的缺省/非法回退 SELF 语义（AC-3.3/BR-5）；
+ * 显式 undefined 或缺省视同 SELF，非 SELF/ALL 数值回退 SELF */
+static QueryPolicy ParseQueryPolicyArg(napi_env env, size_t argc, napi_value *argv)
+{
+    if (argc < ARGS_SIZE_TWO || IsUndefinedArg(env, argv[1])) {
+        return QueryPolicy::SELF;
+    }
+    int32_t value = 0;
+    if (!ParseInt(env, value, argv[1])) {
+        return QueryPolicy::SELF;
+    }
+    if (value == static_cast<int32_t>(QueryPolicy::SELF) || value == static_cast<int32_t>(QueryPolicy::ALL)) {
+        return static_cast<QueryPolicy>(value);
+    }
+    return QueryPolicy::SELF;
 }
 
 static bool PreValidateVirtualAppsArgs(napi_env env, napi_callback_info info, const std::string &methodName,
@@ -187,23 +205,26 @@ napi_value VirtualManagerAddon::AddOrRemoveDisallowedInstallApps(napi_env env, n
 napi_value VirtualManagerAddon::GetDisallowedInstallApps(napi_env env, napi_callback_info info)
 {
     EDMLOGI("NAPI_GetDisallowedInstallApps called");
-    AddonMethodSign addonMethodSign;
-    addonMethodSign.name = "GetDisallowedInstallApps";
-    addonMethodSign.argsType = {EdmAddonCommonType::USERID, EdmAddonCommonType::QUERY_POLICY};
-    addonMethodSign.methodAttribute = MethodAttribute::GET;
-    addonMethodSign.errcodeType = ErrcodeType::NUMBER;
-    addonMethodSign.defaultArgSize = 1;
-    if (!PreValidateVirtualAppsArgs(env, info, addonMethodSign.name, true)) {
+    const std::string methodName = "GetDisallowedInstallApps";
+    if (!PreValidateVirtualAppsArgs(env, info, methodName, true)) {
         return nullptr;
     }
-    AdapterAddonData adapterAddonData{};
-    napi_value result = JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData);
-    if (result == nullptr) {
+    /* R3：proxy 层签名改为 (userId, queryPolicy)，addon 在此解析 JS 实参（JS 签名不变） */
+    size_t argc = ARGS_SIZE_TWO;
+    napi_value argv[ARGS_SIZE_TWO] = {nullptr};
+    if (napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr) != napi_ok) {
+        ThrowPreValidateError(env, methodName, "napi_get_cb_info failed");
         return nullptr;
     }
+    uint32_t userId = 0;
+    if (!ParseUint(env, userId, argv[0])) {
+        ThrowPreValidateError(env, methodName, "accountId parse failed");
+        return nullptr;
+    }
+    QueryPolicy queryPolicy = ParseQueryPolicyArg(env, argc, argv);
     std::vector<std::string> apps;
     int32_t ret = VirtualManagerProxy::GetVirtualManagerProxy()->
-        GetDisallowedInstallApps(adapterAddonData.data, apps);
+        GetDisallowedInstallApps(static_cast<int32_t>(userId), queryPolicy, apps);
     if (FAILED(ret)) {
         napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
         return nullptr;
@@ -260,23 +281,26 @@ napi_value VirtualManagerAddon::AddOrRemoveAllowedInstallApps(napi_env env, napi
 napi_value VirtualManagerAddon::GetAllowedInstallApps(napi_env env, napi_callback_info info)
 {
     EDMLOGI("NAPI_GetAllowedInstallApps called");
-    AddonMethodSign addonMethodSign;
-    addonMethodSign.name = "GetAllowedInstallApps";
-    addonMethodSign.argsType = {EdmAddonCommonType::USERID, EdmAddonCommonType::QUERY_POLICY};
-    addonMethodSign.methodAttribute = MethodAttribute::GET;
-    addonMethodSign.errcodeType = ErrcodeType::NUMBER;
-    addonMethodSign.defaultArgSize = 1;
-    if (!PreValidateVirtualAppsArgs(env, info, addonMethodSign.name, true)) {
+    const std::string methodName = "GetAllowedInstallApps";
+    if (!PreValidateVirtualAppsArgs(env, info, methodName, true)) {
         return nullptr;
     }
-    AdapterAddonData adapterAddonData{};
-    napi_value result = JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData);
-    if (result == nullptr) {
+    /* R3：proxy 层签名改为 (userId, queryPolicy)，addon 在此解析 JS 实参（JS 签名不变） */
+    size_t argc = ARGS_SIZE_TWO;
+    napi_value argv[ARGS_SIZE_TWO] = {nullptr};
+    if (napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr) != napi_ok) {
+        ThrowPreValidateError(env, methodName, "napi_get_cb_info failed");
         return nullptr;
     }
+    uint32_t userId = 0;
+    if (!ParseUint(env, userId, argv[0])) {
+        ThrowPreValidateError(env, methodName, "accountId parse failed");
+        return nullptr;
+    }
+    QueryPolicy queryPolicy = ParseQueryPolicyArg(env, argc, argv);
     std::vector<std::string> apps;
     int32_t ret = VirtualManagerProxy::GetVirtualManagerProxy()->
-        GetAllowedInstallApps(adapterAddonData.data, apps);
+        GetAllowedInstallApps(static_cast<int32_t>(userId), queryPolicy, apps);
     if (FAILED(ret)) {
         napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
         return nullptr;

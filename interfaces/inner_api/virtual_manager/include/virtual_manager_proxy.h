@@ -21,6 +21,7 @@
 #include <string>
 #include <vector>
 
+#include "edm_constants.h"
 #include "enterprise_device_mgr_proxy.h"
 #include "func_code.h"
 
@@ -30,9 +31,11 @@ class VirtualManagerProxy {
 public:
     static std::shared_ptr<VirtualManagerProxy> GetVirtualManagerProxy();
     int32_t AddOrRemoveDisallowedInstallApps(MessageParcel &data, FuncOperateType operateType);
-    int32_t GetDisallowedInstallApps(MessageParcel &data, std::vector<std::string> &apps);
+    int32_t GetDisallowedInstallApps(int32_t userId, QueryPolicy queryPolicy,
+        std::vector<std::string> &apps);
     int32_t AddOrRemoveAllowedInstallApps(MessageParcel &data, FuncOperateType operateType);
-    int32_t GetAllowedInstallApps(MessageParcel &data, std::vector<std::string> &apps);
+    int32_t GetAllowedInstallApps(int32_t userId, QueryPolicy queryPolicy,
+        std::vector<std::string> &apps);
 private:
     static std::shared_ptr<VirtualManagerProxy> instance_;
     static std::once_flag flag_;

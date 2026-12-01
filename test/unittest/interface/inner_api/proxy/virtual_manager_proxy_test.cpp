@@ -47,8 +47,8 @@ protected:
  */
 HWTEST_F(VirtualManagerProxyConstantsTest, VirtualManagerPolicyInterfaceCodes, TestSize.Level1)
 {
-    EXPECT_EQ(static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS), 1215U);
-    EXPECT_EQ(static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS), 1229U);
+    EXPECT_EQ(static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS), 1249U);
+    EXPECT_EQ(static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS), 1250U);
 }
 
 /**
@@ -136,7 +136,8 @@ HWTEST_F(VirtualManagerProxyTest, FunccodeAssembleTest, TestSize.Level1)
     ASSERT_EQ(FUNC_TO_OPERATE(capturedCode), static_cast<uint32_t>(FuncOperateType::REMOVE));
     ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS));
 
-    ASSERT_EQ(virtualManagerProxy_->GetDisallowedInstallApps(data, apps), ERR_OK);
+    ASSERT_EQ(virtualManagerProxy_->GetDisallowedInstallApps(EdmConstants::DEFAULT_USER_ID,
+        QueryPolicy::SELF, apps), ERR_OK);
     ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::GET),
         EdmInterfaceCode::DISALLOWED_INSTALL_APPS));
     ASSERT_EQ(FUNC_TO_NEW_FLAG(capturedCode), 1U);
@@ -146,7 +147,8 @@ HWTEST_F(VirtualManagerProxyTest, FunccodeAssembleTest, TestSize.Level1)
     ASSERT_EQ(apps[0], TEST_BUNDLE_NAME);
 
     apps.clear();
-    ASSERT_EQ(virtualManagerProxy_->GetAllowedInstallApps(data, apps), ERR_OK);
+    ASSERT_EQ(virtualManagerProxy_->GetAllowedInstallApps(EdmConstants::DEFAULT_USER_ID,
+        QueryPolicy::SELF, apps), ERR_OK);
     ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::GET),
         EdmInterfaceCode::ALLOWED_INSTALL_APPS));
     ASSERT_EQ(FUNC_TO_NEW_FLAG(capturedCode), 1U);
@@ -167,9 +169,9 @@ HWTEST_F(VirtualManagerProxyTest, GetPolicySaUnavailableTest, TestSize.Level1)
     EXPECT_CALL(*object_, SendRequest(_, _, _, _))
         .Times(1)
         .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestFail));
-    MessageParcel data;
     std::vector<std::string> apps;
-    int32_t ret = virtualManagerProxy_->GetDisallowedInstallApps(data, apps);
+    int32_t ret = virtualManagerProxy_->GetDisallowedInstallApps(EdmConstants::DEFAULT_USER_ID,
+        QueryPolicy::SELF, apps);
     ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
     ASSERT_EQ(ret, 9200016);
     ASSERT_TRUE(apps.empty());
