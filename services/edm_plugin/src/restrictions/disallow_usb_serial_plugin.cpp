@@ -19,8 +19,7 @@
 #include "parameters.h"
 #include "iplugin_manager.h"
 #include "ipolicy_manager.h"
-#include "usb_policy_utils.h"
- 
+
 namespace OHOS {
 namespace EDM {
 const bool REGISTER_RESULT = IPluginManager::GetInstance()->AddPlugin(std::make_shared<DisallowUsbSerialPlugin>());
@@ -57,10 +56,6 @@ ErrCode DisallowUsbSerialPlugin::CheckConflictPolicy(int32_t userId)
     policyManager->GetPolicy("", PolicyName::POLICY_ALLOWED_USB_DEVICES, allowUsbDevice);
     if (!allowUsbDevice.empty()) {
         EDMLOGE("DisallowUsbSerialPlugin policy conflict! AllowedUsbDevice: %{public}s", allowUsbDevice.c_str());
-        return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
-    }
-    if (UsbPolicyUtils::IsUsbInterceptEnabled()) {
-        EDMLOGE("DisallowUsbSerialPlugin POLICY CONFLICT! usbInterceptEnable is true");
         return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
     }
     return ERR_OK;

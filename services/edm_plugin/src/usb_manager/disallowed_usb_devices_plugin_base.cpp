@@ -225,11 +225,6 @@ ErrCode DisallowedUsbDevicesPluginBase::CheckUsbPolicyConflicts(bool &hasConflic
         hasConflict = true;
         return ERR_OK;
     }
-    if (UsbPolicyUtils::IsUsbInterceptEnabled()) {
-        EDMLOGE("%{public}s policy conflict! usbInterceptEnable.", GetPluginName().c_str());
-        hasConflict = true;
-        return ERR_OK;
-    }
     return ERR_OK;
 }
 

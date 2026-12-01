@@ -31,8 +31,6 @@ public:
 
 private:
     ErrCode CheckConflictPolicy(int32_t userId) override;
-    ErrCode CheckConflictWithUsbRestrictionPolicies();
-    ErrCode CheckConflictWithUsbDeviceListPolicies();
 };
 } // namespace EDM
 } // namespace OHOS

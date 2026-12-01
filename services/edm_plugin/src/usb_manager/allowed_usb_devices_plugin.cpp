@@ -120,10 +120,6 @@ bool AllowUsbDevicesPlugin::HasConflictWithUsbRestrictionPolicies()
 
 bool AllowUsbDevicesPlugin::HasConflictWithUsbInterceptOrSerial()
 {
-    if (UsbPolicyUtils::IsUsbInterceptEnabled()) {
-        EDMLOGE("AllowUsbDevicesPlugin POLICY CONFLICT! usbInterceptEnable.");
-        return true;
-    }
     std::string disableUsbSerial;
     IPolicyManager::GetInstance()->GetPolicy("", PolicyName::POLICY_DISALLOW_USB_SERIAL, disableUsbSerial);
     if (disableUsbSerial == "true") {
