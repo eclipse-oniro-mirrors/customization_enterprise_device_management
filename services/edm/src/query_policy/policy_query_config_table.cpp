@@ -756,12 +756,15 @@ constexpr size_t CONFIG_TABLE_SIZE = sizeof(CONFIG_TABLE) / sizeof(CONFIG_TABLE[
 
 const PolicyQueryConfigEntry* PolicyQueryConfigTable::FindConfig(uint32_t code)
 {
-    auto it = std::lower_bound(CONFIG_TABLE, CONFIG_TABLE + CONFIG_TABLE_SIZE, code,
-        [](const PolicyQueryConfigEntry &entry, uint32_t value) {
-            return entry.code < value;
-        });
-    if (it != CONFIG_TABLE + CONFIG_TABLE_SIZE && it->code == code) {
-        return it;
+    /*
+     * Linear scan, deliberately not std::lower_bound: the table is hand-maintained and entries get
+     * appended by different features, so a mistyped insertion position must not turn into a silent
+     * lookup miss for every policy except the ones that happen to stay in order.
+     */
+    for (size_t i = 0; i < CONFIG_TABLE_SIZE; ++i) {
+        if (CONFIG_TABLE[i].code == code) {
+            return &CONFIG_TABLE[i];
+        }
     }
     return nullptr;
 }
