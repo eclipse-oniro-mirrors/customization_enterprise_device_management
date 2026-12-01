@@ -32,6 +32,7 @@ namespace OHOS {
 namespace EDM {
 const bool REGISTER_RESULT = IPluginManager::GetInstance()->AddPlugin(std::make_shared<TelephonySmsPolicyPlugin>());
 const std::string PARAM_DISALLOWED_SMS = "persist.edm.sms_disable";
+const std::string PARAM_DISALLOWED_MMS = "persist.edm.mms_disable";
 const std::string PARAM_SMS_POLICY_NUMBERS_ENABLE = "persist.edm.sms_policy_numbers_enable";
 
 namespace {
@@ -95,8 +96,9 @@ ErrCode TelephonySmsPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
     HandlePolicyData &policyData, int32_t userId)
 {
     EDMLOGI("TelephonySmsPolicyPlugin OnHandlePolicy.");
-    if (system::GetBoolParameter(PARAM_DISALLOWED_SMS, false)) {
-        EDMLOGE("TelephonySmsPolicyPlugin::OnHandlePolicy failed, because sms disallow");
+    if (system::GetBoolParameter(PARAM_DISALLOWED_SMS, false) &&
+        system::GetBoolParameter(PARAM_DISALLOWED_MMS, false)) {
+        EDMLOGE("TelephonySmsPolicyPlugin::OnHandlePolicy failed, because sms and mms disallow");
         return EdmReturnErrCode::ENTERPRISE_POLICES_DENIED;
     }
     uint32_t typeCode = FUNC_TO_OPERATE(funcCode);
