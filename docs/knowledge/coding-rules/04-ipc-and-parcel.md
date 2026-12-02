@@ -182,3 +182,31 @@ for (int32_t i = 0; i < fdCount; ++i) {
 - [ ] 所有从 MessageParcel 读取的 count/size/length 值必须校验 `>= 0` 且 `<= 业务上限`
 - [ ] 上限值定义在 `EdmConstants` 或文件级 `constexpr`，不要用魔数
 - [ ] 特别注意 `ReadInt32` 后跟 `for` 循环的场景（fd、数组、字符串列表）
+
+---
+
+## 规则 4.8：IPC 接口虚方法变更必须同步所有实现类
+
+**错误根因**: 在 C++ 接口类（如 `IEdmConnectionCallback`）中新增或移除 `= 0` 纯虚方法后，未同步更新所有实现类（Stub、Proxy、Mock），导致编译错误（`override` 标注的方法在基类中不存在）或运行时回调缺失。
+
+**来源**: 2026-12-02 开发过程 — 从 `IEdmConnectionCallback` 移除 `OnFailed` 纯虚方法后，需同步修改 `EdmConnectionCallbackStub`（实现类）、`EdmConnectionCallbackProxy`（代理类）、4 个 UT Mock 类，漏改任一均导致编译失败。
+
+**必须同步的位置**:
+
+| 位置 | 说明 | 搜索关键词 |
+|------|------|-----------|
+| 接口头文件 | `= 0` 纯虚声明 | 接口类名 |
+| Stub 实现类 (`.h` + `.cpp`) | `override` 声明 + 实现 | Stub 类名 |
+| Proxy 实现类 (`.h` + `.cpp`) | `override` 声明 + IPC 序列化 | Proxy 类名 |
+| `OnRemoteRequest` switch | 回调码 case 分支 | `EdmConnectionCallbackCode` 枚举 |
+| 共享枚举 | 回调码枚举值 | 枚举类型名 |
+| UT Mock 类 | `override` 空实现 + mock 字段 | `IRemoteStub<接口名>` |
+| NAPI 参数校验 | JS 侧方法存在性校验 | `napi_get_named_property` |
+
+**检查清单**:
+- [ ] 新增/移除接口虚方法后，全局搜索 `override` + 方法名，找到所有实现类
+- [ ] 同步更新 Stub 的 `OnRemoteRequest` switch case
+- [ ] 同步更新共享回调码枚举（如 `EdmConnectionCallbackCode`）
+- [ ] 同步更新所有 UT Mock 类（搜索 `IRemoteStub<接口类名>`）
+- [ ] 同步更新 NAPI 参数校验（搜索 `napi_get_named_property` + 方法名）
+- [ ] 编译验证：漏改任何实现类都会导致编译错误

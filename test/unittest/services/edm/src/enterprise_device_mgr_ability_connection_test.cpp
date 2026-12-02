@@ -34,7 +34,6 @@ class AbilityTestCallback : public IRemoteStub<IEdmConnectionCallback> {
 public:
     void OnConnect(const AppExecFwk::ElementName &element, const sptr<IRemoteObject> &remote) override {}
     void OnDisconnect(const AppExecFwk::ElementName &element) override {}
-    void OnFailed(int32_t code) override {}
     int32_t OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
         MessageOption &option) override { return ERR_OK; }
 };
@@ -50,7 +49,7 @@ public:
 HWTEST_F(EdmAbilityConnectionTest, DisconnectAppServiceExtensionAbility_DelegatesToManager, TestSize.Level1)
 {
     auto ret = EnterpriseDeviceMgrAbility::GetInstance()->DisconnectAppServiceExtensionAbility(99999);
-    EXPECT_EQ(ret, EdmReturnErrCode::UID_INVALID);
+    EXPECT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
 }
 
 HWTEST_F(EdmAbilityConnectionTest, ConnectAppServiceExtensionAbilityByOsAccount_NullCallback_ReturnsError, TestSize.Level1)

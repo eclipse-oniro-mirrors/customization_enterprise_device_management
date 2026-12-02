@@ -17,6 +17,7 @@
 
 #include "admin_manager.h"
 #include "edm_constants.h"
+#include "edm_errors.h"
 #include "edm_log.h"
 #include "ipc_skeleton.h"
 #include "permission_checker.h"
@@ -31,6 +32,36 @@ ErrCode AbilityController::StartAbilityByAdmin(const AAFwk::Want &want, int32_t 
 bool AbilityController::VerifyPermission(const std::string &callerName)
 {
     return true;
+}
+
+ErrCode AbilityController::VerifyConnectPermission(const std::string &callerName)
+{
+    EDMLOGE("VerifyConnectPermission not supported for non-AppServiceExtension ability");
+    return EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_INVALID_TYPE;
+}
+
+ErrCode AbilityController::ConnectAbility(const AAFwk::Want &want, int32_t accountId,
+    const sptr<IEdmConnectionCallback> &callback, const std::string &adminBundleName,
+    int32_t &connectionId)
+{
+#ifdef FEATURE_PHONE_ONLY
+    EDMLOGE("ConnectAbility not supported for non-AppServiceExtension ability");
+    return EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_INVALID_TYPE;
+#else
+    EDMLOGW("AbilityController::ConnectAbility Unsupported Capabilities.");
+    return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
+#endif
+}
+
+ErrCode AbilityController::DisconnectAbility(int32_t connectionId)
+{
+#ifdef FEATURE_PHONE_ONLY
+    EDMLOGE("DisconnectAbility not supported for non-AppServiceExtension ability");
+    return EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_INVALID_TYPE;
+#else
+    EDMLOGW("AbilityController::ConnectAbility Unsupported Capabilities.");
+    return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
+#endif
 }
 } // namespace EDM
 } // namespace OHOS

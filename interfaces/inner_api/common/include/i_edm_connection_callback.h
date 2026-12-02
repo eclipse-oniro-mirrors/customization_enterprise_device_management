@@ -29,13 +29,11 @@ public:
     virtual void OnConnect(const AppExecFwk::ElementName &element,
         const sptr<IRemoteObject> &remote) = 0;
     virtual void OnDisconnect(const AppExecFwk::ElementName &element) = 0;
-    virtual void OnFailed(int32_t code) = 0;
 };
 
 enum class EdmConnectionCallbackCode : uint32_t {
     ON_CONNECT = 1,
     ON_DISCONNECT = 2,
-    ON_FAILED = 3,
 };
 } // namespace EDM
 } // namespace OHOS

@@ -32,7 +32,6 @@ class ManagerTestCallback : public IRemoteStub<IEdmConnectionCallback> {
 public:
     bool onConnectCalled = false;
     bool onDisconnectCalled = false;
-    bool onFailedCalled = false;
     void OnConnect(const AppExecFwk::ElementName &element, const sptr<IRemoteObject> &remote) override
     {
         onConnectCalled = true;
@@ -40,10 +39,6 @@ public:
     void OnDisconnect(const AppExecFwk::ElementName &element) override
     {
         onDisconnectCalled = true;
-    }
-    void OnFailed(int32_t code) override
-    {
-        onFailedCalled = true;
     }
     int32_t OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
         MessageOption &option) override
@@ -64,10 +59,10 @@ public:
     AppServiceConnectionManager* manager;
 };
 
-HWTEST_F(AppServiceConnectionManagerTest, Disconnect_NotFound_ReturnsUidInvalid, TestSize.Level1)
+HWTEST_F(AppServiceConnectionManagerTest, Disconnect_NotFound_ReturnsConnectionNotExist, TestSize.Level1)
 {
     int32_t ret = manager->DisconnectAppServiceExtensionAbility(99999);
-    EXPECT_EQ(ret, EdmReturnErrCode::UID_INVALID);
+    EXPECT_EQ(ret, EdmReturnErrCode::DISCONNECT_APP_SERVICE_EXTENSION_CONNECTION_NOT_EXIST);
 }
 
 HWTEST_F(AppServiceConnectionManagerTest, OnAdminRemoved_NoConnections_NoCrash, TestSize.Level1)

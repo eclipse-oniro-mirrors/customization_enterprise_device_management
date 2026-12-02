@@ -33,7 +33,6 @@ public:
     void OnAbilityDisconnectDone(const AppExecFwk::ElementName &element, int32_t resultCode) override;
 
 private:
-    int32_t MapErrorCode(int32_t abilityManagerCode);
     int32_t connectionId_;
     sptr<IEdmConnectionCallback> callback_;
 };

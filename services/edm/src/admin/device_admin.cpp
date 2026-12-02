@@ -51,6 +51,7 @@ bool DeviceAdmin::HasPermissionToCallServiceCode(uint32_t interfaceCode) const
         case static_cast<uint32_t>(EdmInterfaceCode::UNINSTALL_SELF):
         case static_cast<uint32_t>(EdmInterfaceCode::SUBSCRIBE_NOTIFICATION_EVENT):
         case static_cast<uint32_t>(EdmInterfaceCode::UNSUBSCRIBE_NOTIFICATION_EVENT):
+        case static_cast<uint32_t>(EdmInterfaceCode::CONNECT_APP_SERVICE_EXTENSION_ABILITY):
             return true;
         default:
             return false;

@@ -297,6 +297,9 @@ int32_t AccountManagerProxy::ConnectAppServiceExtensionAbilityByOsAccount(const 
 {
     EDMLOGI("AccountManagerProxy::ConnectAppServiceExtensionAbilityByOsAccount");
     connectionId = -1;
+    if (!EnterpriseDeviceMgrProxy::GetInstance()->IsEdmEnabled()) {
+        return EdmReturnErrCode::ADMIN_INACTIVE;
+    }
     auto remote = EnterpriseDeviceMgrProxy::GetInstance()->GetEdmRemoteObject();
     if (remote == nullptr) {
         EDMLOGE("EDM service not available");
@@ -319,6 +322,9 @@ int32_t AccountManagerProxy::ConnectAppServiceExtensionAbilityByOsAccount(const 
 int32_t AccountManagerProxy::DisconnectAppServiceExtensionAbility(int32_t connectionId)
 {
     EDMLOGI("AccountManagerProxy::DisconnectAppServiceExtensionAbility connectionId=%{public}d", connectionId);
+    if (!EnterpriseDeviceMgrProxy::GetInstance()->IsEdmEnabled()) {
+        return EdmReturnErrCode::ADMIN_INACTIVE;
+    }
     auto remote = EnterpriseDeviceMgrProxy::GetInstance()->GetEdmRemoteObject();
     if (remote == nullptr) {
         EDMLOGE("EDM service not available");

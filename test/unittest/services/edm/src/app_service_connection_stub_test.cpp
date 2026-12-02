@@ -32,8 +32,6 @@ class MockEdmConnectionCallback : public IRemoteStub<IEdmConnectionCallback> {
 public:
     bool onConnectCalled = false;
     bool onDisconnectCalled = false;
-    bool onFailedCalled = false;
-    int32_t lastFailedCode = 0;
     AppExecFwk::ElementName lastElement;
     sptr<IRemoteObject> lastRemote;
 
@@ -47,11 +45,6 @@ public:
     {
         onDisconnectCalled = true;
         lastElement = element;
-    }
-    void OnFailed(int32_t code) override
-    {
-        onFailedCalled = true;
-        lastFailedCode = code;
     }
     int32_t OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
         MessageOption &option) override
@@ -81,44 +74,11 @@ HWTEST_F(AppServiceConnectionStubTest, OnAbilityConnectDone_Success_ForwardsOnCo
     EXPECT_EQ(callback->lastRemote, remote);
 }
 
-HWTEST_F(AppServiceConnectionStubTest, OnAbilityConnectDone_Failure_ForwardsOnFailedWithMappedCode, TestSize.Level1)
+HWTEST_F(AppServiceConnectionStubTest, OnAbilityConnectDone_NonZeroResultCode_DoesNotCallOnConnect, TestSize.Level1)
 {
     AppExecFwk::ElementName element("deviceId", "com.test.bundle", "TestAbility");
     stub->OnAbilityConnectDone(element, nullptr, 16000001);
-    EXPECT_TRUE(callback->onFailedCalled);
-    EXPECT_EQ(callback->lastFailedCode, EdmReturnErrCode::ABILITY_NOT_EXIST);
-}
-
-HWTEST_F(AppServiceConnectionStubTest, OnAbilityConnectDone_InvalidType_ForwardsInvalidType, TestSize.Level1)
-{
-    AppExecFwk::ElementName element("deviceId", "com.test.bundle", "TestAbility");
-    stub->OnAbilityConnectDone(element, nullptr, 16000002);
-    EXPECT_TRUE(callback->onFailedCalled);
-    EXPECT_EQ(callback->lastFailedCode, EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_INVALID_TYPE);
-}
-
-HWTEST_F(AppServiceConnectionStubTest, OnAbilityConnectDone_NotVisible_ForwardsNotVisible, TestSize.Level1)
-{
-    AppExecFwk::ElementName element("deviceId", "com.test.bundle", "TestAbility");
-    stub->OnAbilityConnectDone(element, nullptr, 16000004);
-    EXPECT_TRUE(callback->onFailedCalled);
-    EXPECT_EQ(callback->lastFailedCode, EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_NOT_VISIBLE);
-}
-
-HWTEST_F(AppServiceConnectionStubTest, OnAbilityConnectDone_CrossUserCode_ForwardsGenericFailed, TestSize.Level1)
-{
-    AppExecFwk::ElementName element("deviceId", "com.test.bundle", "TestAbility");
-    stub->OnAbilityConnectDone(element, nullptr, 16000006);
-    EXPECT_TRUE(callback->onFailedCalled);
-    EXPECT_EQ(callback->lastFailedCode, EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_FAILED);
-}
-
-HWTEST_F(AppServiceConnectionStubTest, OnAbilityConnectDone_OtherError_ForwardsGenericFailed, TestSize.Level1)
-{
-    AppExecFwk::ElementName element("deviceId", "com.test.bundle", "TestAbility");
-    stub->OnAbilityConnectDone(element, nullptr, 99999);
-    EXPECT_TRUE(callback->onFailedCalled);
-    EXPECT_EQ(callback->lastFailedCode, EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_FAILED);
+    EXPECT_FALSE(callback->onConnectCalled);
 }
 
 HWTEST_F(AppServiceConnectionStubTest, OnAbilityDisconnectDone_ForwardsOnDisconnect, TestSize.Level1)

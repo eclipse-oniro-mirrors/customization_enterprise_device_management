@@ -42,9 +42,11 @@ public:
     void OnAdminRemoved(const std::string &adminBundleName);
 
 private:
-    AppServiceConnectionManager() = default;
+    AppServiceConnectionManager();
     ~AppServiceConnectionManager() = default;
     DISALLOW_COPY_AND_MOVE(AppServiceConnectionManager);
+
+    int32_t MapConnectSyncErrorCode(int32_t abilityManagerCode);
 
     struct ConnectionRecord {
         sptr<AppServiceConnectionStub> stub;
@@ -56,6 +58,7 @@ private:
     std::recursive_mutex mutex_;
     std::map<int32_t, ConnectionRecord> connectionMap_;
     std::atomic<int32_t> nextConnectionId_ {1};
+    std::map<int32_t, int32_t> errorCodeMap_;
 };
 } // namespace EDM
 } // namespace OHOS
