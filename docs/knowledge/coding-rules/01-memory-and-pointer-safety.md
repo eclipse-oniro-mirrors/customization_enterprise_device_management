@@ -205,3 +205,76 @@ namespace EdmConstants {
 **检查清单**:
 - [ ] 所有策略相关的大小限制、数量限制统一定义在 `EdmConstants` 命名空间
 - [ ] 不要在 addon、plugin、service 各处重复定义相同语义的常量
+
+---
+
+## 规则 1.8：错误路径必须释放已分配资源
+
+**错误根因**: `malloc`/`calloc` 分配的缓冲区在后续错误分支 `return` 时未释放，导致内存泄漏。
+
+**来源**: `51695132` — `BundleManagerProxy::InnerGetVectorFromParcelIntelligent` 中 `ParseFrom` 失败后 `free(buffer)` 遗漏。
+
+**错误写法**:
+```cpp
+char *buffer = static_cast<char *>(malloc(dataSize));
+if (buffer == nullptr) {
+    return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+}
+MessageParcel tempParcel;
+if (!tempParcel.ParseFrom(reinterpret_cast<uintptr_t>(buffer), dataSize)) {
+    EDMLOGE("Fail to ParseFrom");
+    return EdmReturnErrCode::SYSTEM_ABNORMALLY;  // buffer 未释放
+}
+// ... 正常路径 ...
+free(buffer);
+```
+
+**正确写法**: 每个错误分支都释放资源
+```cpp
+char *buffer = static_cast<char *>(malloc(dataSize));
+if (buffer == nullptr) {
+    return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+}
+MessageParcel tempParcel;
+if (!tempParcel.ParseFrom(reinterpret_cast<uintptr_t>(buffer), dataSize)) {
+    EDMLOGE("Fail to ParseFrom");
+    free(buffer);  // 错误路径也释放
+    return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+}
+// ... 正常路径 ...
+free(buffer);
+```
+
+**检查清单**:
+- [ ] 搜索所有 `malloc`/`calloc`/`new` 后的 `return` 语句，确保每个退出路径都释放资源
+- [ ] 推荐使用 RAII（`std::unique_ptr`/`std::vector`）替代裸 `malloc`，自动释放
+- [ ] 特别注意 `ParseFrom`、`memcpy_s` 等可能在 `malloc` 后失败的系统调用
+
+---
+
+## 规则 1.9：GetInstance() 返回值必须判空
+
+**错误根因**: 服务启动/关闭阶段单例可能尚未初始化或已销毁，直接使用 `GetInstance()` 返回值导致空指针解引用。
+
+**来源**: `d9217afd` — `SensitiveCallNotifyManager::GetInstance()` 返回值未判空直接调用 `ClearByApp`/`CheckAndNotify`。
+
+**错误写法**:
+```cpp
+SensitiveCallNotifyManager::GetInstance()->CheckAndNotify(sensitiveId, bundleName);
+// GetInstance() 可能返回 nullptr
+```
+
+**正确写法**:
+```cpp
+auto notifyManager = SensitiveCallNotifyManager::GetInstance();
+if (notifyManager != nullptr) {
+    notifyManager->CheckAndNotify(sensitiveId, bundleName);
+} else {
+    EDMLOGE("SensitiveCallNotifyManager instance is null, skip notify.");
+}
+```
+
+**检查清单**:
+- [ ] 所有 `XXX::GetInstance()` 调用后必须判空再使用
+- [ ] 特别注意服务 `OnStart`/`OnStop`、`OnCommonEventPackageRemoved`、`RemoveAdminAndAdminPolicy` 等启动/关闭/清理路径
+- [ ] `DelayedSingleton<XXX>::GetInstance()` 同样需要判空

@@ -326,3 +326,99 @@ plugin->OnSetExecute(...);
 - [ ] 锁转换窗口期间是否有线程可能执行危险操作（卸载/删除）？
 - [ ] 该线程是否有可检查的"最近使用时间"或引用计数？在窗口前更新它
 - [ ] 明确记录这是软保护，非硬保证——如果前置条件不满足（时间戳未更新），存在 UAF 风险
+
+---
+
+## 规则 2.12：单例初始化必须使用 `std::call_once`，禁止手写双检锁
+
+**错误根因**: 手写双检锁（DCLP）中第一次检查 `instance_ == nullptr` 在锁外执行，编译器可能重排赋值顺序，导致另一线程看到非空但未完全构造的对象。C++11 前 DCLP 无安全实现；C++11 后 `std::call_once` 是标准方案。
+
+**来源**: `7dcdb9ec` — `PluginSingleton::GetPlugin` 和 `PluginManager::GetInstance` 均使用手写 DCLP，存在数据竞争。`PluginManager` 还在锁外执行 `pluginManagerInstance_ = instance_.get()`，进一步扩大竞争窗口。
+
+**错误写法**:
+```cpp
+std::shared_ptr<PluginManager> PluginManager::GetInstance()
+{
+    if (instance_ == nullptr) {                    // 锁外检查（可能被重排）
+        std::unique_lock<std::shared_timed_mutex> autoLock(mutexLock_);
+        if (instance_ == nullptr) {
+            instance_.reset(new (std::nothrow) PluginManager());
+        }
+    }
+    IPluginManager::pluginManagerInstance_ = instance_.get();  // 锁外赋值
+    return instance_;
+}
+```
+
+**正确写法**: 使用 `std::call_once` + `std::once_flag`
+```cpp
+// header
+static std::once_flag instanceFlag_;
+static std::shared_ptr<PluginManager> instance_;
+
+// cpp
+std::once_flag PluginManager::instanceFlag_;
+
+std::shared_ptr<PluginManager> PluginManager::GetInstance()
+{
+    std::call_once(instanceFlag_, []() {
+        instance_.reset(new (std::nothrow) PluginManager());
+        IPluginManager::pluginManagerInstance_ = instance_.get();
+    });
+    return instance_;
+}
+```
+
+**检查清单**:
+- [ ] 审查所有 `if (instance_ == nullptr) { lock; if (instance_ == nullptr) { ... } }` 模式
+- [ ] 替换为 `std::call_once` + `std::once_flag`
+- [ ] 确保所有在锁内执行的赋值（如 `pluginManagerInstance_`）都放入 `call_once` lambda 内
+- [ ] `PluginSingleton<CT, DT>` 模板类的 `GetPlugin` 同样适用
+
+---
+
+## 规则 2.13：读-改-写序列必须用专用锁保护全程
+
+**错误根因**: 多步操作（获取副本→修改→持久化→写回）跨多个锁边界，各步各自加锁但序列整体无锁保护。并发调用时，两个线程可能交错执行导致丢失更新（lost update）。
+
+**来源**: `7dcdb9ec` — `AdminManager::SaveSubscribeEvents`/`RemoveSubscribeEvents` 从 `EnterpriseDeviceMgrAbility`（持 `adminLock_`）和插件回调（持 `soPinMutex_`/`policyStripes_`）两条路径调用，两者锁不同，导致 `managedEvents_` 的读改写序列交错，丢失订阅事件。
+
+**错误写法**:
+```cpp
+ErrCode AdminManager::SaveSubscribeEvents(const std::vector<uint32_t> &events,
+    const std::string &bundleName, int32_t userId)
+{
+    // 无锁保护整个序列
+    std::shared_ptr<Admin> admin = GetAdminByPkgName(bundleName, userId);  // 读
+    // ... 修改 admin->managedEvents_ ...                                     // 改
+    UpdateAdminRdb(admin);                                                   // 持久化
+    return ERR_OK;                                                           // 写回
+}
+```
+
+**正确写法**: 用专用 `recursive_mutex` 保护全程
+```cpp
+// header
+std::recursive_mutex managedEventsLock_;
+
+// cpp
+ErrCode AdminManager::SaveSubscribeEvents(const std::vector<uint32_t> &events,
+    const std::string &bundleName, int32_t userId)
+{
+    std::lock_guard<std::recursive_mutex> lock(managedEventsLock_);  // 保护全程
+    std::shared_ptr<Admin> admin = GetAdminByPkgName(bundleName, userId);
+    if (admin == nullptr) {
+        return ERR_EDM_UNKNOWN_ADMIN;
+    }
+    // ... 修改 + 持久化 + 写回 ...
+    return ERR_OK;
+}
+```
+
+**关键约束**: 该锁必须是**叶锁**（leaf lock）——持有时不得调用 `MdmEventRelayer` 或获取 `adminLock_`/`soPinMutex_`，否则引入锁顺序依赖和死锁风险。
+
+**检查清单**:
+- [ ] 识别所有"读取共享状态→修改→持久化→写回"的多步序列
+- [ ] 确认序列是否从不同锁上下文被调用（如 `adminLock_` vs `soPinMutex_`）
+- [ ] 如果是，引入专用 `recursive_mutex` 保护全程
+- [ ] 声明该锁为叶锁，持有时禁止获取其他业务锁

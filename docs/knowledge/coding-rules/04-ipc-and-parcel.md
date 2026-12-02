@@ -147,3 +147,38 @@ if (size == 0) {
 - [ ] 审查所有无符号类型的比较，`< 0` 是无意义的
 - [ ] 检查意图应该是 `== 0` 还是 `> MAX`，修正比较表达式
 - [ ] `std::streamsize` 是有符号类型，可以做 `<= 0` 但要区分 `== 0` 和 `< 0`
+
+---
+
+## 规则 4.7：MessageParcel 中的 count/fdCount 必须校验上限
+
+**错误根因**: 从 MessageParcel 读取的 count 值（如 fd 数量、数组长度）未设上限，攻击者可构造超大 count 导致后续循环耗尽资源（fd、内存）。
+
+**来源**: `51695132` — `InstallParamSerializer::GetPolicy` 中 `fdCount` 从 parcel 读取后直接用于循环 `ReadFileDescriptor`，无上限校验。
+
+**错误写法**:
+```cpp
+int32_t fdCount = data.ReadInt32();
+for (int32_t i = 0; i < fdCount; ++i) {
+    result.hapFds.emplace_back(data.ReadFileDescriptor());  // fdCount 无上限
+}
+```
+
+**正确写法**:
+```cpp
+constexpr int32_t MAX_FD_COUNT = 200;
+
+int32_t fdCount = data.ReadInt32();
+if (fdCount < 0 || fdCount > MAX_FD_COUNT) {
+    EDMLOGE("fdCount invalid: %{public}d", fdCount);
+    return false;
+}
+for (int32_t i = 0; i < fdCount; ++i) {
+    result.hapFds.emplace_back(data.ReadFileDescriptor());
+}
+```
+
+**检查清单**:
+- [ ] 所有从 MessageParcel 读取的 count/size/length 值必须校验 `>= 0` 且 `<= 业务上限`
+- [ ] 上限值定义在 `EdmConstants` 或文件级 `constexpr`，不要用魔数
+- [ ] 特别注意 `ReadInt32` 后跟 `for` 循环的场景（fd、数组、字符串列表）
