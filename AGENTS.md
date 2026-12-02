@@ -170,16 +170,22 @@
 | 编写或修改涉及内存分配/指针的代码 | `docs/knowledge/coding-rules/01-memory-and-pointer-safety.md` |
 | 新增或修改错误码 | `docs/knowledge/coding-rules/07-error-code-conventions.md` |
 | 代码检视（通用） | `docs/knowledge/coding-rules/08-return-value-checking.md` |
+| 编写或修改涉及安全/隐私的代码（PII日志、返回值隐私字段、身份校验、UID校验） | `docs/knowledge/coding-rules/09-security-and-privacy.md` |
 
-### 高频错误 Top 5（代码检视重点）
+### 高频错误 Top 10（代码检视重点）
 
 | 排名 | 错误模式 | 检查方法 |
 |------|---------|---------|
 | 1 | 返回值未校验（napi/系统调用/文件操作） | 搜索 `napi_`、`LoadFromFile`、`->Get`/`->Set` 调用，确认返回值已校验 |
-| 2 | 错误码类型不一致（STRING vs NUMBER） | 新接口 `AddonMethodSign.errcodeType` 必须为 `NUMBER` |
-| 3 | 权限配置错误（策略码-权限映射） | Query 的 `GetPermission` 返回值须与 Plugin 的 `permissionConfig_` 一致 |
-| 4 | 字段缺失/null 时强制要求导致失败 | cJSON 新增字段须选填，缺失时用默认值 |
-| 5 | detached 线程捕获 this / 锁内初始化 | 检查 `std::thread(...).detach()` 和锁内 `GetInstance()` 调用 |
+| 2 | 错误码分层/语义/返回方式不一致 | 401 仅限 NAPI 层同步返回（07-07）；禁止 9200007 用 9200016（07-08）；异步 API 非 401 须异步返回（07-09）；子系统错误码须语义映射（07-05） |
+| 3 | 权限配置错误（策略码-权限映射） | Query 的 `GetPermission` 返回值须与 Plugin 的 `permissionConfig_` 一致；v12+ API 须用 `PERMISSION_TAG_VERSION_12`（见 05-08） |
+| 4 | 序列化残留数据导致策略"复活" | `Serialize` 空数据时须 `policy=""`；`Deserialize` 开头须 `dataObj.clear()`（见 06-07） |
+| 5 | 单例并发安全（DCLP/读改写序列） | 禁止手写双检锁，须用 `std::call_once`（见 02-12）；读改写序列须专用锁全程保护（见 02-13） |
+| 6 | PII 数据写入日志或返回值 | 电话号码/MAC地址/token 禁止 `EDMLOGI` 输出；Marshalling 结构体禁含未使用 PII 字段（见 09-01/09-02） |
+| 7 | 错误路径资源未释放 / GetInstance 未判空 | `malloc` 后每个 `return` 须 `free`（见 01-08）；`GetInstance()` 须判空（见 01-09） |
+| 8 | userId 校验混淆负数和零 | `< 0` → `PARAMETER_VERIFICATION_FAILED`；`== 0` → `UID_INVALID`；须额外校验账号存在性（见 07-06） |
+| 9 | 配置文件读取无大小上限 | `tellg()` 须用 `std::streamsize` 接收并校验 `<= 0 || > MAX`（见 06-06） |
+| 10 | 依赖服务后启动时策略丢失 | `SetOtherModulePolicy` 的插件须实现 `OnOtherServiceStart` 恢复策略（见 05-09） |
 
 ---
 

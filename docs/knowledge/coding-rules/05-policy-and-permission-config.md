@@ -187,3 +187,55 @@ void OnCommonEventPackageAdded(...) {
 - [ ] 所有涉及应用安装/卸载的策略，必须同时处理 `BUNDLE_ADDED` 和 `BUNDLE_REMOVED`
 - [ ] 卸载重装场景测试：卸载应用 → 重装 → 验证策略是否恢复
 - [ ] 恢复策略时遍历所有管理员
+
+---
+
+## 规则 5.9：依赖其他系统服务的策略必须注册 `OnOtherServiceStart` 恢复策略
+
+**错误根因**: EDM 服务先于依赖的系统服务（如 netfirewall、USB service）启动。依赖服务启动后，EDM 未重新应用已存储的策略，导致策略丢失。
+
+**来源**: `52cb60e2` — `DisallowedPacketFilteringPlugin` 通过 `SetOtherModulePolicy` 调用 netfirewall 服务设置策略。netfirewall 后于 EDM 启动时，策略未重新应用。
+
+**错误写法**: 仅在 `OnHandlePolicy` 中调用 `SetOtherModulePolicy`，未注册服务启动监听
+```cpp
+ErrCode DisallowedPacketFilteringPlugin::SetOtherModulePolicy(bool data, int32_t userId)
+{
+    // 设置策略到 netfirewall，但 netfirewall 未启动时失败
+    auto client = std::make_shared<NetFirewallClient>();
+    return client->SetDisallowedStatus(data);
+}
+// 未实现 OnOtherServiceStart，netfirewall 启动后策略丢失
+```
+
+**正确写法**: 实现 `OnOtherServiceStart` + 注册 `AddSystemAbilityListener`
+```cpp
+// plugin header
+void OnOtherServiceStart(int32_t systemAbilityId) override;
+
+// plugin cpp
+void DisallowedPacketFilteringPlugin::OnOtherServiceStart(int32_t systemAbilityId)
+{
+    // 从 PolicyManager 读取已存储的策略并重新应用
+    auto policyManager = IPolicyManager::GetInstance();
+    std::string policyValue;
+    policyManager->GetPolicy(POLICY_DISALLOWED_PACKET_FILTERING, policyValue, ...);
+    if (!policyValue.empty()) {
+        SetOtherModulePolicy(policyValue == "true", ...);
+    }
+}
+
+// EnterpriseDeviceMgrAbility::AddOnAddSystemAbilityFuncMap
+addSystemAbilityFuncMap_[COMM_FIREWALL_MANAGER_SYS_ABILITY_ID] =
+    [](EnterpriseDeviceMgrAbility* that, int32_t systemAbilityId, const std::string &deviceId) {
+        that->CallOnOtherServiceStart(EdmInterfaceCode::DISALLOWED_PACKET_FILTERING);
+    };
+// AddSystemAbilityListeners
+AddSystemAbilityListener(COMM_FIREWALL_MANAGER_SYS_ABILITY_ID);
+```
+
+**检查清单**:
+- [ ] 策略插件如果通过 `SetOtherModulePolicy` 调用其他 SA，必须实现 `OnOtherServiceStart`
+- [ ] 在 `EnterpriseDeviceMgrAbility::AddOnAddSystemAbilityFuncMap` 中注册对应 SA ID 的回调
+- [ ] 在 `AddSystemAbilityListeners` 中添加 `AddSystemAbilityListener(SA_ID)`
+- [ ] `OnOtherServiceStart` 中从 `PolicyManager` 读取已存储策略并重新应用
+- [ ] 启动顺序测试：先启动 EDM（设置策略→SA 未启动），再启动依赖 SA（验证策略恢复）
