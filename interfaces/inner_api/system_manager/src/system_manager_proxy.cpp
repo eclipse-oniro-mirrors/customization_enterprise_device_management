@@ -521,6 +521,17 @@ ErrCode SystemManagerProxy::OpenFontFile(const std::string &fontPath, int32_t &f
         EDMLOGE("open font file failed due to invalid path, errno: %{public}d", errno);
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
+    std::string filePath(realPath);
+    size_t pos = filePath.find_last_of('/');
+    if (pos == std::string::npos || pos == filePath.size() - 1) {
+        EDMLOGE("invalid font file path");
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
+    std::string fileName = filePath.substr(pos + 1);
+    if (fileName == "." || fileName == "..") {
+        EDMLOGE("invalid font file name");
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
     fd = open(realPath, O_RDONLY | O_NOFOLLOW);
     if (fd < 0) {
         EDMLOGE("open font file failed, errno: %{public}d", errno);
