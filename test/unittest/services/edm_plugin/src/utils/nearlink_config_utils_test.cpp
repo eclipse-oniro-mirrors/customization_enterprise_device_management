@@ -93,6 +93,23 @@ HWTEST_F(NearlinkConfigUtilsTest, TestIsProtocolExistEmptyItem, TestSize.Level1)
 }
 
 /**
+ * @tc.name: TestIsProtocolExistNonStringItem
+ * @tc.desc: Test NearlinkConfigUtils::IsProtocolExist skips array entries without a string value.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NearlinkConfigUtilsTest, TestIsProtocolExistNonStringItem, TestSize.Level1)
+{
+    NearlinkConfigUtils utils;
+    cJSON *userItem = cJSON_CreateArray();
+    cJSON_AddItemToArray(userItem, cJSON_CreateNumber(1));
+    cJSON_AddItemToArray(userItem, cJSON_CreateObject());
+    cJSON_AddItemToArray(userItem, cJSON_CreateString(TEST_SSAP.c_str()));
+    EXPECT_TRUE(utils.IsProtocolExist(TEST_SSAP, userItem));
+    EXPECT_FALSE(utils.IsProtocolExist(TEST_TRANSFER, userItem));
+    cJSON_Delete(userItem);
+}
+
+/**
  * @tc.name: TestAddProtocolAlreadyExists
  * @tc.desc: Test AddProtocol reports success without touching an existing entry.
  * @tc.type: FUNC
@@ -226,6 +243,29 @@ HWTEST_F(NearlinkConfigUtilsTest, TestQueryProtocolsWithoutDenyList, TestSize.Le
     std::vector<int32_t> protocols;
     EXPECT_TRUE(utils.QueryProtocols(TEST_USER_ID, protocols));
     EXPECT_TRUE(protocols.empty());
+}
+
+/**
+ * @tc.name: TestQueryProtocolsNonStringItem
+ * @tc.desc: Test QueryProtocols skips stored entries without a string value instead of dereferencing them.
+ * @tc.type: FUNC
+ */
+HWTEST_F(NearlinkConfigUtilsTest, TestQueryProtocolsNonStringItem, TestSize.Level1)
+{
+    NearlinkConfigUtils utils;
+    cJSON *root = cJSON_CreateObject();
+    cJSON *denyList = cJSON_CreateObject();
+    cJSON *userItem = cJSON_CreateArray();
+    cJSON_AddItemToArray(userItem, cJSON_CreateNumber(1));
+    cJSON_AddItemToArray(userItem, cJSON_CreateObject());
+    cJSON_AddItemToArray(userItem, cJSON_CreateString(TEST_TRANSFER.c_str()));
+    cJSON_AddItemToObject(denyList, TEST_USER_ID.c_str(), userItem);
+    cJSON_AddItemToObject(root, DENY_LIST_KEY, denyList);
+    utils.root_ = root;
+    std::vector<int32_t> protocols;
+    EXPECT_TRUE(utils.QueryProtocols(TEST_USER_ID, protocols));
+    ASSERT_EQ(protocols.size(), 1u);
+    EXPECT_EQ(protocols[0], static_cast<int32_t>(NearlinkProtocol::DATA_TRANSFER));
 }
 
 /**
