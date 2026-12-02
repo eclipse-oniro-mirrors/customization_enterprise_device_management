@@ -78,20 +78,6 @@ HWTEST_F(DisallowRecentTasksPluginTest, TestOnSetPolicy, TestSize.Level1)
 }
 
 /**
- * @tc.name: TestOnHandlePolicyDone
- * @tc.desc: Test DisallowRecentTasksPlugin::OnHandlePolicyDone function.
- * @tc.type: FUNC
- */
-HWTEST_F(DisallowRecentTasksPluginTest, TestOnHandlePolicyDone, TestSize.Level1)
-{
-    auto plugin = std::make_shared<DisallowRecentTasksPlugin>();
-    std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
-        EdmInterfaceCode::DISALLOW_RECENT_TASKS);
-    plugin->OnHandlePolicyDone(funcCode, "testAdmin", true, DEFAULT_USER_ID);
-    plugin->OnHandlePolicyDone(funcCode, "testAdmin", false, DEFAULT_USER_ID);
-}
-
-/**
  * @tc.name: TestOnAdminRemove
  * @tc.desc: Test DisallowRecentTasksPlugin::OnAdminRemove function.
  * @tc.type: FUNC
@@ -99,6 +85,10 @@ HWTEST_F(DisallowRecentTasksPluginTest, TestOnHandlePolicyDone, TestSize.Level1)
 HWTEST_F(DisallowRecentTasksPluginTest, TestOnAdminRemove, TestSize.Level1)
 {
     auto plugin = std::make_shared<DisallowRecentTasksPlugin>();
+    std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::DISALLOW_RECENT_TASKS);
+    plugin->OnHandlePolicyDone(funcCode, "testAdmin", true, DEFAULT_USER_ID);
+    plugin->OnHandlePolicyDone(funcCode, "testAdmin", false, DEFAULT_USER_ID);
     bool data = true;
     bool mergeData = false;
     system::SetParameter(PARAM_RECENT_TASKS_DISABLE, "true");
