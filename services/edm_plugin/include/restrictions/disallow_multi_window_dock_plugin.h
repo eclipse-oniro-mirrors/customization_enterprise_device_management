@@ -23,6 +23,12 @@ namespace EDM {
 class DisallowMultiWindowDockPlugin : public BasicBoolPlugin {
 public:
     DisallowMultiWindowDockPlugin();
+
+    void OnHandlePolicyDone(std::uint32_t funcCode, const std::string &adminName, bool isGlobalChanged,
+        int32_t userId) override;
+
+private:
+    ErrCode OnAdminRemove(const std::string &adminName, bool &data, bool &mergeData, int32_t userId) override;
 };
 } // namespace EDM
 } // namespace OHOS

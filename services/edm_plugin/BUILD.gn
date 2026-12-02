@@ -160,6 +160,7 @@ ohos_shared_library("device_core_plugin") {
       "./src/security_manager/snapshot_skip_plugin.cpp",
       "./src/utils/allowed_app_distribution_types_utils.cpp",
       "./src/utils/battery_utils.cpp",
+      "./src/utils/gesture_policy_utils.cpp",
       "./src/restrictions/disallow_screen_record_for_account_plugin.cpp",
       "./src/restrictions/disallow_screen_shot_for_account_plugin.cpp",
     ]

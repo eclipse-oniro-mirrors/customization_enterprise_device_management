@@ -15,7 +15,9 @@
 
 #include <gtest/gtest.h>
 
+#define private public
 #include "disallow_recent_tasks_plugin.h"
+#undef private
 #include "edm_ipc_interface_code.h"
 #include "parameters.h"
 #include "utils.h"
@@ -73,6 +75,36 @@ HWTEST_F(DisallowRecentTasksPluginTest, TestOnSetPolicy, TestSize.Level1)
     ASSERT_EQ(ret, ERR_OK);
     ASSERT_TRUE(handlePolicyDataAfterSet.isChanged);
     ASSERT_EQ(system::GetParameter(PARAM_RECENT_TASKS_DISABLE, "true"), "false");
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyDone
+ * @tc.desc: Test DisallowRecentTasksPlugin::OnHandlePolicyDone function.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowRecentTasksPluginTest, TestOnHandlePolicyDone, TestSize.Level1)
+{
+    auto plugin = std::make_shared<DisallowRecentTasksPlugin>();
+    std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::DISALLOW_RECENT_TASKS);
+    plugin->OnHandlePolicyDone(funcCode, "testAdmin", true, DEFAULT_USER_ID);
+    plugin->OnHandlePolicyDone(funcCode, "testAdmin", false, DEFAULT_USER_ID);
+}
+
+/**
+ * @tc.name: TestOnAdminRemove
+ * @tc.desc: Test DisallowRecentTasksPlugin::OnAdminRemove function.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowRecentTasksPluginTest, TestOnAdminRemove, TestSize.Level1)
+{
+    auto plugin = std::make_shared<DisallowRecentTasksPlugin>();
+    bool data = true;
+    bool mergeData = false;
+    system::SetParameter(PARAM_RECENT_TASKS_DISABLE, "true");
+    ErrCode ret = plugin->OnAdminRemove("testAdmin", data, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, ERR_OK);
+    EXPECT_EQ(system::GetParameter(PARAM_RECENT_TASKS_DISABLE, "true"), "false");
 }
 } // namespace TEST
 } // namespace EDM
