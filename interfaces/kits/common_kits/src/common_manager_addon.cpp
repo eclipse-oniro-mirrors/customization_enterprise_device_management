@@ -19,6 +19,7 @@
 #include "napi_edm_adapter.h"
 #include "managed_feature.h"
 #include "managed_policy.h"
+#include "notification_received_info.h"
 #include "result.h"
 #include "startup_scene.h"
 #include "edm_constants.h"
@@ -42,6 +43,9 @@ napi_value CommonManagerAddon::Init(napi_env env, napi_value exports)
     napi_value nQueryPolicy = nullptr;
     NAPI_CALL(env, napi_create_object(env, &nQueryPolicy));
     CreateQueryPolicyObject(env, nQueryPolicy);
+    napi_value nSlotType = nullptr;
+    NAPI_CALL(env, napi_create_object(env, &nSlotType));
+    CreateSlotTypeObject(env, nSlotType);
 
     napi_property_descriptor property[] = {
         DECLARE_NAPI_FUNCTION("isFeatureSupported", IsFeatureSupported),
@@ -50,6 +54,7 @@ napi_value CommonManagerAddon::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_PROPERTY("StartupScene", nStartupScene),
         DECLARE_NAPI_PROPERTY("ManagedFeature", nManagedFeature),
         DECLARE_NAPI_PROPERTY("QueryPolicy", nQueryPolicy),
+        DECLARE_NAPI_PROPERTY("SlotType", nSlotType),
     };
     NAPI_CALL(env, napi_define_properties(env, exports, sizeof(property) / sizeof(property[0]), property));
     return exports;
@@ -190,6 +195,18 @@ void CommonManagerAddon::CreateQueryPolicyObject(napi_env env, napi_value value)
     NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
         static_cast<int32_t>(QueryPolicy::ALL), &nAll));
     NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "ALL", nAll));
+}
+
+void CommonManagerAddon::CreateSlotTypeObject(napi_env env, napi_value value)
+{
+    napi_value nNormal;
+    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
+        static_cast<int32_t>(SlotType::NORMAL), &nNormal));
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "NORMAL", nNormal));
+    napi_value nLiveView;
+    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
+        static_cast<int32_t>(SlotType::LIVE_VIEW), &nLiveView));
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "LIVE_VIEW", nLiveView));
 }
 
 static napi_module g_commonManagerServiceModule = {

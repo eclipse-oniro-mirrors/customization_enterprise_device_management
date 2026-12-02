@@ -20,7 +20,7 @@ namespace EDM {
 bool NotificationReceivedInfo::Marshalling(Parcel &parcel) const
 {
     return parcel.WriteString(hashCode) && parcel.WriteString(bundleName) && parcel.WriteInt32(appIndex) &&
-           parcel.WriteString(appName);
+           parcel.WriteString(appName) && parcel.WriteInt32(slotType);
 }
 
 NotificationReceivedInfo *NotificationReceivedInfo::Unmarshalling(Parcel &parcel)
@@ -30,7 +30,8 @@ NotificationReceivedInfo *NotificationReceivedInfo::Unmarshalling(Parcel &parcel
         return nullptr;
     }
     bool ret = parcel.ReadString(info->hashCode) && parcel.ReadString(info->bundleName) &&
-        parcel.ReadInt32(info->appIndex) && parcel.ReadString(info->appName);
+        parcel.ReadInt32(info->appIndex) && parcel.ReadString(info->appName) &&
+        parcel.ReadInt32(info->slotType);
     if (!ret) {
         delete info;
         return nullptr;

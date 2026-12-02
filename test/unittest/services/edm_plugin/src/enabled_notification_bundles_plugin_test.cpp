@@ -128,7 +128,7 @@ HWTEST_F(EnabledNotificationBundlesPluginTest, OnSetPolicy_004, TestSize.Level1)
     std::vector<std::string> currentData;
     std::vector<std::string> mergeData;
     EXPECT_EQ(plugin.OnSetPolicy(data, currentData, mergeData, -1),
-        EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+        EdmReturnErrCode::UID_INVALID);
     EXPECT_EQ(plugin.OnSetPolicy(data, currentData, mergeData, 0), EdmReturnErrCode::UID_INVALID);
     EXPECT_TRUE(plugin.pushedLists_.empty());
     EXPECT_TRUE(currentData.empty());
@@ -280,7 +280,7 @@ HWTEST_F(EnabledNotificationBundlesPluginTest, OnRemovePolicy_004, TestSize.Leve
     std::vector<std::string> currentData = {"com.example.a"};
     std::vector<std::string> mergeData = {"com.example.a"};
     EXPECT_EQ(plugin.OnRemovePolicy(data, currentData, mergeData, -1),
-        EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+        EdmReturnErrCode::UID_INVALID);
     EXPECT_EQ(plugin.OnRemovePolicy(data, currentData, mergeData, 0), EdmReturnErrCode::UID_INVALID);
     EXPECT_TRUE(plugin.pushedLists_.empty());
     std::vector<std::string> emptyData;
@@ -353,7 +353,7 @@ HWTEST_F(EnabledNotificationBundlesPluginTest, OnAdminRemove_003, TestSize.Level
     std::vector<std::string> data;
     std::vector<std::string> mergeData;
     EXPECT_EQ(plugin.OnAdminRemove("com.example.mdm", data, mergeData, -1),
-        EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+        EdmReturnErrCode::UID_INVALID);
     EXPECT_EQ(plugin.OnAdminRemove("com.example.mdm", data, mergeData, 0), EdmReturnErrCode::UID_INVALID);
     EXPECT_TRUE(plugin.pushedLists_.empty());
 }

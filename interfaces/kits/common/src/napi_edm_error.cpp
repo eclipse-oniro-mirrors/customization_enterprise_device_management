@@ -152,6 +152,11 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_NOT_VISIBLE, "Cannot start an invisible component."},
     {EdmReturnErrCode::UNINSTALL_SELF_FAILED, "Failed to uninstall the device administrator application."},
     {EdmReturnErrCode::DNS_CACHE_NOT_EXIST, "DNS cache does not exist."},
+    {EdmReturnErrCode::NOTIFICATION_SYSTEM_LIVE_VIEW_NOT_REMOVABLE,
+        "The system Live View cannot be deleted."},
+    {EdmReturnErrCode::NOTIFICATION_USER_DELETABLE_ONLY,
+        "Only the user can delete this notification."},
+    {EdmReturnErrCode::NOTIFICATION_NOT_EXIST, "The notification does not exist."},
 };
 
 napi_value CreateError(napi_env env, ErrCode errorCode, ErrcodeType errcodeType)
