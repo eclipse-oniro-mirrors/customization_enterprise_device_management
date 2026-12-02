@@ -125,7 +125,7 @@ void SetBrowserPoliciesPlugin::NotifyPolicyChanged(ErrCode ret, const std::strin
 ErrCode SetBrowserPoliciesPlugin::UpdateCurrentAndMergePolicy(cJSON* currentPolicies, cJSON* mergePolicies,
     HandlePolicyData &policyData)
 {
-    cJSON* currentItem;
+    cJSON* currentItem = nullptr;
     cJSON_ArrayForEach(currentItem, currentPolicies) {
         cJSON* policies = cJSON_Duplicate(currentItem, true);
         if (!cJSON_HasObjectItem(mergePolicies, currentItem->string)) {
@@ -134,13 +134,14 @@ ErrCode SetBrowserPoliciesPlugin::UpdateCurrentAndMergePolicy(cJSON* currentPoli
             }
             continue;
         }
-        cJSON* policyItem;
+        cJSON* policyItem = nullptr;
         cJSON_ArrayForEach(policyItem, policies) {
             cJSON* policy = cJSON_Duplicate(policyItem, true);
             if (!cJSON_AddItemToObject(mergePolicies->child, policyItem->string, policy)) {
                 cJSON_Delete(policy);
             }
         }
+        cJSON_Delete(policies);
     }
 
     auto serializer = CjsonSerializer::GetInstance();

@@ -258,8 +258,8 @@ napi_value BundleManagerAddon::InstallCommon(napi_env env, napi_callback_info in
     if (!CheckAndParseInstallParamType(env, argc, argv, asyncCallbackInfo, isSupportCallback, errcodeType)) {
         if (asyncCallbackInfo->callback != nullptr) {
             NAPI_CALL(env, napi_delete_reference(env, asyncCallbackInfo->callback));
+            asyncCallbackInfo->callback = nullptr;
         }
-        callbackPtr.release();
         return nullptr;
     }
 
