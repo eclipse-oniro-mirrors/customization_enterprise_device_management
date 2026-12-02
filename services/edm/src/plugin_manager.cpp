@@ -185,6 +185,8 @@ std::vector<uint32_t> PluginManager::sysServiceSoCodes_ = {
     EdmInterfaceCode::OPTIMIZATION_BATTERY_EXCLUSION_APPS,
     EdmInterfaceCode::ENABLED_NOTIFICATION_BUNDLES,
     EdmInterfaceCode::INSTALL_DEVICE_CERTIFICATE,
+    EdmInterfaceCode::ALLOWED_ODD_BURN_APPS,
+    EdmInterfaceCode::ALLOWED_ODD_ERASE_APPS,
 };
 
 std::vector<uint32_t> PluginManager::needExtraSoCodes_ = {

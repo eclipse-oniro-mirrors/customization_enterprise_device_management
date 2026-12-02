@@ -112,6 +112,9 @@ public:
     bool IsOptimizationBatteryExcluded(const std::string &bundleName);
     int32_t AddOrRemoveEnabledNotificationBundles(MessageParcel &data, FuncOperateType operateType);
     int32_t GetEnabledNotificationBundles(MessageParcel &data, std::vector<std::string> &bundleNames);
+    int32_t AddOrRemoveAllowedOddApps(MessageParcel &data, FuncOperateType operateType, EdmInterfaceCode code);
+    int32_t GetAllowedOddApps(MessageParcel &data, std::vector<std::string> &apps, EdmInterfaceCode code);
+    bool IsAllowedOddApp(int32_t controlType, const std::string &appIdentifier);
 private:
     static std::shared_ptr<ApplicationManagerProxy> instance_;
     static std::once_flag flag_;
