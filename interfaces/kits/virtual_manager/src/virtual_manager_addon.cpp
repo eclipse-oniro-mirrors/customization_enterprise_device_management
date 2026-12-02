@@ -33,6 +33,9 @@ napi_value VirtualManagerAddon::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("addAllowedInstallApps", AddAllowedInstallApps),
         DECLARE_NAPI_FUNCTION("removeAllowedInstallApps", RemoveAllowedInstallApps),
         DECLARE_NAPI_FUNCTION("getAllowedInstallApps", GetAllowedInstallApps),
+        DECLARE_NAPI_FUNCTION("addDisallowedUninstallApps", AddDisallowedUninstallApps),
+        DECLARE_NAPI_FUNCTION("removeDisallowedUninstallApps", RemoveDisallowedUninstallApps),
+        DECLARE_NAPI_FUNCTION("getDisallowedUninstallApps", GetDisallowedUninstallApps),
     };
     NAPI_CALL(env, napi_define_properties(env, exports, sizeof(property) / sizeof(property[0]), property));
     return exports;
@@ -170,6 +173,152 @@ napi_value VirtualManagerAddon::GetAllowedInstallApps(napi_env env, napi_callbac
         NAPI_CALL(env, napi_set_element(env, appList, i, item));
     }
     return appList;
+}
+
+napi_value VirtualManagerAddon::AddDisallowedUninstallApps(napi_env env, napi_callback_info info)
+{
+    EDMLOGI("VirtualManagerAddon::AddDisallowedUninstallApps called");
+    return AddOrRemoveDisallowedUninstallApps(env, info, true);
+}
+
+napi_value VirtualManagerAddon::RemoveDisallowedUninstallApps(napi_env env, napi_callback_info info)
+{
+    EDMLOGI("VirtualManagerAddon::RemoveDisallowedUninstallApps called");
+    return AddOrRemoveDisallowedUninstallApps(env, info, false);
+}
+
+napi_value VirtualManagerAddon::AddOrRemoveDisallowedUninstallApps(napi_env env, napi_callback_info info, bool isAdd)
+{
+    auto convertPackageNames2Data = [](napi_env env, napi_value argv, MessageParcel &data,
+        const AddonMethodSign &methodSign) -> ErrCode {
+            std::vector<std::string> packageNames;
+            int32_t parseRet = ParsePackageNameArray(env, packageNames, argv);
+            if (FAILED(parseRet)) {
+                EDMLOGE("parameter parse error");
+                return parseRet;
+            }
+            if (packageNames.empty()) {
+                EDMLOGE("packageNames array is empty");
+                return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+            }
+            if (!ArrayStringSerializer::GetInstance()->WritePolicy(data, packageNames)) {
+                EDMLOGE("WritePolicy failed");
+                return EdmReturnErrCode::EXECUTE_TIME_OUT;
+            }
+            for (auto &packageName : packageNames) {
+                EdmUtils::ClearString(packageName);
+            }
+            return ERR_OK;
+    };
+    AddonMethodSign addonMethodSign;
+    addonMethodSign.argsType = {EdmAddonCommonType::CUSTOM, EdmAddonCommonType::USERID};
+    addonMethodSign.argsConvert = {convertPackageNames2Data, nullptr};
+    addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
+    addonMethodSign.errcodeType = ErrcodeType::NUMBER;
+    addonMethodSign.name = (isAdd ? "addDisallowedUninstallApps" : "removeDisallowedUninstallApps");
+    AdapterAddonData adapterAddonData{};
+    napi_value result = JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData);
+    if (result == nullptr) {
+        return nullptr;
+    }
+    auto proxy = VirtualManagerProxy::GetVirtualManagerProxy();
+    if (proxy == nullptr) {
+        EDMLOGE("can not get VirtualManagerProxy");
+        napi_throw(env, CreateError(env, EdmReturnErrCode::EXECUTE_TIME_OUT, addonMethodSign.errcodeType));
+        return nullptr;
+    }
+    int32_t ret = ERR_OK;
+    if (isAdd) {
+        ret = proxy->AddDisallowedUninstallApps(adapterAddonData.data);
+    } else {
+        ret = proxy->RemoveDisallowedUninstallApps(adapterAddonData.data);
+    }
+    if (FAILED(ret)) {
+        napi_throw(env, CreateError(env, ret, addonMethodSign.errcodeType));
+    }
+    return nullptr;
+}
+
+napi_value VirtualManagerAddon::GetDisallowedUninstallApps(napi_env env, napi_callback_info info)
+{
+    EDMLOGI("VirtualManagerAddon::GetDisallowedUninstallApps called");
+    AddonMethodSign addonMethodSign;
+    addonMethodSign.name = "getDisallowedUninstallApps";
+    addonMethodSign.argsType = {EdmAddonCommonType::USERID, EdmAddonCommonType::QUERY_POLICY};
+    addonMethodSign.defaultArgSize = 1;
+    addonMethodSign.methodAttribute = MethodAttribute::GET;
+    addonMethodSign.errcodeType = ErrcodeType::NUMBER;
+    AdapterAddonData adapterAddonData{};
+    napi_value result = JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData);
+    if (result == nullptr) {
+        return nullptr;
+    }
+    auto proxy = VirtualManagerProxy::GetVirtualManagerProxy();
+    if (proxy == nullptr) {
+        EDMLOGE("can not get VirtualManagerProxy");
+        napi_throw(env, CreateError(env, EdmReturnErrCode::EXECUTE_TIME_OUT, addonMethodSign.errcodeType));
+        return nullptr;
+    }
+    int32_t ret = proxy->GetDisallowedUninstallApps(adapterAddonData.data, adapterAddonData.reply);
+    if (FAILED(ret)) {
+        napi_throw(env, CreateError(env, ret, addonMethodSign.errcodeType));
+        return nullptr;
+    }
+    std::vector<std::string> packageNames;
+    if (!ArrayStringSerializer::GetInstance()->GetPolicy(adapterAddonData.reply, packageNames)) {
+        EDMLOGE("GetDisallowedUninstallApps GetPolicy failed");
+        napi_throw(env, CreateError(env, EdmReturnErrCode::EXECUTE_TIME_OUT, addonMethodSign.errcodeType));
+        return nullptr;
+    }
+    EDMLOGI("VirtualManagerAddon::GetDisallowedUninstallApps return size: %{public}zu", packageNames.size());
+    napi_value jsList = nullptr;
+    NAPI_CALL(env, napi_create_array_with_length(env, packageNames.size(), &jsList));
+    for (size_t i = 0; i < packageNames.size(); i++) {
+        napi_value item = nullptr;
+        NAPI_CALL(env, napi_create_string_utf8(env, packageNames[i].c_str(), NAPI_AUTO_LENGTH, &item));
+        NAPI_CALL(env, napi_set_element(env, jsList, i, item));
+        EdmUtils::ClearString(packageNames[i]);
+    }
+    return jsList;
+}
+
+int32_t VirtualManagerAddon::ParsePackageNameArray(napi_env env, std::vector<std::string> &packageNames,
+    napi_value object)
+{
+    bool isArray = false;
+    napi_is_array(env, object, &isArray);
+    if (!isArray) {
+        return EdmReturnErrCode::PARAM_ERROR;
+    }
+    uint32_t arrayLength = 0;
+    napi_get_array_length(env, object, &arrayLength);
+    if (arrayLength > EdmConstants::DISALLOWED_UNINSTALL_APPS_MAX_SIZE) {
+        EDMLOGE("ParsePackageNameArray: arrayLength=%{public}u is too large", arrayLength);
+        return EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
+    }
+    for (uint32_t i = 0; i < arrayLength; i++) {
+        napi_value value = nullptr;
+        napi_get_element(env, object, i, &value);
+        napi_valuetype valueType = napi_undefined;
+        napi_typeof(env, value, &valueType);
+        if (valueType != napi_string) {
+            packageNames.clear();
+            return EdmReturnErrCode::PARAM_ERROR;
+        }
+        std::string packageName;
+        size_t bufferSize = 0;
+        napi_get_value_string_utf8(env, value, nullptr, 0, &bufferSize);
+        packageName.resize(bufferSize);
+        napi_get_value_string_utf8(env, value, packageName.data(), bufferSize + 1, &bufferSize);
+        if (packageName.empty()) {
+            EDMLOGE("ParsePackageNameArray: packageName is empty");
+            packageNames.clear();
+            return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+        }
+        packageNames.push_back(packageName);
+        EdmUtils::ClearString(packageName);
+    }
+    return ERR_OK;
 }
 
 static napi_module g_virtualManagerModule = {

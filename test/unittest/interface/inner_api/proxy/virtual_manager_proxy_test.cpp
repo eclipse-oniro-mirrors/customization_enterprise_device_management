@@ -14,6 +14,7 @@
  */
 
 #include <gtest/gtest.h>
+#include <algorithm>
 #include <string>
 #include <system_ability_definition.h>
 #include <vector>
@@ -47,6 +48,7 @@ protected:
  */
 HWTEST_F(VirtualManagerProxyConstantsTest, VirtualManagerPolicyInterfaceCodes, TestSize.Level1)
 {
+    EXPECT_EQ(static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS), 1248U);
     EXPECT_EQ(static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS), 1249U);
     EXPECT_EQ(static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS), 1250U);
 }
@@ -58,6 +60,7 @@ HWTEST_F(VirtualManagerProxyConstantsTest, VirtualManagerPolicyInterfaceCodes, T
  */
 HWTEST_F(VirtualManagerProxyConstantsTest, VirtualManagerPolicyNames, TestSize.Level1)
 {
+    EXPECT_TRUE(std::string(PolicyName::POLICY_DISALLOWED_UNINSTALL_APPS) == "disallowed_uninstall_apps");
     EXPECT_TRUE(std::string(PolicyName::POLICY_DISALLOWED_INSTALL_APPS) == "disallowed_install_apps");
     EXPECT_TRUE(std::string(PolicyName::POLICY_ALLOWED_INSTALL_APPS) == "allowed_install_apps");
 }
@@ -203,6 +206,155 @@ HWTEST_F(VirtualManagerProxyTest, SetPolicyIpcFailTest, TestSize.Level1)
     int32_t ret = virtualManagerProxy_->AddOrRemoveDisallowedInstallApps(data, FuncOperateType::SET);
     ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
     ASSERT_EQ(ret, 9200016);
+}
+
+/**
+ * @tc.name: DisallowedUninstallAppsFunccodeAssembleTest
+ * @tc.desc: Verify funccode assembly of disallowed uninstall apps policy on the NEW channel:
+ *           NewFlag(bit22) set, operate type and policy code fields correct for SET/REMOVE/GET.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, DisallowedUninstallAppsFunccodeAssembleTest, TestSize.Level1)
+{
+    uint32_t capturedCode = 0;
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(4)
+        .WillRepeatedly(Invoke([&capturedCode](uint32_t code, MessageParcel &data, MessageParcel &reply,
+            MessageOption &option) {
+            capturedCode = code;
+            reply.WriteInt32(ERR_OK);
+            reply.WriteStringVector(std::vector<std::string> {TEST_BUNDLE_NAME});
+            return 0;
+        }));
+    MessageParcel data;
+
+    /* SET path: AddDisallowedUninstallApps */
+    ASSERT_EQ(virtualManagerProxy_->AddDisallowedUninstallApps(data), ERR_OK);
+    ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::SET),
+        EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS));
+    ASSERT_EQ(FUNC_TO_NEW_FLAG(capturedCode), 1U);
+    ASSERT_EQ(FUNC_TO_OPERATE(capturedCode), static_cast<uint32_t>(FuncOperateType::SET));
+    ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS));
+
+    /* REMOVE path: RemoveDisallowedUninstallApps */
+    ASSERT_EQ(virtualManagerProxy_->RemoveDisallowedUninstallApps(data), ERR_OK);
+    ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::REMOVE),
+        EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS));
+    ASSERT_EQ(FUNC_TO_NEW_FLAG(capturedCode), 1U);
+    ASSERT_EQ(FUNC_TO_OPERATE(capturedCode), static_cast<uint32_t>(FuncOperateType::REMOVE));
+    ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS));
+
+    /* GET path: GetDisallowedUninstallApps(data, reply) */
+    MessageParcel reply;
+    ASSERT_EQ(virtualManagerProxy_->GetDisallowedUninstallApps(data, reply), ERR_OK);
+    ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::GET),
+        EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS));
+    ASSERT_EQ(FUNC_TO_NEW_FLAG(capturedCode), 1U);
+    ASSERT_EQ(FUNC_TO_OPERATE(capturedCode), static_cast<uint32_t>(FuncOperateType::GET));
+    ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS));
+
+    /* GET path: GetDisallowedUninstallAppSync — same funccode channel */
+    std::vector<std::string> packageNames;
+    ASSERT_EQ(virtualManagerProxy_->GetDisallowedUninstallAppSync(packageNames,
+        EdmConstants::DEFAULT_USER_ID), ERR_OK);
+    ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::GET),
+        EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS));
+    ASSERT_EQ(packageNames.size(), 1U);
+    ASSERT_EQ(packageNames[0], TEST_BUNDLE_NAME);
+}
+
+/**
+ * @tc.name: AddDisallowedUninstallAppsIpcFailTest
+ * @tc.desc: Verify AddDisallowedUninstallApps returns EXECUTE_TIME_OUT(9200016) when SendRequest fails.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, AddDisallowedUninstallAppsIpcFailTest, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(1)
+        .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestFail));
+    MessageParcel data;
+    int32_t ret = virtualManagerProxy_->AddDisallowedUninstallApps(data);
+    ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    ASSERT_EQ(ret, 9200016);
+}
+
+/**
+ * @tc.name: RemoveDisallowedUninstallAppsIpcFailTest
+ * @tc.desc: Verify RemoveDisallowedUninstallApps returns EXECUTE_TIME_OUT(9200016) when SendRequest fails.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, RemoveDisallowedUninstallAppsIpcFailTest, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(1)
+        .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestFail));
+    MessageParcel data;
+    int32_t ret = virtualManagerProxy_->RemoveDisallowedUninstallApps(data);
+    ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    ASSERT_EQ(ret, 9200016);
+}
+
+/**
+ * @tc.name: GetDisallowedUninstallAppsIpcFailTest
+ * @tc.desc: Verify GetDisallowedUninstallApps returns EXECUTE_TIME_OUT(9200016) when the EDM
+ *           service request fails on the GET path.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, GetDisallowedUninstallAppsIpcFailTest, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(1)
+        .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestFail));
+    MessageParcel data;
+    MessageParcel reply;
+    int32_t ret = virtualManagerProxy_->GetDisallowedUninstallApps(data, reply);
+    ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    ASSERT_EQ(ret, 9200016);
+}
+
+/**
+ * @tc.name: GetDisallowedUninstallAppSyncIpcFailTest
+ * @tc.desc: Verify GetDisallowedUninstallAppSync returns EXECUTE_TIME_OUT(9200016) when
+ *           SendRequest fails.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, GetDisallowedUninstallAppSyncIpcFailTest, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(1)
+        .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestFail));
+    std::vector<std::string> packageNames;
+    int32_t ret = virtualManagerProxy_->GetDisallowedUninstallAppSync(packageNames,
+        EdmConstants::DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    ASSERT_EQ(ret, 9200016);
+    ASSERT_TRUE(packageNames.empty());
+}
+
+/**
+ * @tc.name: GetDisallowedUninstallAppSyncSuccessTest
+ * @tc.desc: Verify GetDisallowedUninstallAppSync returns ERR_OK and populates packageNames
+ *           from the reply string vector on the success path.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, GetDisallowedUninstallAppSyncSuccessTest, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(1)
+        .WillOnce(Invoke([](uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {
+            reply.WriteInt32(ERR_OK);
+            reply.WriteStringVector(std::vector<std::string> {TEST_BUNDLE_NAME, "com.edm.test.demo2"});
+            return 0;
+        }));
+    std::vector<std::string> packageNames;
+    int32_t ret = virtualManagerProxy_->GetDisallowedUninstallAppSync(packageNames,
+        EdmConstants::DEFAULT_USER_ID);
+    ASSERT_EQ(ret, ERR_OK);
+    ASSERT_EQ(packageNames.size(), 2U);
+    /* GetPolicy sorts and deduplicates the result */
+    EXPECT_TRUE(std::find(packageNames.begin(), packageNames.end(), TEST_BUNDLE_NAME) != packageNames.end());
+    EXPECT_TRUE(std::find(packageNames.begin(), packageNames.end(), "com.edm.test.demo2") != packageNames.end());
 }
 } // namespace TEST
 } // namespace EDM

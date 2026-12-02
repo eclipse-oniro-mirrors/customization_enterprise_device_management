@@ -24,6 +24,7 @@
 #include "edm_constants.h"
 #include "enterprise_device_mgr_proxy.h"
 #include "func_code.h"
+#include "message_parcel.h"
 
 namespace OHOS {
 namespace EDM {
@@ -38,6 +39,11 @@ public:
     int32_t GetAllowedInstallApps(MessageParcel &data, std::vector<std::string> &apps);
     int32_t GetAllowedInstallApps(int32_t userId, QueryPolicy queryPolicy,
         std::vector<std::string> &apps);
+    int32_t AddDisallowedUninstallApps(MessageParcel &data);
+    int32_t RemoveDisallowedUninstallApps(MessageParcel &data);
+    int32_t GetDisallowedUninstallApps(MessageParcel &data, MessageParcel &reply);
+    int32_t GetDisallowedUninstallAppSync(std::vector<std::string> &packageNames, int32_t accountId);
+
 private:
     static std::shared_ptr<VirtualManagerProxy> instance_;
     static std::once_flag flag_;

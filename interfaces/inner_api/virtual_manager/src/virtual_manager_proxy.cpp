@@ -15,6 +15,9 @@
 
 #include "virtual_manager_proxy.h"
 
+#include "array_string_serializer.h"
+#include "edm_constants.h"
+#include "edm_errors.h"
 #include "edm_ipc_interface_code.h"
 #include "edm_log.h"
 
@@ -101,6 +104,57 @@ int32_t VirtualManagerProxy::GetAllowedInstallApps(int32_t userId, QueryPolicy q
     data.WriteInt32(userId);
     data.WriteInt32(static_cast<int32_t>(queryPolicy));
     return GetAllowedInstallApps(data, apps);
+}
+int32_t VirtualManagerProxy::AddDisallowedUninstallApps(MessageParcel &data)
+{
+    EDMLOGI("VirtualManagerProxy::AddDisallowedUninstallApps");
+    auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS);
+    return proxy->HandleDevicePolicyNew(funcCode, data);
+}
+
+int32_t VirtualManagerProxy::RemoveDisallowedUninstallApps(MessageParcel &data)
+{
+    EDMLOGI("VirtualManagerProxy::RemoveDisallowedUninstallApps");
+    auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::REMOVE,
+        EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS);
+    return proxy->HandleDevicePolicyNew(funcCode, data);
+}
+
+int32_t VirtualManagerProxy::GetDisallowedUninstallApps(MessageParcel &data, MessageParcel &reply)
+{
+    EDMLOGI("VirtualManagerProxy::GetDisallowedUninstallApps");
+    auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
+    int32_t ret = proxy->GetPolicyNew(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS, data, reply);
+    if (ret != ERR_OK) {
+        EDMLOGW("VirtualManagerProxy:GetDisallowedUninstallApps fail. %{public}d", ret);
+        return ret;
+    }
+    return ERR_OK;
+}
+
+int32_t VirtualManagerProxy::GetDisallowedUninstallAppSync(std::vector<std::string> &packageNames,
+    int32_t accountId)
+{
+    EDMLOGI("VirtualManagerProxy::GetDisallowedUninstallAppSync accountId=%{public}d", accountId);
+    auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInterfaceToken(DESCRIPTOR);
+    data.WriteInt32(accountId);
+    data.WriteInt32(static_cast<int32_t>(QueryPolicy::ALL));
+    int32_t ret = proxy->GetPolicyNew(EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS, data, reply);
+    if (ret != ERR_OK) {
+        EDMLOGW("VirtualManagerProxy:GetDisallowedUninstallAppSync fail. %{public}d", ret);
+        return ret;
+    }
+    if (!ArrayStringSerializer::GetInstance()->GetPolicy(reply, packageNames)) {
+        EDMLOGE("VirtualManagerProxy:GetDisallowedUninstallAppSync GetPolicy failed");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    return ERR_OK;
 }
 } // namespace EDM
 } // namespace OHOS

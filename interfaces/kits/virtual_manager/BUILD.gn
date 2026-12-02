@@ -12,6 +12,7 @@
 # limitations under the License.
 
 import("//build/ohos.gni")
+import("../../../common/config/common.gni")
 
 ohos_shared_library("virtualmanager") {
   include_dirs = [
@@ -28,13 +29,16 @@ ohos_shared_library("virtualmanager") {
   configs = [ "../../../common/config:coverage_flags" ]
 
   deps = [
+    "../../../common/native:edm_commom",
     "../../inner_api:edmservice_kits",
+    "../../inner_api/plugin_kits:plugin_kits",
     "../common:napi_edm_common",
   ]
 
   external_deps = [
     "ability_base:want",
     "c_utils:utils",
+    "cJSON:cjson",
     "hilog:libhilog",
     "ipc:ipc_single",
     "napi:ace_napi",

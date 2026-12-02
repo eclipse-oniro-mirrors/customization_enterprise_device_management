@@ -115,6 +115,7 @@ std::vector<uint32_t> PluginManager::deviceCoreSoCodes_ = {
     EdmInterfaceCode::DISALLOW_COLLABORATION_REMOTE_SHARE,
     EdmInterfaceCode::DISALLOW_COMPANION_AI,
     EdmInterfaceCode::INSTALL_EXISTED,
+    EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS,
 };
 
 std::vector<uint32_t> PluginManager::communicationSoCodes_ = {
