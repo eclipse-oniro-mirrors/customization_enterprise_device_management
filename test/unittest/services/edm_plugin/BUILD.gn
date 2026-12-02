@@ -47,6 +47,7 @@ ohos_unittest("EdmPluginTest") {
     "../../../../services/edm_plugin/include/system_manager",
     "../../../../services/edm_plugin/include/telephony_manager",
     "../../../../services/edm_plugin/include/usb_manager",
+    "../../../../services/edm_plugin/include/virtual_manager",
     "../../../../services/edm_plugin/include/wifi_manager",
     "../../../../services/edm_plugin/include/utils",
     "../../../../services/edm_plugin/include/network",
@@ -69,6 +70,7 @@ ohos_unittest("EdmPluginTest") {
     "../../common/mock/src/edm_data_ability_utils_mock.cpp",
     "./src/allowed_app_distribution_types_plugin_test.cpp",
     "./src/allowed_collaboration_service_bundles_plugin_test.cpp",
+    "./src/allowed_install_apps_plugin_test.cpp",
     "./src/bundle_install_plugin_test.cpp",
     "./src/bundle_manager/install_existed_plugin.test.cpp",
     "./src/bundle_manager/install_market_apps_plugin_test.cpp",
@@ -110,6 +112,7 @@ ohos_unittest("EdmPluginTest") {
     "./src/disallowed_mms_plugin_test.cpp",
     "./src/disallowed_policy_plugin_test.cpp",
     "./src/disallowed_sms_plugin_test.cpp",
+    "./src/disallowed_install_apps_plugin_test.cpp",
     "./src/enable_self_device_admin_plugin_test.cpp",
     "./src/enabled_notification_bundles_plugin_test.cpp",
     "./src/get_all_main_window_states_plugin_test.cpp",
@@ -825,6 +828,8 @@ ohos_static_library("edm_all_plugin_static") {
     "../../../../services/edm_plugin/src/utils/managed_browser_policy_serializer.cpp",
     "../../../../services/edm_plugin/src/utils/operate_device_param_serializer.cpp",
     "../../../../services/edm_plugin/src/utils/uninstall_param_serializer.cpp",
+    "../../../../services/edm_plugin/src/virtual_manager/allowed_install_apps_plugin.cpp",
+    "../../../../services/edm_plugin/src/virtual_manager/disallowed_install_apps_plugin.cpp",
   ]
 
   configs = [ "../../../../common/config:coverage_flags" ]
@@ -857,6 +862,7 @@ ohos_static_library("edm_all_plugin_static") {
     "../../../../services/edm_plugin/include/system_manager",
     "../../../../services/edm_plugin/include/telephony_manager",
     "../../../../services/edm_plugin/include/usb_manager",
+    "../../../../services/edm_plugin/include/virtual_manager",
     "../../../../services/edm_plugin/include/wifi_manager",
     "../../../../services/edm_plugin/include/utils",
     "../../../../services/edm_plugin/include/network",

@@ -54,6 +54,7 @@ config("edm_config") {
     "../../../services/edm_plugin/include/system_manager",
     "../../../services/edm_plugin/include/telephony_manager",
     "../../../services/edm_plugin/include/usb_manager",
+    "../../../services/edm_plugin/include/virtual_manager",
     "../../../services/edm_plugin/include/wifi_manager",
     "../../../services/edm_plugin/include/network",
     "../../../services/edm_plugin/include/network/executer",
@@ -175,6 +176,8 @@ ohos_static_library("edmservice_fuzz_static") {
     "../../../services/edm_plugin/src/usb_manager/disallowed_usb_devices_plugin_base.cpp",
     "../../../services/edm_plugin/src/utils/nearlink_config_utils.cpp",
     "../../../services/edm_plugin/src/utils/nearlink_protocol_utils.cpp",
+    "../../../services/edm_plugin/src/virtual_manager/allowed_install_apps_plugin.cpp",
+    "../../../services/edm_plugin/src/virtual_manager/disallowed_install_apps_plugin.cpp",
   ]
 
   public_configs = [

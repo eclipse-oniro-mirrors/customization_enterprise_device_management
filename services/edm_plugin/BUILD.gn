@@ -38,6 +38,7 @@ config("edm_plugin_config") {
     "./include/system_manager",
     "./include/telephony_manager",
     "./include/usb_manager",
+    "./include/virtual_manager",
     "./include/wifi_manager",
     "./include/network",
     "./include/network/executer",
@@ -60,6 +61,8 @@ ohos_shared_library("device_core_plugin") {
   sources = [
     "./src/utils/installer_callback.cpp",
     "./src/utils/uninstall_param_serializer.cpp",
+    "./src/virtual_manager/allowed_install_apps_plugin.cpp",
+    "./src/virtual_manager/disallowed_install_apps_plugin.cpp",
   ]
 
   public_configs = [

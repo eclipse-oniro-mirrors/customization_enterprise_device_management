@@ -452,6 +452,7 @@ namespace EdmPermission {
     const char* const PERMISSION_ENTERPRISE_READ_MESSAGES = "ohos.permission.ENTERPRISE_READ_MESSAGES";
     const char* const PERMISSION_RECEIVE_SMS = "ohos.permission.RECEIVE_SMS";
     const char* const PERMISSION_ENTERPRISE_RECEIVE_SMS = "ohos.permission.ENTERPRISE_RECEIVE_SMS";
+    const char* const PERMISSION_ENTERPRISE_MANAGE_VIRTUAL = "ohos.permission.ENTERPRISE_MANAGE_VIRTUAL";
 } // namespace EdmPermission
 namespace PolicyName {
     // open-source
@@ -502,6 +503,8 @@ namespace PolicyName {
     const char* const POLICY_DISALLOWED_SMS = "disallowed_sms";
     const char* const POLICY_ENABLE_SELF_DEVICE_ADMIN = "enable_self_device_admin";
     const char* const POLICY_DISALLOWED_UNINSTALL_BUNDLES = "disallowed_uninstall_bundles";
+    const char* const POLICY_DISALLOWED_INSTALL_APPS = "disallowed_install_apps";
+    const char* const POLICY_ALLOWED_INSTALL_APPS = "allowed_install_apps";
     const char* const POLICY_DISALLOWED_USB_DEVICES = "disallowed_usb_devices";
     const char* const POLICY_DISALLOWED_PERMISSIVE_USB_DEVICES = "disallowed_permissive_usb_devices";
     const char* const POLICY_DISALLOWED_EXPORT_RECOVERY_KEY = "disallowed_export_recovery_key";

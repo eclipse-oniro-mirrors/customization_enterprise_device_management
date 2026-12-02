@@ -43,6 +43,7 @@ ConflictGroupRegistry::ConflictGroupRegistry()
     RegisterConflictGroupSuperHub();
     RegisterConflictGroupUpdatePolicy();
     RegisterConflictGroupControlNotificationCenter();
+    RegisterConflictGroupVirtualApps();
 }
 
 void ConflictGroupRegistry::RegisterConflictGroupUsb()
@@ -171,6 +172,16 @@ void ConflictGroupRegistry::RegisterConflictGroupControlNotificationCenter()
         static_cast<int32_t>(ConflictGroupId::GROUP_CONTROL_NOTIFICATION_CENTER);
     policyToGroup_[EdmInterfaceCode::DISALLOW_NOTIFICATION_CENTER] =
         static_cast<int32_t>(ConflictGroupId::GROUP_CONTROL_NOTIFICATION_CENTER);
+}
+
+void ConflictGroupRegistry::RegisterConflictGroupVirtualApps()
+{
+    // Group N: virtual app install blocklist/allowlist are device-level mutually exclusive
+    // (each SET checks the other policy's combined value; same group serializes check-then-act)
+    policyToGroup_[EdmInterfaceCode::DISALLOWED_INSTALL_APPS] =
+        static_cast<int32_t>(ConflictGroupId::GROUP_VIRTUAL_APPS);
+    policyToGroup_[EdmInterfaceCode::ALLOWED_INSTALL_APPS] =
+        static_cast<int32_t>(ConflictGroupId::GROUP_VIRTUAL_APPS);
 }
 
 int32_t ConflictGroupRegistry::GetConflictGroupId(uint32_t policyCode) const

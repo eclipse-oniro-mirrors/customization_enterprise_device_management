@@ -631,6 +631,7 @@ ohos_unittest("EdmServicesUnitTest") {
     "./src/ntp_server_query_test.cpp",
     "./src/allowed_app_distribution_types_query_test.cpp",
     "./src/get_application_icon_data_query_test.cpp",
+    "./src/virtual_apps_policy_e2e_test.cpp",
   ]
 
   if (enterprise_device_management_feature_phone_only && cellular_data_edm_enable) {

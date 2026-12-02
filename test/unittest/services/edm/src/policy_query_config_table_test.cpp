@@ -765,6 +765,88 @@ HWTEST_F(PolicyQueryConfigTableTest, TestIsPolicySavedConsistency, TestSize.Leve
     }
 }
 
+class ConfigTableVirtualAppsTest : public testing::Test {
+protected:
+    void SetUp() override {}
+
+    void TearDown() override {}
+
+    static void SetUpTestSuite(void)
+    {
+        Utils::SetEdmInitialEnv();
+    }
+
+    static void TearDownTestSuite(void)
+    {
+        Utils::ResetTokenTypeAndUid();
+        ASSERT_TRUE(Utils::IsOriginalUTEnv());
+    }
+};
+
+HWTEST_F(ConfigTableVirtualAppsTest, TestVirtualAppsEntriesExist, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry* uninstallEntry =
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
+    ASSERT_NE(uninstallEntry, nullptr);
+    ASSERT_EQ(uninstallEntry->code, static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS));
+    ASSERT_EQ(uninstallEntry->code, static_cast<uint32_t>(1249));
+
+    const PolicyQueryConfigEntry* installEntry =
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::ALLOWED_INSTALL_APPS);
+    ASSERT_NE(installEntry, nullptr);
+    ASSERT_EQ(installEntry->code, static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS));
+    ASSERT_EQ(installEntry->code, static_cast<uint32_t>(1250));
+}
+
+HWTEST_F(ConfigTableVirtualAppsTest, TestDisallowedInstallAppsConfig, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry* entry =
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
+    ASSERT_NE(entry, nullptr);
+    ASSERT_STREQ(entry->config.policyName, PolicyName::POLICY_DISALLOWED_INSTALL_APPS);
+    ASSERT_EQ(entry->config.dataType, PolicyDataType::ARRAY_STRING);
+    ASSERT_TRUE(entry->config.isPolicySaved);
+    ASSERT_EQ(entry->config.apiType, IPlugin::ApiType::PUBLIC);
+    ASSERT_TRUE(entry->config.isFeatureEnabled);
+    ASSERT_EQ(entry->config.permissionConfig.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, ""),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL);
+    ASSERT_EQ(entry->config.permissionConfig.GetPermission(IPlugin::PermissionType::BYOD_DEVICE_ADMIN, ""),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL);
+}
+
+HWTEST_F(ConfigTableVirtualAppsTest, TestAllowedInstallAppsConfig, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry* entry =
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::ALLOWED_INSTALL_APPS);
+    ASSERT_NE(entry, nullptr);
+    ASSERT_STREQ(entry->config.policyName, PolicyName::POLICY_ALLOWED_INSTALL_APPS);
+    ASSERT_EQ(entry->config.dataType, PolicyDataType::ARRAY_STRING);
+    ASSERT_TRUE(entry->config.isPolicySaved);
+    ASSERT_EQ(entry->config.apiType, IPlugin::ApiType::PUBLIC);
+    ASSERT_TRUE(entry->config.isFeatureEnabled);
+    ASSERT_EQ(entry->config.permissionConfig.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, ""),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL);
+    ASSERT_EQ(entry->config.permissionConfig.GetPermission(IPlugin::PermissionType::BYOD_DEVICE_ADMIN, ""),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL);
+}
+
+HWTEST_F(ConfigTableVirtualAppsTest, TestVirtualAppsRegisteredInKnownEntries, TestSize.Level1)
+{
+    auto entries = PolicyQueryConfigTable::GetAllEntries();
+    size_t count = PolicyQueryConfigTable::GetConfigCount();
+    bool foundUninstallApps = false;
+    bool foundInstallApps = false;
+    for (size_t i = 0; i < count; i++) {
+        if (entries[i].code == static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS)) {
+            foundUninstallApps = true;
+        }
+        if (entries[i].code == static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS)) {
+            foundInstallApps = true;
+        }
+    }
+    ASSERT_TRUE(foundUninstallApps);
+    ASSERT_TRUE(foundInstallApps);
+}
 HWTEST_F(PolicyQueryConfigTableTest, TestFindConfigHitsAllEntries, TestSize.Level1)
 {
     // FindConfig relies on lower_bound over the sorted table; a misplaced entry silently
