@@ -89,7 +89,7 @@ public:
     int32_t InstallFont(const std::string &fontPath, int32_t userId);
     int32_t UninstallFont(const std::string &fontName, int32_t userId);
 private:
-    static ErrCode OpenFontFile(const std::string &fontPath, int32_t &fd, std::string &fileName);
+    static ErrCode OpenFontFile(const std::string &fontPath, int32_t &fd);
 #ifdef FEATURE_PHONE_ONLY
     void EnsureEdmSaDeathRecipient();
     bool SubscribeEdmSa();
