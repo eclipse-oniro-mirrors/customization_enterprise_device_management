@@ -26,18 +26,31 @@
 namespace OHOS {
 namespace EDM {
 namespace {
+bool CheckPolicyValueJson(napi_env env, napi_value value)
+{
+    std::string policyValue;
+    if (!ParseString(env, policyValue, value)) {
+        napi_throw(env, CreateError(env, EdmReturnErrCode::PARAM_ERROR, ErrcodeType::NUMBER));
+        return false;
+    }
+    if (policyValue.empty()) {
+        return true;
+    }
+    cJSON* root = cJSON_Parse(policyValue.c_str());
+    if (root == nullptr) {
+        EDMLOGE("CheckPolicyValueJson policyValue is not a valid json string.");
+        napi_throw(env, CreateError(env, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED, ErrcodeType::NUMBER));
+        return false;
+    }
+    cJSON_Delete(root);
+    return true;
+}
+
 ErrCode ConvertPolicyValue(napi_env env, napi_value argv, MessageParcel &data, const AddonMethodSign &methodSign)
 {
     std::string policyValue;
     if (!ParseString(env, policyValue, argv)) {
-        return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
-    }
-    if (!policyValue.empty()) {
-        cJSON* root = cJSON_Parse(policyValue.c_str());
-        if (root == nullptr) {
-            return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
-        }
-        cJSON_Delete(root);
+        return EdmReturnErrCode::PARAM_ERROR;
     }
     data.WriteString(policyValue);
     return ERR_OK;
@@ -128,7 +141,7 @@ napi_value SetManagedBrowserPolicyForceOverride(napi_env env, napi_callback_info
     }
     bool isForceOverride = false;
     if (!ParseForceOverrideFlag(env, argv, argc, isForceOverride)) {
-        napi_throw(env, CreateError(env, EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED, ErrcodeType::NUMBER));
+        napi_throw(env, CreateError(env, EdmReturnErrCode::PARAM_ERROR, ErrcodeType::NUMBER));
         return nullptr;
     }
 
@@ -137,6 +150,11 @@ napi_value SetManagedBrowserPolicyForceOverride(napi_env env, napi_callback_info
     if (JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData) == nullptr) {
         return nullptr;
     }
+
+    if (!CheckPolicyValueJson(env, argv[ARR_INDEX_TWO])) {
+        return nullptr;
+    }
+
     adapterAddonData.data.WriteBool(isForceOverride);
 
     int32_t ret = BrowserProxy::GetBrowserProxy()->SetManagedBrowserPolicyForceOverride(adapterAddonData.data);
