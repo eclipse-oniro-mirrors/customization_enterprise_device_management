@@ -34,8 +34,6 @@ void AppServiceConnectionStub::OnAbilityConnectDone(const AppExecFwk::ElementNam
     }
     if (resultCode == 0) {
         callback_->OnConnect(element, remoteObject);
-    } else {
-        callback_->OnFailed(MapErrorCode(resultCode));
     }
 }
 
@@ -48,23 +46,6 @@ void AppServiceConnectionStub::OnAbilityDisconnectDone(const AppExecFwk::Element
         return;
     }
     callback_->OnDisconnect(element);
-}
-
-int32_t AppServiceConnectionStub::MapErrorCode(int32_t abilityManagerCode)
-{
-    const int32_t ERR_ABILITY_NOT_EXIST = 16000001;
-    const int32_t ERR_ABILITY_TYPE_INVALID = 16000002;
-    const int32_t ERR_ABILITY_NOT_VISIBLE = 16000004;
-    if (abilityManagerCode == ERR_ABILITY_NOT_EXIST) {
-        return EdmReturnErrCode::ABILITY_NOT_EXIST;
-    }
-    if (abilityManagerCode == ERR_ABILITY_TYPE_INVALID) {
-        return EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_INVALID_TYPE;
-    }
-    if (abilityManagerCode == ERR_ABILITY_NOT_VISIBLE) {
-        return EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_NOT_VISIBLE;
-    }
-    return EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_FAILED;
 }
 } // namespace EDM
 } // namespace OHOS

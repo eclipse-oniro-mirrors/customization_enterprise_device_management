@@ -88,6 +88,7 @@
 #include "callback_strategies.h"
 #include "enterprise_conn_manager.h"
 #include "app_service_connection_manager.h"
+#include "app_service_extension_controller.h"
 #include "caller_info.h"
 #include "event_subscription_manager.h"
 #include "ext_info_manager.h"
@@ -3284,22 +3285,10 @@ ErrCode EnterpriseDeviceMgrAbility::ConnectAppServiceExtensionAbilityByOsAccount
 {
     EDMLOGI("ConnectAppServiceExtensionAbilityByOsAccount accountId=%{public}d", accountId);
     connectionId = -1;
-    int32_t uid = IPCSkeleton::GetCallingUid();
     std::string bundleName;
-    if (GetBundleMgr()->GetNameForUid(uid, bundleName) != ERR_OK || bundleName.empty()) {
-        EDMLOGE("GetCallingBundleName failed");
-        return EdmReturnErrCode::EXECUTE_TIME_OUT;
-    }
-    auto deviceAdmin = AdminManager::GetInstance()->GetAdminByPkgName(bundleName, GetCurrentUserId());
-    if (deviceAdmin == nullptr) {
-        EDMLOGE("admin not active: %{public}s", bundleName.c_str());
-        return EdmReturnErrCode::ADMIN_INACTIVE;
-    }
-    auto tokenId = IPCSkeleton::GetCallingTokenID();
-    if (!GetPermissionChecker()->VerifyCallingPermission(
-        tokenId, EdmPermission::PERMISSION_ENTERPRISE_SET_ACCOUNT_POLICY)) {
-        EDMLOGE("permission denied: %{public}s", bundleName.c_str());
-        return EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED;
+    auto permissionCheckRet = CheckConnectCallerPermission(bundleName);
+    if (permissionCheckRet != ERR_OK) {
+        return permissionCheckRet;
     }
     bool isExist = false;
     GetOsAccountMgr()->IsOsAccountExists(accountId, isExist);
@@ -3312,24 +3301,52 @@ ErrCode EnterpriseDeviceMgrAbility::ConnectAppServiceExtensionAbilityByOsAccount
         EDMLOGE("iface_cast IEdmConnectionCallback failed");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
-    auto indirectCallerInfo = std::make_shared<AAFwk::IndirectCallerInfo>();
-    indirectCallerInfo->tokenId = IPCSkeleton::GetCallingTokenID();
-    indirectCallerInfo->callerUid = IPCSkeleton::GetCallingUid();
-    indirectCallerInfo->callerPid = IPCSkeleton::GetCallingPid();
-    int32_t ret = AppServiceConnectionManager::GetInstance()
-        .ConnectAppServiceExtensionAbilityByOsAccount(want, accountId, connectionCallbackImpl, bundleName,
-            indirectCallerInfo, connectionId);
-    if (FAILED(ret)) {
-        EDMLOGE("ConnectAppServiceExtensionAbilityByOsAccount failed ret=%{public}d", ret);
-        return ret;
+    auto controller = AbilityControllerFactory::CreateAbilityController(want, accountId);
+    if (controller == nullptr) {
+        EDMLOGE("CreateAbilityController failed");
+        return EdmReturnErrCode::ABILITY_NOT_EXIST;
     }
-    return ERR_OK;
+    auto permRet = controller->VerifyConnectPermission(bundleName);
+    if (FAILED(permRet)) {
+        EDMLOGE("VerifyConnectPermission failed ret=%{public}d", permRet);
+        return permRet;
+    }
+    return controller->ConnectAbility(want, accountId, connectionCallbackImpl, bundleName, connectionId);
 }
 
 ErrCode EnterpriseDeviceMgrAbility::DisconnectAppServiceExtensionAbility(int32_t connectionId)
 {
     EDMLOGI("DisconnectAppServiceExtensionAbility connectionId=%{public}d", connectionId);
+    std::string bundleName;
+    auto ret = CheckConnectCallerPermission(bundleName);
+    if (ret != ERR_OK) {
+        return ret;
+    }
     return AppServiceConnectionManager::GetInstance().DisconnectAppServiceExtensionAbility(connectionId);
+}
+
+ErrCode EnterpriseDeviceMgrAbility::CheckConnectCallerPermission(std::string &bundleName)
+{
+    int32_t uid = IPCSkeleton::GetCallingUid();
+    if (GetBundleMgr()->GetNameForUid(uid, bundleName) != ERR_OK || bundleName.empty()) {
+        EDMLOGE("GetCallingBundleName failed");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    auto deviceAdmin = AdminManager::GetInstance()->GetAdminByPkgName(bundleName, GetCurrentUserId());
+    if (deviceAdmin == nullptr) {
+        EDMLOGE("admin not active: %{public}s", bundleName.c_str());
+        return EdmReturnErrCode::ADMIN_INACTIVE;
+    }
+    if (!deviceAdmin->HasPermissionToCallServiceCode(EdmInterfaceCode::CONNECT_APP_SERVICE_EXTENSION_ABILITY)) {
+        return EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED;
+    }
+    auto tokenId = IPCSkeleton::GetCallingTokenID();
+    if (!GetPermissionChecker()->VerifyCallingPermission(
+        tokenId, EdmPermission::PERMISSION_ENTERPRISE_SET_ACCOUNT_POLICY)) {
+        EDMLOGE("permission denied: %{public}s", bundleName.c_str());
+        return EdmReturnErrCode::PERMISSION_DENIED;
+    }
+    return ERR_OK;
 }
 
 ErrCode EnterpriseDeviceMgrAbility::CheckStartAbility(int32_t currentUserId, const AppExecFwk::ElementName &admin,

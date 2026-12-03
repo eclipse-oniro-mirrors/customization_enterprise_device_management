@@ -789,16 +789,12 @@ napi_value AccountManagerAddon::ConnectionAppServiceExtensionAbilityByOsAccount(
         "parameter callback error", ErrcodeType::NUMBER);
     napi_value onConnect = nullptr;
     napi_value onDisconnect = nullptr;
-    napi_value onFailed = nullptr;
     napi_get_named_property(env, argv[ARR_INDEX_ONE], "onConnect", &onConnect);
     napi_get_named_property(env, argv[ARR_INDEX_ONE], "onDisconnect", &onDisconnect);
-    napi_get_named_property(env, argv[ARR_INDEX_ONE], "onFailed", &onFailed);
     ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, MatchValueType(env, onConnect, napi_function),
         "parameter callback.onConnect error", ErrcodeType::NUMBER);
     ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, MatchValueType(env, onDisconnect, napi_function),
         "parameter callback.onDisconnect error", ErrcodeType::NUMBER);
-    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, MatchValueType(env, onFailed, napi_function),
-        "parameter callback.onFailed error", ErrcodeType::NUMBER);
     AAFwk::Want want;
     ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, AppExecFwk::UnwrapWant(env, argv[ARR_INDEX_ZERO], want),
         "parameter want parse error", ErrcodeType::NUMBER);

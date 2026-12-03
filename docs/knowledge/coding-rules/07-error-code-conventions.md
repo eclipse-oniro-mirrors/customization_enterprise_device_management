@@ -420,3 +420,66 @@ void NativeCallbackComplete(napi_env env, napi_status status, AsyncCallbackInfo 
 - [ ] 确认 `AddonMethodSign.isAsync` 设置正确
 - [ ] 禁止在异步流程启动后使用 `napi_throw` 同步抛出非 401 错误码
 - [ ] 测试：异步接口返回错误时，验证 Promise `.catch()` / callback error 能正常接收
+
+---
+
+## 规则 7.10：错误码变更必须同步更新 UT 断言
+
+**错误根因**: 实现层错误码值变更后，UT 测试中的 `EXPECT_EQ` 断言仍引用旧错误码，导致编译通过但 UT 失败。
+
+**来源**: 2026-12-02 开发过程 — `DisconnectAppServiceExtensionAbility` 的 connectionId 不存在错误码从 `9200006`（UID_INVALID）改为 `9201075`（DISCONNECT_APP_SERVICE_EXTENSION_CONNECTION_NOT_EXIST），但 `AppServiceConnectionManagerTest.Disconnect_NotFound` 和 `EdmAbilityConnectionTest.DisconnectAppServiceExtensionAbility_DelegatesToManager` 两个 UT 仍断言 `EdmReturnErrCode::UID_INVALID`，导致 2 个 UT 失败。
+
+**错误写法**:
+```cpp
+// 实现已改为返回 9201075
+HWTEST_F(AppServiceConnectionManagerTest, Disconnect_NotFound_ReturnsUidInvalid, TestSize.Level1)
+{
+    int32_t ret = manager->DisconnectAppServiceExtensionAbility(99999);
+    EXPECT_EQ(ret, EdmReturnErrCode::UID_INVALID);  // 旧错误码，已不匹配
+}
+```
+
+**正确写法**:
+```cpp
+HWTEST_F(AppServiceConnectionManagerTest, Disconnect_NotFound_ReturnsConnectionNotExist, TestSize.Level1)
+{
+    int32_t ret = manager->DisconnectAppServiceExtensionAbility(99999);
+    EXPECT_EQ(ret, EdmReturnErrCode::DISCONNECT_APP_SERVICE_EXTENSION_CONNECTION_NOT_EXIST);
+}
+```
+
+**检查清单**:
+- [ ] 变更任何方法的返回错误码后，全局搜索 UT 中对该方法的 `EXPECT_EQ` 断言
+- [ ] 搜索关键词：方法名 + 旧错误码常量名（如 `UID_INVALID`）
+- [ ] 测试用例名称也应同步更新（如 `ReturnsUidInvalid` → `ReturnsConnectionNotExist`）
+- [ ] 变更后立即编译测试并执行 UT，确认无新增失败
+
+---
+
+## 规则 7.11：新增错误码必须同步添加 NAPI 错误消息
+
+**错误根因**: 在 `edm_errors.h` 中新增错误码常量后，未在 `napi_edm_error.cpp` 的 `GetMessageFromReturncode` 映射表中添加对应消息，导致应用侧收到错误码但无错误信息（空字符串）。
+
+**来源**: 2026-12-02 开发过程 — 新增 `CONNECT_APP_SERVICE_EXTENSION_PERMISSION_DENIED` (9201073) 等 4 个错误码后，`napi_edm_error.cpp` 中仅有 9201069/9201070/9201071 的消息映射，9201073/9201074/9201075/9201076 缺失。
+
+**错误写法**:
+```cpp
+// edm_errors.h — 新增了错误码
+constexpr uint32_t CONNECT_APP_SERVICE_EXTENSION_PERMISSION_DENIED = 9201073;
+
+// napi_edm_error.cpp — 忘记添加消息映射，应用收到 9201073 但无错误信息
+```
+
+**正确写法**:
+```cpp
+// edm_errors.h
+constexpr uint32_t CONNECT_APP_SERVICE_EXTENSION_PERMISSION_DENIED = 9201073;
+
+// napi_edm_error.cpp — GetMessageFromReturncode 映射表中同步添加
+{EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_PERMISSION_DENIED,
+    "Permission denied to access the target component."},
+```
+
+**检查清单**:
+- [ ] 在 `edm_errors.h` 新增错误码后，同步在 `interfaces/kits/common/src/napi_edm_error.cpp` 的 `GetMessageFromReturncode` 映射表中添加
+- [ ] 消息使用英文，句末加句号，语义对应用开发者有指导意义
