@@ -36,12 +36,12 @@ napi_value TelephonyManagerAddon::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("addIncomingCallPolicyNumbers", AddIncomingCallPolicyNumbers),
         DECLARE_NAPI_FUNCTION("removeIncomingCallPolicyNumbers", RemoveIncomingCallPolicyNumbers),
         DECLARE_NAPI_FUNCTION("getIncomingCallPolicyNumbers", GetIncomingCallPolicyNumbers),
-        DECLARE_NAPI_FUNCTION("addOutgoingSmsPolicyNumbers", AddOutgoingSmsPolicyNumbers),
-        DECLARE_NAPI_FUNCTION("removeOutgoingSmsPolicyNumbers", RemoveOutgoingSmsPolicyNumbers),
-        DECLARE_NAPI_FUNCTION("getOutgoingSmsPolicyNumbers", GetOutgoingSmsPolicyNumbers),
-        DECLARE_NAPI_FUNCTION("addIncomingSmsPolicyNumbers", AddIncomingSmsPolicyNumbers),
-        DECLARE_NAPI_FUNCTION("removeIncomingSmsPolicyNumbers", RemoveIncomingSmsPolicyNumbers),
-        DECLARE_NAPI_FUNCTION("getIncomingSmsPolicyNumbers", GetIncomingSmsPolicyNumbers),
+        DECLARE_NAPI_FUNCTION("addSendSmsPolicyNumbers", AddSendSmsPolicyNumbers),
+        DECLARE_NAPI_FUNCTION("removeSendSmsPolicyNumbers", RemoveSendSmsPolicyNumbers),
+        DECLARE_NAPI_FUNCTION("getSendSmsPolicyNumbers", GetSendSmsPolicyNumbers),
+        DECLARE_NAPI_FUNCTION("addReceiveSmsPolicyNumbers", AddReceiveSmsPolicyNumbers),
+        DECLARE_NAPI_FUNCTION("removeReceiveSmsPolicyNumbers", RemoveReceiveSmsPolicyNumbers),
+        DECLARE_NAPI_FUNCTION("getReceiveSmsPolicyNumbers", GetReceiveSmsPolicyNumbers),
         DECLARE_NAPI_FUNCTION("hangupCalling", HangupCalling),
         DECLARE_NAPI_FUNCTION("activeSim", ActiveSim),
         DECLARE_NAPI_FUNCTION("deactiveSim", DeactiveSim),
@@ -362,9 +362,9 @@ napi_value TelephonyManagerAddon::GetIncomingCallPolicyNumbers(napi_env env, nap
     return GetCallPolicyNumbersCommon(env, info, EdmConstants::CallPolicy::INCOMING, "GetIncomingCallPolicyNumbers");
 }
 
-napi_value TelephonyManagerAddon::AddOutgoingSmsPolicyNumbers(napi_env env, napi_callback_info info)
+napi_value TelephonyManagerAddon::AddSendSmsPolicyNumbers(napi_env env, napi_callback_info info)
 {
-    EDMLOGI("NAPI_AddOutgoingSmsPolicyNumbers called");
+    EDMLOGI("NAPI_AddSendSmsPolicyNumbers called");
 #if defined(TELEPHONY_EDM_ENABLE)
     size_t argc = ARGS_SIZE_TWO;
     napi_value argv[ARGS_SIZE_TWO] = {nullptr};
@@ -388,19 +388,19 @@ napi_value TelephonyManagerAddon::AddOutgoingSmsPolicyNumbers(napi_env env, napi
     int32_t ret = TelephonyManagerProxy::GetTelephonyManagerProxy()->AddSmsPolicyNumbers(
         EdmConstants::SmsPolicy::OUTGOING, policy, numbers);
     if (FAILED(ret)) {
-        napi_throw(env, CreateError(env, ret));
+        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
     }
     return nullptr;
 #else
-    EDMLOGW("TelephonyManagerAddon::AddOutgoingSmsPolicyNumbers Unsupported Capabilities.");
-    napi_throw(env, CreateError(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED));
+    EDMLOGW("TelephonyManagerAddon::AddSendSmsPolicyNumbers Unsupported Capabilities.");
+    napi_throw(env, CreateError(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED, ErrcodeType::NUMBER));
     return nullptr;
 #endif
 }
 
-napi_value TelephonyManagerAddon::RemoveOutgoingSmsPolicyNumbers(napi_env env, napi_callback_info info)
+napi_value TelephonyManagerAddon::RemoveSendSmsPolicyNumbers(napi_env env, napi_callback_info info)
 {
-    EDMLOGI("NAPI_RemoveOutgoingSmsPolicyNumbers called");
+    EDMLOGI("NAPI_RemoveSendSmsPolicyNumbers called");
 #if defined(TELEPHONY_EDM_ENABLE)
     size_t argc = ARGS_SIZE_TWO;
     napi_value argv[ARGS_SIZE_TWO] = {nullptr};
@@ -424,12 +424,12 @@ napi_value TelephonyManagerAddon::RemoveOutgoingSmsPolicyNumbers(napi_env env, n
     int32_t ret = TelephonyManagerProxy::GetTelephonyManagerProxy()->RemoveSmsPolicyNumbers(
         EdmConstants::SmsPolicy::OUTGOING, policy, numbers);
     if (FAILED(ret)) {
-        napi_throw(env, CreateError(env, ret));
+        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
     }
     return nullptr;
 #else
-    EDMLOGW("TelephonyManagerAddon::RemoveOutgoingSmsPolicyNumbers Unsupported Capabilities.");
-    napi_throw(env, CreateError(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED));
+    EDMLOGW("TelephonyManagerAddon::RemoveSendSmsPolicyNumbers Unsupported Capabilities.");
+    napi_throw(env, CreateError(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED, ErrcodeType::NUMBER));
     return nullptr;
 #endif
 }
@@ -452,9 +452,11 @@ napi_value TelephonyManagerAddon::GetSmsPolicyNumbersCommon(napi_env env, napi_c
     };
     AddonMethodSign addonMethodSign;
     addonMethodSign.name = methodName;
-    addonMethodSign.argsType = {EdmAddonCommonType::CUSTOM};
-    addonMethodSign.argsConvert = {convertPolicy2Data};
+    addonMethodSign.argsType = {EdmAddonCommonType::CUSTOM, EdmAddonCommonType::QUERY_POLICY};
+    addonMethodSign.argsConvert = {convertPolicy2Data, nullptr};
+    addonMethodSign.defaultArgSize = 1;
     addonMethodSign.methodAttribute = MethodAttribute::GET;
+    addonMethodSign.errcodeType = ErrcodeType::NUMBER;
     AdapterAddonData adapterAddonData{};
     napi_value result = JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData);
     if (result == nullptr) {
@@ -464,7 +466,7 @@ napi_value TelephonyManagerAddon::GetSmsPolicyNumbersCommon(napi_env env, napi_c
     int32_t ret = TelephonyManagerProxy::GetTelephonyManagerProxy()->GetSmsPolicyNumbers(
         adapterAddonData.data, numbers);
     if (FAILED(ret)) {
-        napi_throw(env, CreateError(env, ret));
+        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
         return nullptr;
     }
     napi_value jsList = nullptr;
@@ -473,19 +475,19 @@ napi_value TelephonyManagerAddon::GetSmsPolicyNumbersCommon(napi_env env, napi_c
     return jsList;
 #else
     EDMLOGW("TelephonyManagerAddon::%{public}s Unsupported Capabilities.", methodName.c_str());
-    napi_throw(env, CreateError(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED));
+    napi_throw(env, CreateError(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED, ErrcodeType::NUMBER));
     return nullptr;
 #endif
 }
 
-napi_value TelephonyManagerAddon::GetOutgoingSmsPolicyNumbers(napi_env env, napi_callback_info info)
+napi_value TelephonyManagerAddon::GetSendSmsPolicyNumbers(napi_env env, napi_callback_info info)
 {
-    return GetSmsPolicyNumbersCommon(env, info, EdmConstants::SmsPolicy::OUTGOING, "GetOutgoingSmsPolicyNumbers");
+    return GetSmsPolicyNumbersCommon(env, info, EdmConstants::SmsPolicy::OUTGOING, "GetSendSmsPolicyNumbers");
 }
 
-napi_value TelephonyManagerAddon::AddIncomingSmsPolicyNumbers(napi_env env, napi_callback_info info)
+napi_value TelephonyManagerAddon::AddReceiveSmsPolicyNumbers(napi_env env, napi_callback_info info)
 {
-    EDMLOGI("NAPI_AddIncomingSmsPolicyNumbers called");
+    EDMLOGI("NAPI_AddReceiveSmsPolicyNumbers called");
 #if defined(TELEPHONY_EDM_ENABLE)
     size_t argc = ARGS_SIZE_TWO;
     napi_value argv[ARGS_SIZE_TWO] = {nullptr};
@@ -509,19 +511,19 @@ napi_value TelephonyManagerAddon::AddIncomingSmsPolicyNumbers(napi_env env, napi
     int32_t ret = TelephonyManagerProxy::GetTelephonyManagerProxy()->AddSmsPolicyNumbers(
         EdmConstants::SmsPolicy::INCOMING, policy, numbers);
     if (FAILED(ret)) {
-        napi_throw(env, CreateError(env, ret));
+        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
     }
     return nullptr;
 #else
-    EDMLOGW("TelephonyManagerAddon::AddIncomingSmsPolicyNumbers Unsupported Capabilities.");
-    napi_throw(env, CreateError(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED));
+    EDMLOGW("TelephonyManagerAddon::AddReceiveSmsPolicyNumbers Unsupported Capabilities.");
+    napi_throw(env, CreateError(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED, ErrcodeType::NUMBER));
     return nullptr;
 #endif
 }
 
-napi_value TelephonyManagerAddon::RemoveIncomingSmsPolicyNumbers(napi_env env, napi_callback_info info)
+napi_value TelephonyManagerAddon::RemoveReceiveSmsPolicyNumbers(napi_env env, napi_callback_info info)
 {
-    EDMLOGI("NAPI_RemoveIncomingSmsPolicyNumbers called");
+    EDMLOGI("NAPI_RemoveReceiveSmsPolicyNumbers called");
 #if defined(TELEPHONY_EDM_ENABLE)
     size_t argc = ARGS_SIZE_TWO;
     napi_value argv[ARGS_SIZE_TWO] = {nullptr};
@@ -545,19 +547,19 @@ napi_value TelephonyManagerAddon::RemoveIncomingSmsPolicyNumbers(napi_env env, n
     int32_t ret = TelephonyManagerProxy::GetTelephonyManagerProxy()->RemoveSmsPolicyNumbers(
         EdmConstants::SmsPolicy::INCOMING, policy, numbers);
     if (FAILED(ret)) {
-        napi_throw(env, CreateError(env, ret));
+        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
     }
     return nullptr;
 #else
-    EDMLOGW("TelephonyManagerAddon::RemoveIncomingSmsPolicyNumbers Unsupported Capabilities.");
-    napi_throw(env, CreateError(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED));
+    EDMLOGW("TelephonyManagerAddon::RemoveReceiveSmsPolicyNumbers Unsupported Capabilities.");
+    napi_throw(env, CreateError(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED, ErrcodeType::NUMBER));
     return nullptr;
 #endif
 }
 
-napi_value TelephonyManagerAddon::GetIncomingSmsPolicyNumbers(napi_env env, napi_callback_info info)
+napi_value TelephonyManagerAddon::GetReceiveSmsPolicyNumbers(napi_env env, napi_callback_info info)
 {
-    return GetSmsPolicyNumbersCommon(env, info, EdmConstants::SmsPolicy::INCOMING, "GetIncomingSmsPolicyNumbers");
+    return GetSmsPolicyNumbersCommon(env, info, EdmConstants::SmsPolicy::INCOMING, "GetReceiveSmsPolicyNumbers");
 }
 
 napi_value TelephonyManagerAddon::HangupCalling(napi_env env, napi_callback_info info)

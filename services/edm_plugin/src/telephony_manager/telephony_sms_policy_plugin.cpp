@@ -32,6 +32,8 @@ namespace OHOS {
 namespace EDM {
 const bool REGISTER_RESULT = IPluginManager::GetInstance()->AddPlugin(std::make_shared<TelephonySmsPolicyPlugin>());
 const std::string PARAM_DISALLOWED_SMS = "persist.edm.sms_disable";
+const std::string PARAM_DISALLOWED_MMS = "persist.edm.mms_disable";
+const std::string PARAM_SMS_POLICY_NUMBERS_ENABLE = "persist.edm.sms_policy_numbers_enable";
 
 namespace {
 ErrCode ReadSmsNumberListFromAshmem(MessageParcel &data, std::vector<std::string> &addList)
@@ -39,42 +41,42 @@ ErrCode ReadSmsNumberListFromAshmem(MessageParcel &data, std::vector<std::string
     int32_t dataSize = data.ReadInt32();
     if (dataSize <= 0 || static_cast<size_t>(dataSize) > EdmConstants::MAX_PARCEL_CAPACITY_OF_ASHMEM) {
         EDMLOGE("ReadSmsNumberListFromAshmem: invalid dataSize %{public}d.", dataSize);
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     sptr<Ashmem> ashmem = data.ReadAshmem();
     if (ashmem == nullptr) {
         EDMLOGE("ReadSmsNumberListFromAshmem: ReadAshmem failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     if (!ashmem->MapReadOnlyAshmem()) {
         EDMLOGE("ReadSmsNumberListFromAshmem: MapReadOnlyAshmem failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     int32_t offset = 0;
     const void *ashDataPtr = ashmem->ReadFromAshmem(dataSize, offset);
     if (ashDataPtr == nullptr) {
         EDMLOGE("ReadSmsNumberListFromAshmem: ReadFromAshmem failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     void *buffer = malloc(dataSize);
     if (buffer == nullptr) {
         EDMLOGE("ReadSmsNumberListFromAshmem: malloc buffer failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     if (memcpy_s(buffer, dataSize, ashDataPtr, dataSize) != EOK) {
         free(buffer);
         EDMLOGE("ReadSmsNumberListFromAshmem: memcpy_s failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     MessageParcel tempParcel;
     if (!tempParcel.ParseFrom(reinterpret_cast<uintptr_t>(buffer), dataSize)) {
         free(buffer);
         EDMLOGE("ReadSmsNumberListFromAshmem: ParseFrom failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     if (!tempParcel.ReadStringVector(&addList)) {
         EDMLOGE("ReadSmsNumberListFromAshmem: ReadStringVector failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     return ERR_OK;
 }
@@ -94,8 +96,9 @@ ErrCode TelephonySmsPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
     HandlePolicyData &policyData, int32_t userId)
 {
     EDMLOGI("TelephonySmsPolicyPlugin OnHandlePolicy.");
-    if (system::GetBoolParameter(PARAM_DISALLOWED_SMS, false)) {
-        EDMLOGE("TelephonySmsPolicyPlugin::OnHandlePolicy failed, because sms disallow");
+    if (system::GetBoolParameter(PARAM_DISALLOWED_SMS, false) &&
+        system::GetBoolParameter(PARAM_DISALLOWED_MMS, false)) {
+        EDMLOGE("TelephonySmsPolicyPlugin::OnHandlePolicy failed, because sms and mms disallow");
         return EdmReturnErrCode::ENTERPRISE_POLICES_DENIED;
     }
     uint32_t typeCode = FUNC_TO_OPERATE(funcCode);
@@ -114,7 +117,7 @@ ErrCode TelephonySmsPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
     if (!serializer->Deserialize(policyData.policyData, policies) ||
         !serializer->Deserialize(policyData.mergePolicyData, mergePolicies)) {
         EDMLOGE("OnHandlePolicy Deserialize current policy and merge policy failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     ErrCode ret = ERR_OK;
     if (type == FuncOperateType::SET) {
@@ -122,7 +125,7 @@ ErrCode TelephonySmsPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
     } else if (type == FuncOperateType::REMOVE) {
         ret = RemoveCurrentAndMergePolicy(policies, mergePolicies, smsType, flag, addList);
     } else {
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     if (ret != ERR_OK) {
         return ret;
@@ -131,13 +134,27 @@ ErrCode TelephonySmsPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
     std::string afterMerge;
     if (!serializer->Serialize(policies, afterHandle) || !serializer->Serialize(mergePolicies, afterMerge)) {
         EDMLOGE("TelephonySmsPolicyPlugin::OnHandlePolicy Serialize current policy and merge policy failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     policyData.isChanged = true;
     policyData.policyData = afterHandle;
     policyData.mergePolicyData = afterMerge;
+    UpdateSmsPolicyNumbersEnableParam(mergePolicies);
 
     return ERR_OK;
+}
+
+void TelephonySmsPolicyPlugin::UpdateSmsPolicyNumbersEnableParam(
+    const std::map<std::string, TelephonySmsPolicyType> &mergePolicies)
+{
+    bool hasSmsPolicyNumbers = false;
+    for (const auto &policy : mergePolicies) {
+        if (!policy.second.numberList.empty()) {
+            hasSmsPolicyNumbers = true;
+            break;
+        }
+    }
+    system::SetParameter(PARAM_SMS_POLICY_NUMBERS_ENABLE, hasSmsPolicyNumbers ? "true" : "false");
 }
 
 std::vector<std::string> TelephonySmsPolicyPlugin::MergeAndRemoveDuplicates(const std::vector<std::string> &v1,
@@ -180,7 +197,7 @@ ErrCode TelephonySmsPolicyPlugin::AddCurrentAndMergePolicy(
     auto serializer = TelephonySmsPolicySerializer::GetInstance();
     if (!serializer->Deserialize(allPolicy, allpolicies)) {
         EDMLOGE("OnHandlePolicy Deserialize current policy and merge policy failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     // 黑/白名单 互斥
     if (IsTrustBlockConflict(policyType, flag, allpolicies)) {
@@ -257,7 +274,7 @@ ErrCode TelephonySmsPolicyPlugin::GetOthersMergePolicyData(const std::string &ad
             continue;
         }
         if (!serializer->Deserialize(item.second, dataItem)) {
-            return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+            return EdmReturnErrCode::EXECUTE_TIME_OUT;
         }
         for (auto item : dataItem) {
             if (mergeData.find(item.first) == mergeData.end()) {
@@ -271,7 +288,7 @@ ErrCode TelephonySmsPolicyPlugin::GetOthersMergePolicyData(const std::string &ad
     }
 
     if (!serializer->Serialize(mergeData, othersMergePolicyData)) {
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     return ERR_OK;
 }
@@ -279,6 +296,13 @@ ErrCode TelephonySmsPolicyPlugin::GetOthersMergePolicyData(const std::string &ad
 ErrCode TelephonySmsPolicyPlugin::OnAdminRemove(const std::string &adminName,
     const std::string &policyData, const std::string &mergeData, int32_t userId)
 {
+    std::map<std::string, TelephonySmsPolicyType> mergePolicies;
+    auto serializer = TelephonySmsPolicySerializer::GetInstance();
+    if (!serializer->Deserialize(mergeData, mergePolicies)) {
+        EDMLOGE("OnAdminRemove Deserialize merge policy failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    UpdateSmsPolicyNumbersEnableParam(mergePolicies);
     return ERR_OK;
 }
 } // namespace EDM

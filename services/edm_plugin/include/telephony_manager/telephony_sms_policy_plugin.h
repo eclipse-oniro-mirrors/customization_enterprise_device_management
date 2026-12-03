@@ -53,6 +53,7 @@ namespace OHOS {
         ErrCode RemoveCurrentAndMergePolicy(std::map<std::string, TelephonySmsPolicyType> &policies,
             std::map<std::string, TelephonySmsPolicyType> &mergePolicies, const std::string &policyType,
             const int32_t flag, const std::vector<std::string> &numberList);
+        void UpdateSmsPolicyNumbersEnableParam(const std::map<std::string, TelephonySmsPolicyType> &mergePolicies);
     };
 } // namespace EDM
 } // namespace OHOS

@@ -78,7 +78,7 @@ ErrCode TelephonySmsPolicyQuery::QueryPolicy(std::string &policyData, MessagePar
     std::map<std::string, TelephonySmsPolicyType> policies;
     if (!serializer->Deserialize(policyData, policies)) {
         EDMLOGE("TelephonySmsPolicyQuery::OnGetPolicy Deserialize fail");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     reply.WriteInt32(ERR_OK);
     std::vector<std::string> numberList;
@@ -88,7 +88,7 @@ ErrCode TelephonySmsPolicyQuery::QueryPolicy(std::string &policyData, MessagePar
     }
     if (!WriteSmsNumberListToReply(numberList, reply)) {
         EDMLOGE("TelephonySmsPolicyQuery::OnGetPolicy WriteSmsNumberListToReply failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     return ERR_OK;
 }
