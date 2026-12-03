@@ -14,7 +14,10 @@
  */
 
 #include "allowed_notification_bundles_plugin_test.h"
+#include "array_string_serializer.h"
+#include "edm_constants.h"
 #include "edm_ipc_interface_code.h"
+#include "ipolicy_manager.h"
 #include "utils.h"
 
 using namespace testing::ext;
@@ -34,6 +37,21 @@ void AllowedNotificationBundlesPluginTest::TearDownTestSuite(void)
     ASSERT_TRUE(Utils::IsOriginalUTEnv());
     std::cout << "now ut process is original ut env : " << Utils::IsOriginalUTEnv() << std::endl;
 }
+
+class NotificationConflictPolicyManager : public IPolicyManager {
+public:
+    std::string enabledPolicy_;
+    int32_t enabledUserId_ = 0;
+
+    ErrCode GetPolicy(const std::string &adminName, const std::string &policyName, std::string &policyValue,
+        int32_t userId) override
+    {
+        if (policyName == PolicyName::POLICY_ENABLED_NOTIFICATION_BUNDLES && userId == enabledUserId_) {
+            policyValue = enabledPolicy_;
+        }
+        return ERR_OK;
+    }
+};
 
 /**
  * @tc.name: TestOnSetPolicyEmpty
@@ -308,6 +326,239 @@ HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnAdminRemove, TestSize.Level
     std::vector<AllowedNotificationBundlesType> data;
     std::vector<AllowedNotificationBundlesType> mergeData;
     ErrCode ret = plugin.OnAdminRemove(adminName, data, mergeData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnSetPolicyConflictWithEnabledCovered
+ * @tc.desc: OnSetPolicy succeeds when the resulting trust list covers the enabled notification bundles.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnSetPolicyConflictWithEnabledCovered, TestSize.Level1)
+{
+    NotificationConflictPolicyManager mgr;
+    mgr.enabledUserId_ = 100;
+    std::vector<std::string> enabledVec = {"com.example.test"};
+    ArrayStringSerializer::GetInstance()->Serialize(enabledVec, mgr.enabledPolicy_);
+    auto saved = IPolicyManager::policyManagerInstance_;
+    IPolicyManager::policyManagerInstance_ = &mgr;
+    AllowedNotificationBundlesPlugin plugin;
+    std::vector<AllowedNotificationBundlesType> data;
+    AllowedNotificationBundlesType bundles;
+    bundles.userId = 100;
+    bundles.trustList.insert("com.example.test");
+    bundles.trustList.insert("com.example.test2");
+    data.push_back(bundles);
+    std::vector<AllowedNotificationBundlesType> currentData;
+    std::vector<AllowedNotificationBundlesType> mergeData;
+    ErrCode ret = plugin.OnSetPolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = saved;
+    ASSERT_TRUE(ret == ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnSetPolicyConflictWithEnabledNotCovered
+ * @tc.desc: OnSetPolicy returns conflict when the enabled notification bundles are not covered by the trust list.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnSetPolicyConflictWithEnabledNotCovered, TestSize.Level1)
+{
+    NotificationConflictPolicyManager mgr;
+    mgr.enabledUserId_ = 100;
+    std::vector<std::string> enabledVec = {"com.example.other"};
+    ArrayStringSerializer::GetInstance()->Serialize(enabledVec, mgr.enabledPolicy_);
+    auto saved = IPolicyManager::policyManagerInstance_;
+    IPolicyManager::policyManagerInstance_ = &mgr;
+    AllowedNotificationBundlesPlugin plugin;
+    std::vector<AllowedNotificationBundlesType> data;
+    AllowedNotificationBundlesType bundles;
+    bundles.userId = 100;
+    bundles.trustList.insert("com.example.test");
+    data.push_back(bundles);
+    std::vector<AllowedNotificationBundlesType> currentData;
+    std::vector<AllowedNotificationBundlesType> mergeData;
+    ErrCode ret = plugin.OnSetPolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = saved;
+    ASSERT_TRUE(ret == EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED);
+}
+
+/**
+ * @tc.name: TestOnSetPolicyConflictWithEnabledUnset
+ * @tc.desc: OnSetPolicy succeeds when no enabled notification bundles are configured.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnSetPolicyConflictWithEnabledUnset, TestSize.Level1)
+{
+    NotificationConflictPolicyManager mgr;
+    auto saved = IPolicyManager::policyManagerInstance_;
+    IPolicyManager::policyManagerInstance_ = &mgr;
+    AllowedNotificationBundlesPlugin plugin;
+    std::vector<AllowedNotificationBundlesType> data;
+    AllowedNotificationBundlesType bundles;
+    bundles.userId = 100;
+    bundles.trustList.insert("com.example.test");
+    data.push_back(bundles);
+    std::vector<AllowedNotificationBundlesType> currentData;
+    std::vector<AllowedNotificationBundlesType> mergeData;
+    ErrCode ret = plugin.OnSetPolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = saved;
+    ASSERT_TRUE(ret == ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnRemovePolicyConflictWithEnabledNotCovered
+ * @tc.desc: OnRemovePolicy returns conflict when the remaining trust list no longer covers the enabled bundles.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictWithEnabledNotCovered, TestSize.Level1)
+{
+    NotificationConflictPolicyManager mgr;
+    mgr.enabledUserId_ = 100;
+    std::vector<std::string> enabledVec = {"com.example.test"};
+    ArrayStringSerializer::GetInstance()->Serialize(enabledVec, mgr.enabledPolicy_);
+    auto saved = IPolicyManager::policyManagerInstance_;
+    IPolicyManager::policyManagerInstance_ = &mgr;
+    AllowedNotificationBundlesPlugin plugin;
+    std::vector<AllowedNotificationBundlesType> data;
+    AllowedNotificationBundlesType bundles;
+    bundles.userId = 100;
+    bundles.trustList.insert("com.example.test");
+    data.push_back(bundles);
+    std::vector<AllowedNotificationBundlesType> currentData;
+    AllowedNotificationBundlesType existingBundles;
+    existingBundles.userId = 100;
+    existingBundles.trustList.insert("com.example.test");
+    existingBundles.trustList.insert("com.example.test2");
+    currentData.push_back(existingBundles);
+    std::vector<AllowedNotificationBundlesType> mergeData;
+    ErrCode ret = plugin.OnRemovePolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = saved;
+    ASSERT_TRUE(ret == EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED);
+    ASSERT_TRUE(currentData.size() == 1);
+    ASSERT_TRUE(currentData[0].trustList.size() == 2);
+}
+
+/**
+ * @tc.name: TestOnRemovePolicyConflictWithEnabledCovered
+ * @tc.desc: OnRemovePolicy succeeds when the remaining trust list still covers the enabled bundles.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictWithEnabledCovered, TestSize.Level1)
+{
+    NotificationConflictPolicyManager mgr;
+    mgr.enabledUserId_ = 100;
+    std::vector<std::string> enabledVec = {"com.example.test"};
+    ArrayStringSerializer::GetInstance()->Serialize(enabledVec, mgr.enabledPolicy_);
+    auto saved = IPolicyManager::policyManagerInstance_;
+    IPolicyManager::policyManagerInstance_ = &mgr;
+    AllowedNotificationBundlesPlugin plugin;
+    std::vector<AllowedNotificationBundlesType> data;
+    AllowedNotificationBundlesType bundles;
+    bundles.userId = 100;
+    bundles.trustList.insert("com.example.test2");
+    data.push_back(bundles);
+    std::vector<AllowedNotificationBundlesType> currentData;
+    AllowedNotificationBundlesType existingBundles;
+    existingBundles.userId = 100;
+    existingBundles.trustList.insert("com.example.test");
+    existingBundles.trustList.insert("com.example.test2");
+    currentData.push_back(existingBundles);
+    std::vector<AllowedNotificationBundlesType> mergeData;
+    ErrCode ret = plugin.OnRemovePolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = saved;
+    ASSERT_TRUE(ret == ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnRemovePolicyConflictWithEnabledUnset
+ * @tc.desc: OnRemovePolicy succeeds when no enabled notification bundles are configured.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictWithEnabledUnset, TestSize.Level1)
+{
+    NotificationConflictPolicyManager mgr;
+    auto saved = IPolicyManager::policyManagerInstance_;
+    IPolicyManager::policyManagerInstance_ = &mgr;
+    AllowedNotificationBundlesPlugin plugin;
+    std::vector<AllowedNotificationBundlesType> data;
+    AllowedNotificationBundlesType bundles;
+    bundles.userId = 100;
+    bundles.trustList.insert("com.example.test");
+    data.push_back(bundles);
+    std::vector<AllowedNotificationBundlesType> currentData;
+    AllowedNotificationBundlesType existingBundles;
+    existingBundles.userId = 100;
+    existingBundles.trustList.insert("com.example.test");
+    currentData.push_back(existingBundles);
+    std::vector<AllowedNotificationBundlesType> mergeData;
+    ErrCode ret = plugin.OnRemovePolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = saved;
+    ASSERT_TRUE(ret == ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnRemovePolicyConflictClearAllAllowed
+ * @tc.desc: OnRemovePolicy succeeds when the trust list of the account becomes empty after removal.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictClearAllAllowed, TestSize.Level1)
+{
+    NotificationConflictPolicyManager mgr;
+    mgr.enabledUserId_ = 100;
+    std::vector<std::string> enabledVec = {"com.example.test"};
+    ArrayStringSerializer::GetInstance()->Serialize(enabledVec, mgr.enabledPolicy_);
+    auto saved = IPolicyManager::policyManagerInstance_;
+    IPolicyManager::policyManagerInstance_ = &mgr;
+    AllowedNotificationBundlesPlugin plugin;
+    std::vector<AllowedNotificationBundlesType> data;
+    AllowedNotificationBundlesType bundles;
+    bundles.userId = 100;
+    bundles.trustList.insert("com.example.test");
+    data.push_back(bundles);
+    std::vector<AllowedNotificationBundlesType> currentData;
+    AllowedNotificationBundlesType existingBundles;
+    existingBundles.userId = 100;
+    existingBundles.trustList.insert("com.example.test");
+    currentData.push_back(existingBundles);
+    std::vector<AllowedNotificationBundlesType> mergeData;
+    ErrCode ret = plugin.OnRemovePolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = saved;
+    ASSERT_TRUE(ret == ERR_OK);
+    ASSERT_TRUE(currentData.empty());
+}
+
+/**
+ * @tc.name: TestOnRemovePolicyConflictCoveredByOtherAdmin
+ * @tc.desc: OnRemovePolicy succeeds when another admin's trust list still covers the enabled bundles.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictCoveredByOtherAdmin, TestSize.Level1)
+{
+    NotificationConflictPolicyManager mgr;
+    mgr.enabledUserId_ = 100;
+    std::vector<std::string> enabledVec = {"com.example.test"};
+    ArrayStringSerializer::GetInstance()->Serialize(enabledVec, mgr.enabledPolicy_);
+    auto saved = IPolicyManager::policyManagerInstance_;
+    IPolicyManager::policyManagerInstance_ = &mgr;
+    AllowedNotificationBundlesPlugin plugin;
+    std::vector<AllowedNotificationBundlesType> data;
+    AllowedNotificationBundlesType bundles;
+    bundles.userId = 100;
+    bundles.trustList.insert("com.example.test");
+    data.push_back(bundles);
+    std::vector<AllowedNotificationBundlesType> currentData;
+    AllowedNotificationBundlesType existingBundles;
+    existingBundles.userId = 100;
+    existingBundles.trustList.insert("com.example.test");
+    existingBundles.trustList.insert("com.example.test2");
+    currentData.push_back(existingBundles);
+    std::vector<AllowedNotificationBundlesType> mergeData;
+    AllowedNotificationBundlesType otherAdminBundles;
+    otherAdminBundles.userId = 100;
+    otherAdminBundles.trustList.insert("com.example.test");
+    mergeData.push_back(otherAdminBundles);
+    ErrCode ret = plugin.OnRemovePolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = saved;
     ASSERT_TRUE(ret == ERR_OK);
 }
 

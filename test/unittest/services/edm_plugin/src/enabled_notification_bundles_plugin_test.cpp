@@ -18,7 +18,11 @@
 #include <string>
 #include <vector>
 
+#include "allowed_notification_bundles_serializer.h"
+#include "array_string_serializer.h"
+#include "edm_constants.h"
 #include "edm_errors.h"
+#include "ipolicy_manager.h"
 #include "utils.h"
 
 using namespace testing::ext;
@@ -44,6 +48,24 @@ protected:
         pushedLists_.push_back(mergeData);
         pushedUserIds_.push_back(userId);
         return pushRet_;
+    }
+};
+
+class NotificationConflictPolicyManager : public IPolicyManager {
+public:
+    std::string allowedPolicy_;
+    std::string enabledPolicy_;
+    int32_t enabledUserId_ = 0;
+
+    ErrCode GetPolicy(const std::string &adminName, const std::string &policyName, std::string &policyValue,
+        int32_t userId) override
+    {
+        if (policyName == PolicyName::POLICY_ALLOWED_NOTIFICATION_BUNDLES) {
+            policyValue = allowedPolicy_;
+        } else if (policyName == PolicyName::POLICY_ENABLED_NOTIFICATION_BUNDLES && userId == enabledUserId_) {
+            policyValue = enabledPolicy_;
+        }
+        return ERR_OK;
     }
 };
 
@@ -356,6 +378,105 @@ HWTEST_F(EnabledNotificationBundlesPluginTest, OnAdminRemove_003, TestSize.Level
         EdmReturnErrCode::UID_INVALID);
     EXPECT_EQ(plugin.OnAdminRemove("com.example.mdm", data, mergeData, 0), EdmReturnErrCode::UID_INVALID);
     EXPECT_TRUE(plugin.pushedLists_.empty());
+}
+
+/**
+ * @tc.name: EnabledNotificationBundlesPluginTest.OnSetPolicy_Conflict_001
+ * @tc.desc: OnSetPolicy succeeds when the allowed notification bundles cover the enabled list.
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnabledNotificationBundlesPluginTest, OnSetPolicy_Conflict_001, TestSize.Level1)
+{
+    NotificationConflictPolicyManager mgr;
+    std::vector<AllowedNotificationBundlesType> allowedVec;
+    AllowedNotificationBundlesType item;
+    item.userId = ACCOUNT_ID;
+    item.trustList = {"com.example.a", "com.example.b"};
+    allowedVec.push_back(item);
+    AllowedNotificationBundlesSerializer::GetInstance()->Serialize(allowedVec, mgr.allowedPolicy_);
+    auto saved = IPolicyManager::policyManagerInstance_;
+    IPolicyManager::policyManagerInstance_ = &mgr;
+    EnabledNotificationBundlesPluginMock plugin;
+    std::vector<std::string> data = {"com.example.a"};
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    ErrCode ret = plugin.OnSetPolicy(data, currentData, mergeData, ACCOUNT_ID);
+    IPolicyManager::policyManagerInstance_ = saved;
+    EXPECT_EQ(ret, ERR_OK);
+    ASSERT_EQ(plugin.pushedLists_.size(), 1U);
+}
+
+/**
+ * @tc.name: EnabledNotificationBundlesPluginTest.OnSetPolicy_Conflict_002
+ * @tc.desc: OnSetPolicy returns conflict when the enabled list has a bundle absent from the allowed list.
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnabledNotificationBundlesPluginTest, OnSetPolicy_Conflict_002, TestSize.Level1)
+{
+    NotificationConflictPolicyManager mgr;
+    std::vector<AllowedNotificationBundlesType> allowedVec;
+    AllowedNotificationBundlesType item;
+    item.userId = ACCOUNT_ID;
+    item.trustList = {"com.example.a"};
+    allowedVec.push_back(item);
+    AllowedNotificationBundlesSerializer::GetInstance()->Serialize(allowedVec, mgr.allowedPolicy_);
+    auto saved = IPolicyManager::policyManagerInstance_;
+    IPolicyManager::policyManagerInstance_ = &mgr;
+    EnabledNotificationBundlesPluginMock plugin;
+    std::vector<std::string> data = {"com.example.c"};
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    ErrCode ret = plugin.OnSetPolicy(data, currentData, mergeData, ACCOUNT_ID);
+    IPolicyManager::policyManagerInstance_ = saved;
+    EXPECT_EQ(ret, EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED);
+    EXPECT_TRUE(plugin.pushedLists_.empty());
+    EXPECT_TRUE(currentData.empty());
+}
+
+/**
+ * @tc.name: EnabledNotificationBundlesPluginTest.OnSetPolicy_Conflict_003
+ * @tc.desc: OnSetPolicy succeeds when no allowed notification bundles are configured.
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnabledNotificationBundlesPluginTest, OnSetPolicy_Conflict_003, TestSize.Level1)
+{
+    NotificationConflictPolicyManager mgr;
+    auto saved = IPolicyManager::policyManagerInstance_;
+    IPolicyManager::policyManagerInstance_ = &mgr;
+    EnabledNotificationBundlesPluginMock plugin;
+    std::vector<std::string> data = {"com.example.c"};
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    ErrCode ret = plugin.OnSetPolicy(data, currentData, mergeData, ACCOUNT_ID);
+    IPolicyManager::policyManagerInstance_ = saved;
+    EXPECT_EQ(ret, ERR_OK);
+    ASSERT_EQ(plugin.pushedLists_.size(), 1U);
+}
+
+/**
+ * @tc.name: EnabledNotificationBundlesPluginTest.OnSetPolicy_Conflict_004
+ * @tc.desc: OnSetPolicy succeeds when the allowed list belongs to a different account.
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnabledNotificationBundlesPluginTest, OnSetPolicy_Conflict_004, TestSize.Level1)
+{
+    NotificationConflictPolicyManager mgr;
+    std::vector<AllowedNotificationBundlesType> allowedVec;
+    AllowedNotificationBundlesType item;
+    item.userId = ACCOUNT_ID + 1;
+    item.trustList = {"com.example.a"};
+    allowedVec.push_back(item);
+    AllowedNotificationBundlesSerializer::GetInstance()->Serialize(allowedVec, mgr.allowedPolicy_);
+    auto saved = IPolicyManager::policyManagerInstance_;
+    IPolicyManager::policyManagerInstance_ = &mgr;
+    EnabledNotificationBundlesPluginMock plugin;
+    std::vector<std::string> data = {"com.example.c"};
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    ErrCode ret = plugin.OnSetPolicy(data, currentData, mergeData, ACCOUNT_ID);
+    IPolicyManager::policyManagerInstance_ = saved;
+    EXPECT_EQ(ret, ERR_OK);
+    ASSERT_EQ(plugin.pushedLists_.size(), 1U);
 }
 } // namespace TEST
 } // namespace EDM
