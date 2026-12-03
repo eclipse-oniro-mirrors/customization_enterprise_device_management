@@ -48,6 +48,7 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::CERTIFICATE_NOT_EXIST, "The certificate does not exist."},
     {EdmReturnErrCode::REPLACE_ADMIN_FAILED, "Replace admin failed. $."},
     {EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED, "parameter verification failed. $"},
+    {EdmReturnErrCode::CROSS_USER_NOT_ALLOWED, "Cross-user configuration is not supported."},
     {EdmReturnErrCode::ENTERPRISE_POLICES_DENIED, "This function is prohibited by enterprise management policies."},
     {EdmReturnErrCode::DISALLOW_NOT_TAKE_EFFECT,
         "The enterprise management policy has been successfully set, " \
