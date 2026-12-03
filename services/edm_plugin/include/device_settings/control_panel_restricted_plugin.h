@@ -23,12 +23,15 @@ namespace EDM {
 class ControlPanelRestrictedPlugin : public BasicBoolPlugin {
 public:
     ControlPanelRestrictedPlugin();
-    ErrCode OnHandlePolicy(std::uint32_t funcCode, MessageParcel &data, MessageParcel &reply,
-        HandlePolicyData &policyData, int32_t userId) override;
+    void OnHandlePolicyDone(std::uint32_t funcCode, const std::string &adminName, bool isGlobalChanged,
+        int32_t userId) override;
     ErrCode OnGetPolicy(std::string &policyData, MessageParcel &data, MessageParcel &reply,
         int32_t userId) override;
     ErrCode OnAdminRemove(const std::string &adminName, const std::string &policyData,
         const std::string &mergeData, int32_t userId) override;
+
+protected:
+    ErrCode OnSetPolicy(bool &data, bool &currentData, bool &mergePolicy, int32_t userId) override;
 
 private:
     ErrCode GetRestrictedValue(bool &restricted);
