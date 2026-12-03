@@ -62,12 +62,8 @@ auto convertEnabledNotificationAccountId2Data = [](napi_env env, napi_value argv
         EDMLOGE("NAPI_EnabledNotificationBundles accountId ParseInt fail");
         return EdmReturnErrCode::PARAM_ERROR;
     }
-    if (accountId < 0) {
-        EDMLOGE("NAPI_EnabledNotificationBundles accountId is negative");
-        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
-    }
-    if (accountId == 0) {
-        EDMLOGE("NAPI_EnabledNotificationBundles accountId is zero");
+    if (accountId <= 0) {
+        EDMLOGE("NAPI_EnabledNotificationBundles accountId is invalid");
         return EdmReturnErrCode::UID_INVALID;
     }
     return OHOS::ERR_OK;

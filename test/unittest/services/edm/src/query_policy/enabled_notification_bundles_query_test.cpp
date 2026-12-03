@@ -195,9 +195,9 @@ HWTEST_F(EnabledNotificationBundlesQueryTest, QueryPolicy_006, TestSize.Level1)
     MessageParcel data;
     MessageParcel reply;
     EXPECT_EQ(query_->QueryPolicy(policyData, data, reply, -1, false),
-        EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+        EdmReturnErrCode::UID_INVALID);
     EXPECT_EQ(query_->QueryPolicy(policyData, data, reply, -1, true),
-        EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+        EdmReturnErrCode::UID_INVALID);
     EXPECT_EQ(query_->QueryPolicy(policyData, data, reply, 0, false), EdmReturnErrCode::UID_INVALID);
     EXPECT_EQ(query_->QueryPolicy(policyData, data, reply, 0, true), EdmReturnErrCode::UID_INVALID);
     EXPECT_TRUE(query_->readUserIds_.empty());

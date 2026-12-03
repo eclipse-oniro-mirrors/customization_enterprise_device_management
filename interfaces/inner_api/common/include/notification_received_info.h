@@ -23,6 +23,11 @@
 
 namespace OHOS {
 namespace EDM {
+enum class SlotType : int32_t {
+    NORMAL = 0,
+    LIVE_VIEW = 1,
+};
+
 class NotificationReceivedInfo : public Parcelable {
 public:
     NotificationReceivedInfo() = default;
@@ -35,6 +40,7 @@ public:
     std::string bundleName;
     int32_t appIndex = 0;
     std::string appName;
+    int32_t slotType = static_cast<int32_t>(SlotType::NORMAL);
 };
 } // namespace EDM
 } // namespace OHOS

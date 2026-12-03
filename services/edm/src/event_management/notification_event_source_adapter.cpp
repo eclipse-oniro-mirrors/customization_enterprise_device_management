@@ -16,6 +16,7 @@
 #include "notification_event_source_adapter.h"
 
 #include "edm_log.h"
+#include "notification_constant.h"
 #include "notification_helper.h"
 
 namespace OHOS {
@@ -41,6 +42,9 @@ void EdmNotificationSubscriber::OnConsumed(const std::shared_ptr<OHOS::Notificat
     data.notificationReceivedInfo.bundleName = notificationRequest->GetOwnerBundleName();
     data.notificationReceivedInfo.appIndex = notificationRequest->GetAppIndex();
     data.notificationReceivedInfo.appName = notificationRequest->GetAppName();
+    data.notificationReceivedInfo.slotType =
+        notificationRequest->GetSlotType() == Notification::NotificationConstant::SlotType::LIVE_VIEW
+        ? static_cast<int32_t>(EDM::SlotType::LIVE_VIEW) : static_cast<int32_t>(EDM::SlotType::NORMAL);
     EDMLOGI("EdmNotificationSubscriber::OnConsumed bundleName=%{public}s",
         data.notificationReceivedInfo.bundleName.c_str());
     manager_.DispatchEvent(data);
