@@ -6760,7 +6760,7 @@ HWTEST_F(EnterpriseDeviceMgrAbilityTest, TestIsFeatureSupportedXKeyAndSuperPriva
 {
     int32_t conditionalFeatures[] = {
         static_cast<int32_t>(ManagedFeature::X_KEY),
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
         static_cast<int32_t>(ManagedFeature::SUPER_PRIVACY),
 #endif
     };
@@ -7125,7 +7125,7 @@ HWTEST_F(EnterpriseDeviceMgrAbilityTest, TestGetDevicePolicyNew_QueryPolicyAll, 
     EXPECT_EQ(res, ERR_OK);
 }
 
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
 /**
  * @tc.name: HandleSystemTimerPolicyNew_GetNameForUidFail_ReturnsPermissionError
  * @tc.desc: Test HandleSystemTimerPolicyNew returns ERR_EDM_PERMISSION_ERROR when
@@ -7220,7 +7220,7 @@ HWTEST_F(EnterpriseDeviceMgrAbilityTest, HandleSystemTimerPolicyNew_CheckCalling
     ErrCode ret = edmMgr_->HandleSystemTimerPolicyNew(funcCode, data, reply, DEFAULT_USER_ID);
     EXPECT_EQ(ret, EdmReturnErrCode::PERMISSION_DENIED);
 }
-#endif // FEATURE_PHONE_ONLY
+#endif // FEATURE_PHONE_PAD_ONLY
 
 /**
  * @tc.name: TestHandleDevicePolicyNew_PermissionCheckFailed

@@ -1111,7 +1111,7 @@ napi_value AdminManager::GetAdminInfos(napi_env env, napi_callback_info info)
 
 napi_value AdminManager::StartAdminProvision(napi_env env, napi_callback_info info)
 {
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     EDMLOGI("NAPI_StartAdminProvision called.");
     return AssertStartAdminProvision(env, info);
 #else
