@@ -70,42 +70,42 @@ ErrCode ReadSmsNumberListFromAshmem(MessageParcel &parcel, std::vector<std::stri
     int32_t dataSize = parcel.ReadInt32();
     if (dataSize <= 0 || static_cast<size_t>(dataSize) > EdmConstants::MAX_PARCEL_CAPACITY_OF_ASHMEM) {
         EDMLOGE("ReadSmsNumberListFromAshmem: invalid dataSize %{public}d.", dataSize);
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     sptr<Ashmem> ashmem = parcel.ReadAshmem();
     if (ashmem == nullptr) {
         EDMLOGE("ReadSmsNumberListFromAshmem: ReadAshmem failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     if (!ashmem->MapReadOnlyAshmem()) {
         EDMLOGE("ReadSmsNumberListFromAshmem: MapReadOnlyAshmem failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     int32_t offset = 0;
     const void *ashDataPtr = ashmem->ReadFromAshmem(dataSize, offset);
     if (ashDataPtr == nullptr) {
         EDMLOGE("ReadSmsNumberListFromAshmem: ReadFromAshmem failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     void *buffer = malloc(dataSize);
     if (buffer == nullptr) {
         EDMLOGE("ReadSmsNumberListFromAshmem: malloc buffer failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     if (memcpy_s(buffer, dataSize, ashDataPtr, dataSize) != EOK) {
         free(buffer);
         EDMLOGE("ReadSmsNumberListFromAshmem: memcpy_s failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     MessageParcel tempParcel;
     if (!tempParcel.ParseFrom(reinterpret_cast<uintptr_t>(buffer), dataSize)) {
         free(buffer);
         EDMLOGE("ReadSmsNumberListFromAshmem: ParseFrom failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     if (!tempParcel.ReadStringVector(&numbers)) {
         EDMLOGE("ReadSmsNumberListFromAshmem: ReadStringVector failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     return ERR_OK;
 }
@@ -221,7 +221,7 @@ int32_t TelephonyManagerProxy::AddSmsPolicyNumbers(const std::string &smsType,
     data.WriteInt32(policyFlag);
     if (!WriteSmsNumberListToAshmem(numbers, data)) {
         EDMLOGE("TelephonyManagerProxy::AddSmsPolicyNumbers WriteSmsNumberListToAshmem failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
         EdmInterfaceCode::TELEPHONY_SMS_POLICY);
@@ -239,7 +239,7 @@ int32_t TelephonyManagerProxy::RemoveSmsPolicyNumbers(const std::string &smsType
     data.WriteInt32(policyFlag);
     if (!WriteSmsNumberListToAshmem(numbers, data)) {
         EDMLOGE("TelephonyManagerProxy::RemoveSmsPolicyNumbers WriteSmsNumberListToAshmem failed.");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::REMOVE,
         EdmInterfaceCode::TELEPHONY_SMS_POLICY);
