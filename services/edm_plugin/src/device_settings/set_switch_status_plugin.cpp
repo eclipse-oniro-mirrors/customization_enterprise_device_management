@@ -219,7 +219,8 @@ ErrCode SetSwitchStatusPlugin::OnGetNFCStatus(SwitchStatus &status)
     status = (nfcState == static_cast<int32_t>(NFC::KITS::NfcState::STATE_ON)) ? SwitchStatus::ON : SwitchStatus::OFF;
     return ERR_OK;
 #else
-    return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
+    status = SwitchStatus::OFF;
+    return ERR_OK;
 #endif
 }
 // LCOV_EXCL_STOP
