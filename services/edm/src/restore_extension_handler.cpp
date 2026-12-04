@@ -93,6 +93,11 @@ bool RestoreExtensionHandler::ReadAndVerify(int32_t fd, std::vector<AdminBackupI
         return false;
     }
 
+    if (rawData.empty()) {
+        EDMLOGW("OnRestore: empty backup data, nothing to restore");
+        return true;
+    }
+
     if (!AdminProvisioningProxy::GetInstance()->VerifyApIdentity()) {
         EDMLOGE("OnRestore: verify ap identity failed");
         summary.errorCode = static_cast<int32_t>(EdmReturnErrCode::COMPONENT_INVALID);
