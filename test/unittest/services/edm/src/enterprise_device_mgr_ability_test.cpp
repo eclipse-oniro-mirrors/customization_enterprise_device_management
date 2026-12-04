@@ -53,6 +53,10 @@
 #include "set_browser_policies_plugin.h"
 #include "uninstall_self_bundle_mock.h"
 #include "system_ability_definition.h"
+#include "edm_errors.h"
+#ifdef OS_ACCOUNT_EDM_ENABLE
+#include "os_account_info.h"
+#endif
 #include "appexecfwk_errors.h"
 
 using namespace testing;
@@ -7691,6 +7695,117 @@ HWTEST_F(EnterpriseDeviceMgrAbilityTest, TestUninstallSelfByBundleRetryThenSucce
     EXPECT_EQ(ret, ERR_OK);
     EXPECT_EQ(installer->GetUninstallCallCount(), 2);
 }
+
+#ifdef OS_ACCOUNT_EDM_ENABLE
+/**
+ * @tc.name: TestCheckConnectOsAccount_AccountNotExist
+ * @tc.desc: Test CheckConnectOsAccount when account does not exist.
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnterpriseDeviceMgrAbilityTest, TestCheckConnectOsAccount_AccountNotExist, TestSize.Level1)
+{
+    EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists).WillOnce(DoAll(SetArgReferee<1>(false), Return(ERR_OK)));
+    auto ret = edmMgr_->CheckConnectOsAccount(99999);
+    EXPECT_EQ(ret, EdmReturnErrCode::UID_INVALID);
+}
+
+/**
+ * @tc.name: TestCheckConnectOsAccount_GetCallingUserIdFailed
+ * @tc.desc: Test CheckConnectOsAccount when GetCallingUserId fails.
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnterpriseDeviceMgrAbilityTest, TestCheckConnectOsAccount_GetCallingUserIdFailed, TestSize.Level1)
+{
+    EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists).WillOnce(DoAll(SetArgReferee<1>(true), Return(ERR_OK)));
+    EXPECT_CALL(*osAccountMgrMock_, GetCallingUserId).WillOnce(DoAll(SetArgReferee<0>(-1), Return(false)));
+    auto ret = edmMgr_->CheckConnectOsAccount(101);
+    EXPECT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
+}
+
+/**
+ * @tc.name: TestCheckConnectOsAccount_GetOsAccountTypeFailed
+ * @tc.desc: Test CheckConnectOsAccount when GetOsAccountType fails.
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnterpriseDeviceMgrAbilityTest, TestCheckConnectOsAccount_GetOsAccountTypeFailed, TestSize.Level1)
+{
+    EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists).WillOnce(DoAll(SetArgReferee<1>(true), Return(ERR_OK)));
+    EXPECT_CALL(*osAccountMgrMock_, GetCallingUserId).WillOnce(DoAll(SetArgReferee<0>(100), Return(true)));
+    EXPECT_CALL(*osAccountMgrMock_, GetOsAccountType)
+        .WillOnce(DoAll(SetArgReferee<1>(OHOS::AccountSA::OsAccountType::ADMIN), Return(false)));
+    auto ret = edmMgr_->CheckConnectOsAccount(101);
+    EXPECT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
+}
+
+/**
+ * @tc.name: TestCheckConnectOsAccount_CallerIsPrivate
+ * @tc.desc: Test CheckConnectOsAccount when caller is private space.
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnterpriseDeviceMgrAbilityTest, TestCheckConnectOsAccount_CallerIsPrivate, TestSize.Level1)
+{
+    EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists).WillOnce(DoAll(SetArgReferee<1>(true), Return(ERR_OK)));
+    EXPECT_CALL(*osAccountMgrMock_, GetCallingUserId).WillOnce(DoAll(SetArgReferee<0>(100), Return(true)));
+    EXPECT_CALL(*osAccountMgrMock_, GetOsAccountType(100, An<OHOS::AccountSA::OsAccountType &>()))
+        .WillOnce(DoAll(SetArgReferee<1>(OHOS::AccountSA::OsAccountType::PRIVATE), Return(true)));
+    EXPECT_CALL(*osAccountMgrMock_, GetOsAccountType(101, An<OHOS::AccountSA::OsAccountType &>()))
+        .WillOnce(DoAll(SetArgReferee<1>(OHOS::AccountSA::OsAccountType::ADMIN), Return(true)));
+    auto ret = edmMgr_->CheckConnectOsAccount(101);
+    EXPECT_EQ(ret, EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_PRIVATE_SPACE_NOT_ALLOWED);
+}
+
+/**
+ * @tc.name: TestCheckConnectOsAccount_TargetIsPrivate
+ * @tc.desc: Test CheckConnectOsAccount when target is private space.
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnterpriseDeviceMgrAbilityTest, TestCheckConnectOsAccount_TargetIsPrivate, TestSize.Level1)
+{
+    EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists).WillOnce(DoAll(SetArgReferee<1>(true), Return(ERR_OK)));
+    EXPECT_CALL(*osAccountMgrMock_, GetCallingUserId).WillOnce(DoAll(SetArgReferee<0>(100), Return(true)));
+    EXPECT_CALL(*osAccountMgrMock_, GetOsAccountType(100, An<OHOS::AccountSA::OsAccountType &>()))
+        .WillOnce(DoAll(SetArgReferee<1>(OHOS::AccountSA::OsAccountType::ADMIN), Return(true)));
+    EXPECT_CALL(*osAccountMgrMock_, GetOsAccountType(102, An<OHOS::AccountSA::OsAccountType &>()))
+        .WillOnce(DoAll(SetArgReferee<1>(OHOS::AccountSA::OsAccountType::PRIVATE), Return(true)));
+    auto ret = edmMgr_->CheckConnectOsAccount(102);
+    EXPECT_EQ(ret, EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_PRIVATE_SPACE_NOT_ALLOWED);
+}
+
+/**
+ * @tc.name: TestCheckConnectOsAccount_SameUserPrivate
+ * @tc.desc: Test CheckConnectOsAccount when caller and target are same private account (allowed).
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnterpriseDeviceMgrAbilityTest, TestCheckConnectOsAccount_SameUserPrivate, TestSize.Level1)
+{
+    EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists).WillOnce(DoAll(SetArgReferee<1>(true), Return(ERR_OK)));
+    EXPECT_CALL(*osAccountMgrMock_, GetCallingUserId).WillOnce(DoAll(SetArgReferee<0>(100), Return(true)));
+    EXPECT_CALL(*osAccountMgrMock_, GetOsAccountType(100, An<OHOS::AccountSA::OsAccountType &>()))
+        .WillOnce(DoAll(SetArgReferee<1>(OHOS::AccountSA::OsAccountType::PRIVATE), Return(true)));
+    EXPECT_CALL(*osAccountMgrMock_, GetOsAccountType(100, An<OHOS::AccountSA::OsAccountType &>()))
+        .WillOnce(DoAll(SetArgReferee<1>(OHOS::AccountSA::OsAccountType::PRIVATE), Return(true)));
+    auto ret = edmMgr_->CheckConnectOsAccount(100);
+    EXPECT_EQ(ret, ERR_OK);
+}
+
+/**
+ * @tc.name: TestCheckConnectOsAccount_NormalAccounts
+ * @tc.desc: Test CheckConnectOsAccount with normal admin accounts (allowed).
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnterpriseDeviceMgrAbilityTest, TestCheckConnectOsAccount_NormalAccounts, TestSize.Level1)
+{
+    EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists).WillOnce(DoAll(SetArgReferee<1>(true), Return(ERR_OK)));
+    EXPECT_CALL(*osAccountMgrMock_, GetCallingUserId).WillOnce(DoAll(SetArgReferee<0>(100), Return(true)));
+    EXPECT_CALL(*osAccountMgrMock_, GetOsAccountType(100, An<OHOS::AccountSA::OsAccountType &>()))
+        .WillOnce(DoAll(SetArgReferee<1>(OHOS::AccountSA::OsAccountType::ADMIN), Return(true)));
+    EXPECT_CALL(*osAccountMgrMock_, GetOsAccountType(101, An<OHOS::AccountSA::OsAccountType &>()))
+        .WillOnce(DoAll(SetArgReferee<1>(OHOS::AccountSA::OsAccountType::ADMIN), Return(true)));
+    auto ret = edmMgr_->CheckConnectOsAccount(101);
+    EXPECT_EQ(ret, ERR_OK);
+}
+#endif
+
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

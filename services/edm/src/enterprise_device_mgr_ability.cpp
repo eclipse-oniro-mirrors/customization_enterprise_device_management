@@ -3280,8 +3280,7 @@ ErrCode EnterpriseDeviceMgrAbility::NotifyUnmountExternalStorageDeviceInfo(
 }
 
 ErrCode EnterpriseDeviceMgrAbility::ConnectAppServiceExtensionAbilityByOsAccount(
-    const AAFwk::Want &want, int32_t accountId,
-    const sptr<IRemoteObject> &connectionCallback, int32_t &connectionId)
+    const AAFwk::Want &want, int32_t accountId, const sptr<IRemoteObject> &connectionCallback, int32_t &connectionId)
 {
     EDMLOGI("ConnectAppServiceExtensionAbilityByOsAccount accountId=%{public}d", accountId);
     connectionId = -1;
@@ -3290,11 +3289,9 @@ ErrCode EnterpriseDeviceMgrAbility::ConnectAppServiceExtensionAbilityByOsAccount
     if (permissionCheckRet != ERR_OK) {
         return permissionCheckRet;
     }
-    bool isExist = false;
-    GetOsAccountMgr()->IsOsAccountExists(accountId, isExist);
-    if (!isExist) {
-        EDMLOGE("os account not exist: %{public}d", accountId);
-        return EdmReturnErrCode::UID_INVALID;
+    auto osAccountRet = CheckConnectOsAccount(accountId);
+    if (FAILED(osAccountRet)) {
+        return osAccountRet;
     }
     sptr<IEdmConnectionCallback> connectionCallbackImpl = iface_cast<IEdmConnectionCallback>(connectionCallback);
     if (connectionCallbackImpl == nullptr) {
@@ -3345,6 +3342,36 @@ ErrCode EnterpriseDeviceMgrAbility::CheckConnectCallerPermission(std::string &bu
         tokenId, EdmPermission::PERMISSION_ENTERPRISE_SET_ACCOUNT_POLICY)) {
         EDMLOGE("permission denied: %{public}s", bundleName.c_str());
         return EdmReturnErrCode::PERMISSION_DENIED;
+    }
+    return ERR_OK;
+}
+
+ErrCode EnterpriseDeviceMgrAbility::CheckConnectOsAccount(int32_t accountId)
+{
+    bool isExist = false;
+    auto osAccountMgr = GetOsAccountMgr();
+    if (osAccountMgr == nullptr) {
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    osAccountMgr->IsOsAccountExists(accountId, isExist);
+    if (!isExist) {
+        EDMLOGE("os account not exist: %{public}d", accountId);
+        return EdmReturnErrCode::UID_INVALID;
+    }
+    int32_t callerUserId = -1;
+    if (!osAccountMgr->GetCallingUserId(callerUserId)) {
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    OHOS::AccountSA::OsAccountType callerType;
+    OHOS::AccountSA::OsAccountType targetType;
+    if (!osAccountMgr->GetOsAccountType(callerUserId, callerType) ||
+        !osAccountMgr->GetOsAccountType(accountId, targetType)) {
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    if ((callerType == OHOS::AccountSA::OsAccountType::PRIVATE ||
+        targetType == OHOS::AccountSA::OsAccountType::PRIVATE) && callerUserId != accountId) {
+        EDMLOGE("private space connection not allowed, caller=%{public}d target=%{public}d", callerUserId, accountId);
+        return EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_PRIVATE_SPACE_NOT_ALLOWED;
     }
     return ERR_OK;
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -26,6 +26,8 @@ public:
     ErrCode QueryActiveOsAccountIds(std::vector<int32_t> &ids) override;
     ErrCode IsOsAccountExists(int32_t id, bool &isExist) override;
 #ifdef OS_ACCOUNT_EDM_ENABLE
+    bool GetCallingUserId(int32_t &callerUserId) override;
+    bool GetOsAccountType(int32_t id, OHOS::AccountSA::OsAccountType &type) override;
     ErrCode CreateOsAccount(const std::string &name, const OHOS::AccountSA::OsAccountType &type,
         OHOS::AccountSA::OsAccountInfo &osAccountInfo) override;
 #endif

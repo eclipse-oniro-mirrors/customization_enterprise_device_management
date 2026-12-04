@@ -62,6 +62,25 @@ HWTEST_F(EdmAbilityConnectionTest, ConnectAppServiceExtensionAbilityByOsAccount_
         want, 101, nullCallback, connectionId);
     EXPECT_NE(ret, ERR_OK);
 }
+
+HWTEST_F(EdmAbilityConnectionTest, CheckConnectOsAccount_ValidAccount_ReturnsError, TestSize.Level1)
+{
+    auto ret = EnterpriseDeviceMgrAbility::GetInstance()->CheckConnectOsAccount(101);
+    EXPECT_NE(ret, ERR_OK);
+}
+
+HWTEST_F(EdmAbilityConnectionTest, CheckConnectOsAccount_NonExistentAccount_ReturnsError, TestSize.Level1)
+{
+    auto ret = EnterpriseDeviceMgrAbility::GetInstance()->CheckConnectOsAccount(99999);
+    EXPECT_NE(ret, ERR_OK);
+}
+
+HWTEST_F(EdmAbilityConnectionTest, CheckConnectCallerPermission_NoAdmin_ReturnsError, TestSize.Level1)
+{
+    std::string bundleName;
+    auto ret = EnterpriseDeviceMgrAbility::GetInstance()->CheckConnectCallerPermission(bundleName);
+    EXPECT_NE(ret, ERR_OK);
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS
