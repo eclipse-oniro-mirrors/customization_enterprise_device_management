@@ -325,10 +325,12 @@ int32_t ApnUtils::GetValidSimId(const std::string &apnId)
     int32_t slotId = Telephony::CellularDataClient::GetInstance().GetDefaultCellularDataSlotId();
     int32_t simId = MatchValidSimId(opkey, slotId);
     if (simId > 0) {
+        Telephony::CellularDataClient::GetInstance().ReleaseInstanceOnSoUnload();
         return simId;
     }
 
     simId = MatchValidSimId(opkey, slotId == SIM_SLOT_ONE ? SIM_SLOT_ZERO : SIM_SLOT_ONE);
+    Telephony::CellularDataClient::GetInstance().ReleaseInstanceOnSoUnload();
     if (simId > 0) {
         return simId;
     }
