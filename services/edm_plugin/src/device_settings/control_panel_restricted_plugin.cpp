@@ -41,30 +41,25 @@ ControlPanelRestrictedPlugin::ControlPanelRestrictedPlugin()
     persistParam_ = EdmConstants::PARAM_EDM_CONTROL_PANEL_RESTRICTED;
 }
 
-ErrCode ControlPanelRestrictedPlugin::OnHandlePolicy(std::uint32_t funcCode, MessageParcel &data,
-    MessageParcel &reply, HandlePolicyData &policyData, int32_t userId)
+ErrCode ControlPanelRestrictedPlugin::OnSetPolicy(bool &data, bool &currentData, bool &mergePolicy, int32_t userId)
 {
-    bool newValue = data.ReadBool();
-    bool oldAdminValue = policyData.policyData == EdmConstants::CONST_TRUE;
-    bool oldGlobalValue = system::GetParameter(persistParam_, EdmConstants::CONST_FALSE) ==
-        EdmConstants::CONST_TRUE;
-    if (!system::SetParameter(persistParam_,
-        newValue ? EdmConstants::CONST_TRUE : EdmConstants::CONST_FALSE)) {
+    ErrCode ret = BasicBoolPlugin::OnSetPolicy(data, currentData, mergePolicy, userId);
+    if (ret == EdmReturnErrCode::SYSTEM_ABNORMALLY) {
         EDMLOGE("ControlPanelRestrictedPlugin set persist param failed.");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
-    // Last-write-wins: the latest admin value is the effective device value.
-    policyData.policyData = newValue ? EdmConstants::CONST_TRUE : "";
-    policyData.mergePolicyData = newValue ? EdmConstants::CONST_TRUE : "";
-    bool globalChanged = (oldGlobalValue != newValue);
-    policyData.isChanged = (oldAdminValue != newValue) || globalChanged;
-    if (globalChanged) {
+    return ret;
+}
+
+void ControlPanelRestrictedPlugin::OnHandlePolicyDone(std::uint32_t funcCode, const std::string &adminName,
+    bool isGlobalChanged, int32_t userId)
+{
+    if (isGlobalChanged) {
         IExtraPolicyNotification::GetInstance()->NotifyPolicyChanged(
             OverrideInterfaceName::DeviceSettings::SET_CONTROL_PANEL_RESTRICTED, "");
     }
     // Notify the control panel on every successful set, even if the value is unchanged.
     IExtraPolicyNotification::GetInstance()->NotifyControlPanelRestrictedChanged();
-    return ERR_OK;
 }
 
 ErrCode ControlPanelRestrictedPlugin::GetRestrictedValue(bool &restricted)
@@ -114,22 +109,13 @@ ErrCode ControlPanelRestrictedPlugin::OnGetPolicy(std::string &policyData, Messa
 ErrCode ControlPanelRestrictedPlugin::OnAdminRemove(const std::string &adminName, const std::string &policyData,
     const std::string &mergeData, int32_t userId)
 {
-    // Removal can only clear the flag, never re-enable it.
-    bool oldGlobalValue = system::GetParameter(persistParam_, EdmConstants::CONST_FALSE) ==
-        EdmConstants::CONST_TRUE;
-    bool remainingHasTrue = mergeData == EdmConstants::CONST_TRUE;
-    bool newGlobalValue = oldGlobalValue && remainingHasTrue;
-    if (newGlobalValue) {
-        // newGlobalValue can only be true when oldGlobalValue is true and a
-        // remaining admin still holds true, so the effective value is unchanged.
-        return ERR_OK;
-    }
-    // Always clear the flag when the recomputed value is false. If reading the
-    // old value failed, it is treated as false; writing false here prevents a
-    // stale "true" from being left behind and never re-enables the flag.
-    if (!system::SetParameter(persistParam_, EdmConstants::CONST_FALSE)) {
+    ErrCode ret = BasicBoolPlugin::OnAdminRemove(adminName, policyData, mergeData, userId);
+    if (ret == EdmReturnErrCode::SYSTEM_ABNORMALLY) {
         EDMLOGE("ControlPanelRestrictedPlugin reset persist param failed.");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    if (FAILED(ret) || mergeData == EdmConstants::CONST_TRUE) {
+        return ret;
     }
     IExtraPolicyNotification::GetInstance()->NotifyPolicyChanged(
         OverrideInterfaceName::DeviceSettings::SET_CONTROL_PANEL_RESTRICTED, "");

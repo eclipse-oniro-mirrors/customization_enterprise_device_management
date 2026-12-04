@@ -24,6 +24,7 @@
 #include "edm_constants.h"
 #include "edm_ipc_interface_code.h"
 #include "iextra_policy_notification.h"
+#include "override_interface_name.h"
 #include "parameters.h"
 #include "utils.h"
 
@@ -37,6 +38,13 @@ const std::string PARAM_CONTROL_PANEL_RESTRICTED = "persist.edm.control_panel_re
 
 class MockExtraPolicyNotification : public IExtraPolicyNotification {
 public:
+    bool NotifyPolicyChanged(const std::string &interfaceName, const std::string &parameters) override
+    {
+        policyChangedCount_++;
+        lastInterfaceName_ = interfaceName;
+        return true;
+    }
+
     bool NotifyControlPanelRestrictedChanged() override
     {
         count_++;
@@ -44,6 +52,8 @@ public:
     }
 
     int32_t count_ = 0;
+    int32_t policyChangedCount_ = 0;
+    std::string lastInterfaceName_;
 };
 
 class ScopedPolicyNotification {
@@ -163,49 +173,41 @@ HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_SameValue_NoChange, TestS
 }
 
 /**
- * @tc.name: OnSetPolicy_GlobalChanged_NotifyControlPanel
- * @tc.desc: Test a global flag change triggers the control panel broadcast.
+ * @tc.name: OnHandlePolicyDone_GlobalChanged_Notify
+ * @tc.desc: Test a global flag change notifies both MDM subscribers and the control panel.
  * @tc.type: FUNC
  */
-HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_GlobalChanged_NotifyControlPanel, TestSize.Level1)
+HWTEST_F(ControlPanelRestrictedPluginTest, OnHandlePolicyDone_GlobalChanged_Notify, TestSize.Level1)
 {
     MockExtraPolicyNotification mock;
     ScopedPolicyNotification guard(&mock);
-    MessageParcel data;
-    MessageParcel reply;
     auto plugin = std::make_shared<ControlPanelRestrictedPlugin>();
-    HandlePolicyData handlePolicyData{"", "", false};
     std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
         EdmInterfaceCode::CONTROL_PANEL_RESTRICTED);
-    system::SetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "false");
 
-    data.WriteBool(true);
-    ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
-    EXPECT_EQ(ret, ERR_OK);
+    plugin->OnHandlePolicyDone(funcCode, "com.edm.test.admin", true, DEFAULT_USER_ID);
     EXPECT_EQ(mock.count_, 1);
+    EXPECT_EQ(mock.policyChangedCount_, 1);
+    EXPECT_EQ(mock.lastInterfaceName_, OverrideInterfaceName::DeviceSettings::SET_CONTROL_PANEL_RESTRICTED);
 }
 
 /**
- * @tc.name: OnSetPolicy_SameValue_StillNotifyControlPanel
- * @tc.desc: Test setting the same value still triggers the control panel broadcast.
+ * @tc.name: OnHandlePolicyDone_GlobalUnchanged_StillNotifyControlPanel
+ * @tc.desc: Test an unchanged global value still notifies the control panel but not MDM subscribers.
  * @tc.type: FUNC
  */
-HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_SameValue_StillNotifyControlPanel, TestSize.Level1)
+HWTEST_F(ControlPanelRestrictedPluginTest, OnHandlePolicyDone_GlobalUnchanged_StillNotifyControlPanel,
+    TestSize.Level1)
 {
     MockExtraPolicyNotification mock;
     ScopedPolicyNotification guard(&mock);
-    MessageParcel data;
-    MessageParcel reply;
     auto plugin = std::make_shared<ControlPanelRestrictedPlugin>();
-    HandlePolicyData handlePolicyData{"true", "true", false};
     std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
         EdmInterfaceCode::CONTROL_PANEL_RESTRICTED);
-    system::SetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "true");
 
-    data.WriteBool(true);
-    ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
-    EXPECT_EQ(ret, ERR_OK);
+    plugin->OnHandlePolicyDone(funcCode, "com.edm.test.admin", false, DEFAULT_USER_ID);
     EXPECT_EQ(mock.count_, 1);
+    EXPECT_EQ(mock.policyChangedCount_, 0);
 }
 
 /**
@@ -223,14 +225,16 @@ HWTEST_F(ControlPanelRestrictedPluginTest, OnAdminRemove_GlobalChanged_NotifyCon
     ErrCode ret = plugin->OnAdminRemove("com.edm.test.admin", EdmConstants::CONST_TRUE, "", DEFAULT_USER_ID);
     EXPECT_EQ(ret, ERR_OK);
     EXPECT_EQ(mock.count_, 1);
+    EXPECT_EQ(mock.policyChangedCount_, 1);
+    EXPECT_EQ(mock.lastInterfaceName_, OverrideInterfaceName::DeviceSettings::SET_CONTROL_PANEL_RESTRICTED);
 }
 
 /**
- * @tc.name: OnSetPolicy_FalseWins_OverOtherAdminTrue
- * @tc.desc: Test a later false from one admin overrides another admin's true.
+ * @tc.name: OnSetPolicy_FalseWithOtherAdminTrue_KeepsRestricted
+ * @tc.desc: Test false from one admin cannot disable another admin's restriction.
  * @tc.type: FUNC
  */
-HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_FalseWins_OverOtherAdminTrue, TestSize.Level1)
+HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_FalseWithOtherAdminTrue_KeepsRestricted, TestSize.Level1)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -243,21 +247,23 @@ HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_FalseWins_OverOtherAdminT
     data.WriteBool(false);
     ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
     EXPECT_EQ(ret, ERR_OK);
-    EXPECT_TRUE(handlePolicyData.isChanged);
-    EXPECT_EQ(system::GetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "true"), "false");
+    EXPECT_FALSE(handlePolicyData.isChanged);
+    EXPECT_EQ(handlePolicyData.policyData, "");
+    EXPECT_EQ(handlePolicyData.mergePolicyData, EdmConstants::CONST_TRUE);
+    EXPECT_EQ(system::GetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "false"), "true");
 }
 
 /**
- * @tc.name: OnSetPolicy_TrueAfterOtherAdminFalse
- * @tc.desc: Test a later true from one admin overrides another admin's false.
+ * @tc.name: OnSetPolicy_TrueWithoutOtherAdminTrue_EnablesRestricted
+ * @tc.desc: Test true enables the device restriction when no other admin holds true.
  * @tc.type: FUNC
  */
-HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_TrueAfterOtherAdminFalse, TestSize.Level1)
+HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_TrueWithoutOtherAdminTrue_EnablesRestricted, TestSize.Level1)
 {
     MessageParcel data;
     MessageParcel reply;
     auto plugin = std::make_shared<ControlPanelRestrictedPlugin>();
-    HandlePolicyData handlePolicyData{"true", "", false};
+    HandlePolicyData handlePolicyData{"", "", false};
     std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
         EdmInterfaceCode::CONTROL_PANEL_RESTRICTED);
     system::SetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "false");
@@ -266,6 +272,7 @@ HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_TrueAfterOtherAdminFalse,
     ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
     EXPECT_EQ(ret, ERR_OK);
     EXPECT_TRUE(handlePolicyData.isChanged);
+    EXPECT_EQ(handlePolicyData.mergePolicyData, EdmConstants::CONST_TRUE);
     EXPECT_EQ(system::GetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "false"), "true");
 }
 
@@ -339,6 +346,7 @@ HWTEST_F(ControlPanelRestrictedPluginTest, OnAdminRemove_LastHolder_ClearPersist
     ErrCode ret = plugin->OnAdminRemove("com.edm.test.admin", EdmConstants::CONST_TRUE, "", DEFAULT_USER_ID);
     EXPECT_EQ(ret, ERR_OK);
     EXPECT_EQ(mock.count_, 1);
+    EXPECT_EQ(mock.policyChangedCount_, 1);
     EXPECT_EQ(system::GetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "true"), "false");
 }
 
@@ -358,26 +366,75 @@ HWTEST_F(ControlPanelRestrictedPluginTest, OnAdminRemove_OtherHolder_KeepPersist
         EdmConstants::CONST_TRUE, DEFAULT_USER_ID);
     EXPECT_EQ(ret, ERR_OK);
     EXPECT_EQ(mock.count_, 0);
+    EXPECT_EQ(mock.policyChangedCount_, 0);
     EXPECT_EQ(system::GetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "true"), "true");
 }
 
 /**
- * @tc.name: OnAdminRemove_NoReEnable
- * @tc.desc: Test removal does not re-enable the flag when persist is already false.
+ * @tc.name: OnSetPolicy_CurrentAdminFalse_OtherAdminTrue_KeepsRestricted
+ * @tc.desc: Test revoking one admin's true keeps the global restriction while another admin still holds true.
  * @tc.type: FUNC
  */
-HWTEST_F(ControlPanelRestrictedPluginTest, OnAdminRemove_NoReEnable, TestSize.Level1)
+HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_CurrentAdminFalse_OtherAdminTrue_KeepsRestricted,
+    TestSize.Level1)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    auto plugin = std::make_shared<ControlPanelRestrictedPlugin>();
+    HandlePolicyData handlePolicyData{"true", "true", false};
+    std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::CONTROL_PANEL_RESTRICTED);
+    system::SetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "true");
+
+    data.WriteBool(false);
+    ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, ERR_OK);
+    EXPECT_TRUE(handlePolicyData.isChanged);
+    EXPECT_EQ(handlePolicyData.policyData, "");
+    EXPECT_EQ(handlePolicyData.mergePolicyData, EdmConstants::CONST_TRUE);
+    EXPECT_EQ(system::GetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "false"), "true");
+}
+
+/**
+ * @tc.name: OnSetPolicy_InvalidPersistParam_ReturnsExecuteTimeout
+ * @tc.desc: Test a persist write failure keeps the public API error code at 9200016.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_InvalidPersistParam_ReturnsExecuteTimeout, TestSize.Level1)
+{
+    MockExtraPolicyNotification mock;
+    ScopedPolicyNotification guard(&mock);
+    MessageParcel data;
+    MessageParcel reply;
+    auto plugin = std::make_shared<ControlPanelRestrictedPlugin>();
+    plugin->persistParam_ = "persist.edm.invalid@param name";
+    HandlePolicyData handlePolicyData{"", "", false};
+    std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::CONTROL_PANEL_RESTRICTED);
+
+    data.WriteBool(true);
+    ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    EXPECT_EQ(mock.count_, 0);
+    EXPECT_EQ(mock.policyChangedCount_, 0);
+}
+
+/**
+ * @tc.name: OnAdminRemove_InvalidPersistParam_ReturnsExecuteTimeout
+ * @tc.desc: Test a persist clear failure during admin removal returns 9200016.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ControlPanelRestrictedPluginTest, OnAdminRemove_InvalidPersistParam_ReturnsExecuteTimeout, TestSize.Level1)
 {
     MockExtraPolicyNotification mock;
     ScopedPolicyNotification guard(&mock);
     auto plugin = std::make_shared<ControlPanelRestrictedPlugin>();
-    system::SetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "false");
+    plugin->persistParam_ = "persist.edm.invalid@param name";
 
-    ErrCode ret = plugin->OnAdminRemove("com.edm.test.admin", EdmConstants::CONST_FALSE,
-        EdmConstants::CONST_TRUE, DEFAULT_USER_ID);
-    EXPECT_EQ(ret, ERR_OK);
-    EXPECT_EQ(mock.count_, 1);
-    EXPECT_EQ(system::GetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "false"), "false");
+    ErrCode ret = plugin->OnAdminRemove("com.edm.test.admin", EdmConstants::CONST_TRUE, "", DEFAULT_USER_ID);
+    EXPECT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    EXPECT_EQ(mock.count_, 0);
+    EXPECT_EQ(mock.policyChangedCount_, 0);
 }
 } // namespace TEST
 } // namespace EDM
