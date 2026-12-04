@@ -17,6 +17,9 @@
 
 #include <unordered_set>
 #include <algorithm>
+#include <cstdlib>
+#include "ashmem.h"
+#include "securec.h"
 #include "edm_constants.h"
 #include "edm_ipc_interface_code.h"
 #include "telephony_call_policy_serializer.h"
@@ -31,6 +34,54 @@ namespace OHOS {
 namespace EDM {
 const bool REGISTER_RESULT = IPluginManager::GetInstance()->AddPlugin(std::make_shared<TelephonyCallPolicyPlugin>());
 const std::string PARAM_DISALLOWED_TELEPHONY_CALL = "persist.edm.telephony_call_disable";
+const std::string PARAM_CALL_POLICY_NUMBERS_ENABLE = "persist.edm.telephony_call_policy_numbers_enable";
+
+namespace {
+ErrCode ReadCallNumberListFromAshmem(MessageParcel &data, std::vector<std::string> &addList)
+{
+    int32_t dataSize = data.ReadInt32();
+    if (dataSize <= 0 || static_cast<size_t>(dataSize) > EdmConstants::MAX_PARCEL_CAPACITY_OF_ASHMEM) {
+        EDMLOGE("ReadCallNumberListFromAshmem: invalid dataSize %{public}d.", dataSize);
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    sptr<Ashmem> ashmem = data.ReadAshmem();
+    if (ashmem == nullptr) {
+        EDMLOGE("ReadCallNumberListFromAshmem: ReadAshmem failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    if (!ashmem->MapReadOnlyAshmem()) {
+        EDMLOGE("ReadCallNumberListFromAshmem: MapReadOnlyAshmem failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    int32_t offset = 0;
+    const void *ashDataPtr = ashmem->ReadFromAshmem(dataSize, offset);
+    if (ashDataPtr == nullptr) {
+        EDMLOGE("ReadCallNumberListFromAshmem: ReadFromAshmem failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    void *buffer = malloc(dataSize);
+    if (buffer == nullptr) {
+        EDMLOGE("ReadCallNumberListFromAshmem: malloc buffer failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    if (memcpy_s(buffer, dataSize, ashDataPtr, dataSize) != EOK) {
+        free(buffer);
+        EDMLOGE("ReadCallNumberListFromAshmem: memcpy_s failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    MessageParcel tempParcel;
+    if (!tempParcel.ParseFrom(reinterpret_cast<uintptr_t>(buffer), dataSize)) {
+        free(buffer);
+        EDMLOGE("ReadCallNumberListFromAshmem: ParseFrom failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    if (!tempParcel.ReadStringVector(&addList)) {
+        EDMLOGE("ReadCallNumberListFromAshmem: ReadStringVector failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    return ERR_OK;
+}
+} // namespace
 
 TelephonyCallPolicyPlugin::TelephonyCallPolicyPlugin()
 {
@@ -55,7 +106,11 @@ ErrCode TelephonyCallPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Messag
     const std::string callType = data.ReadString();
     const int32_t flag = data.ReadInt32();
     std::vector<std::string> addList;
-    data.ReadStringVector(&addList);
+    ErrCode readRet = ReadCallNumberListFromAshmem(data, addList);
+    if (readRet != ERR_OK) {
+        EDMLOGE("OnHandlePolicy ReadCallNumberListFromAshmem failed.");
+        return readRet;
+    }
     auto serializer = TelephonyCallPolicySerializer::GetInstance();
     std::map<std::string, TelephonyCallPolicyType> policies;
     std::map<std::string, TelephonyCallPolicyType> mergePolicies;
@@ -91,8 +146,22 @@ ErrCode TelephonyCallPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Messag
         mergePolicies[EdmConstants::CallPolicy::INCOMING].policyFlag == static_cast<int32_t>(PolicyFlag::TRUST_LIST),
         mergePolicies[EdmConstants::CallPolicy::INCOMING].numberList);
     DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->UnInit();
+    UpdateCallPolicyNumbersEnableParam(mergePolicies);
 
     return ERR_OK;
+}
+
+void TelephonyCallPolicyPlugin::UpdateCallPolicyNumbersEnableParam(
+    const std::map<std::string, TelephonyCallPolicyType> &mergePolicies)
+{
+    bool hasCallPolicyNumbers = false;
+    for (const auto &policy : mergePolicies) {
+        if (!policy.second.numberList.empty()) {
+            hasCallPolicyNumbers = true;
+            break;
+        }
+    }
+    system::SetParameter(PARAM_CALL_POLICY_NUMBERS_ENABLE, hasCallPolicyNumbers ? "true" : "false");
 }
 
 std::vector<std::string> TelephonyCallPolicyPlugin::MergeAndRemoveDuplicates(const std::vector<std::string> &v1,
@@ -122,14 +191,6 @@ bool TelephonyCallPolicyPlugin::IsTrustBlockConflict(const std::string &policyTy
     return false;
 }
 
-bool TelephonyCallPolicyPlugin::CheckIsLimit(const std::string &policyTye, const int32_t flag,
-    const std::vector<std::string> &addList, std::map<std::string, TelephonyCallPolicyType> &mergePolicies)
-{
-    std::vector<std::string> numberList = mergePolicies[policyTye].numberList;
-    std::vector<std::string> allList = MergeAndRemoveDuplicates(numberList, addList);
-    return allList.size() > EdmConstants::CallPolicy::NUMBER_LIST_MAX_SIZE;
-}
-
 ErrCode TelephonyCallPolicyPlugin::AddCurrentAndMergePolicy(
     std::map<std::string, TelephonyCallPolicyType> &policies,
     std::map<std::string, TelephonyCallPolicyType> &mergePolicies, const std::string &policyTye,
@@ -148,10 +209,6 @@ ErrCode TelephonyCallPolicyPlugin::AddCurrentAndMergePolicy(
     // 黑/白名单 互斥
     if (IsTrustBlockConflict(policyTye, flag, allpolicies)) {
         return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
-    }
-    // 上限 1000
-    if (CheckIsLimit(policyTye, flag, addList, allpolicies)) {
-        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
 
     std::vector<std::string> &numberList = policies[policyTye].numberList;
@@ -259,6 +316,7 @@ ErrCode TelephonyCallPolicyPlugin::OnAdminRemove(const std::string &adminName,
         mergePolicies[EdmConstants::CallPolicy::INCOMING].policyFlag == static_cast<int32_t>(PolicyFlag::TRUST_LIST),
         mergePolicies[EdmConstants::CallPolicy::INCOMING].numberList);
     DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->UnInit();
+    UpdateCallPolicyNumbersEnableParam(mergePolicies);
     return ERR_OK;
 }
 

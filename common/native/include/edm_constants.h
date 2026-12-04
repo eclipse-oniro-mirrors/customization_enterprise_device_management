@@ -332,9 +332,9 @@ namespace EdmConstants {
     } // namespace MobileData
 
     namespace CallPolicy {
-        constexpr uint32_t NUMBER_LIST_MAX_SIZE = 10000;
         const std::string OUTGOING = "outgoing";
         const std::string INCOMING = "incoming";
+        const std::string NUMBER_LIST_ASHMEM_NAME = "EdmCallPolicyNumberList";
     }
 
     namespace SmsPolicy {

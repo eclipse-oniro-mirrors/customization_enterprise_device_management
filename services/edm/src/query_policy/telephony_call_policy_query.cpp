@@ -15,11 +15,49 @@
 
 #include "telephony_call_policy_query.h"
 
+#include "ashmem.h"
+#include "edm_constants.h"
 #include "telephony_call_policy_serializer.h"
 #include "edm_log.h"
 
 namespace OHOS {
 namespace EDM {
+namespace {
+bool WriteCallNumberListToReply(const std::vector<std::string> &numberList, MessageParcel &reply)
+{
+    MessageParcel tempParcel;
+    (void)tempParcel.SetMaxCapacity(EdmConstants::MAX_PARCEL_CAPACITY_OF_ASHMEM);
+    if (!tempParcel.WriteStringVector(numberList)) {
+        EDMLOGE("WriteCallNumberListToReply: WriteStringVector failed.");
+        return false;
+    }
+    size_t dataSize = tempParcel.GetDataSize();
+    sptr<Ashmem> ashmem = Ashmem::CreateAshmem(EdmConstants::CallPolicy::NUMBER_LIST_ASHMEM_NAME.c_str(), dataSize);
+    if (ashmem == nullptr) {
+        EDMLOGE("WriteCallNumberListToReply: CreateAshmem failed.");
+        return false;
+    }
+    if (!ashmem->MapReadAndWriteAshmem()) {
+        EDMLOGE("WriteCallNumberListToReply: MapReadAndWriteAshmem failed.");
+        return false;
+    }
+    int32_t offset = 0;
+    if (!ashmem->WriteToAshmem(reinterpret_cast<uint8_t *>(tempParcel.GetData()), dataSize, offset)) {
+        EDMLOGE("WriteCallNumberListToReply: WriteToAshmem failed.");
+        return false;
+    }
+    if (!reply.WriteInt32(static_cast<int32_t>(dataSize))) {
+        EDMLOGE("WriteCallNumberListToReply: Write dataSize failed.");
+        return false;
+    }
+    if (!reply.WriteAshmem(ashmem)) {
+        EDMLOGE("WriteCallNumberListToReply: WriteAshmem failed.");
+        return false;
+    }
+    return true;
+}
+} // namespace
+
 std::string TelephonyCallPolicyQuery::GetPolicyName()
 {
     return PolicyName::POLICY_TELEPHONY_CALL_POLICY;
@@ -41,19 +79,17 @@ ErrCode TelephonyCallPolicyQuery::QueryPolicy(std::string &policyData, MessagePa
     std::map<std::string, TelephonyCallPolicyType> policies;
     if (!serializer->Deserialize(policyData, policies)) {
         EDMLOGE("TelephonyCallPolicyPlugin::OnGetPolicy Deserialize fail");
-        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     reply.WriteInt32(ERR_OK);
-    int32_t size = 0;
+    std::vector<std::string> numberList;
     auto it = policies.find(callType);
-    if (it == policies.end()) {
-        reply.WriteInt32(size);
-    } else {
-        if (flag == it->second.policyFlag) {
-            reply.WriteStringVector(it->second.numberList);
-        } else {
-            reply.WriteInt32(size);
-        }
+    if (it != policies.end() && flag == it->second.policyFlag) {
+        numberList = it->second.numberList;
+    }
+    if (!WriteCallNumberListToReply(numberList, reply)) {
+        EDMLOGE("TelephonyCallPolicyPlugin::OnGetPolicy WriteCallNumberListToReply failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     return ERR_OK;
 }
