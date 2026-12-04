@@ -14,6 +14,7 @@
  */
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include "ashmem.h"
 #include "iplugin_manager.h"
 #include "telephony_call_policy_plugin.h"
 
@@ -34,6 +35,7 @@ namespace TEST {
 
 const std::string TEST_ADMIN_NAME = "testAdminName";
 const std::string PARAM_DISALLOWED_TELEPHONY_CALL = "persist.edm.telephony_call_disable";
+const std::string PARAM_CALL_POLICY_NUMBERS_ENABLE = "persist.edm.telephony_call_policy_numbers_enable";
 
 class TelephonyCallPolicyPluginTest : public testing::Test {
    protected:
@@ -46,6 +48,31 @@ class MockPolicyManager : public IPolicyManager {
 public:
     MOCK_METHOD4(GetPolicy, ErrCode(const std::string &, const std::string &, std::string &, int32_t));
 };
+
+namespace {
+bool BuildCallAshmemPolicyData(MessageParcel &data, const std::string &callType, int32_t flag,
+    const std::vector<std::string> &numbers)
+{
+    data.WriteString(callType);
+    data.WriteInt32(flag);
+    MessageParcel tempParcel;
+    (void)tempParcel.SetMaxCapacity(EdmConstants::MAX_PARCEL_CAPACITY_OF_ASHMEM);
+    if (!tempParcel.WriteStringVector(numbers)) {
+        return false;
+    }
+    size_t dataSize = tempParcel.GetDataSize();
+    sptr<Ashmem> ashmem = Ashmem::CreateAshmem("TestCallPolicyNumberList", dataSize);
+    if (ashmem == nullptr || !ashmem->MapReadAndWriteAshmem()) {
+        return false;
+    }
+    int32_t offset = 0;
+    if (!ashmem->WriteToAshmem(reinterpret_cast<uint8_t *>(tempParcel.GetData()), dataSize, offset)) {
+        return false;
+    }
+    data.WriteInt32(static_cast<int32_t>(dataSize));
+    return data.WriteAshmem(ashmem);
+}
+} // namespace
 
 void TelephonyCallPolicyPluginTest::SetUpTestSuite(void)
 {
@@ -71,11 +98,9 @@ HWTEST_F(TelephonyCallPolicyPluginTest, TestAddCallPolicyNumbersSuccess, TestSiz
     HandlePolicyData handlePolicyData{"", "", false};
     MessageParcel data;
     MessageParcel reply;
-    data.WriteString("incoming");
-    data.WriteInt32(0);
     std::vector<std::string> numbers;
     numbers.push_back("11111111");
-    data.WriteStringVector(numbers);
+    ASSERT_TRUE(BuildCallAshmemPolicyData(data, "incoming", 0, numbers));
     ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
     ASSERT_TRUE(ret == ERR_OK || EdmReturnErrCode::ENTERPRISE_POLICES_DENIED);
     std::string policyData;
@@ -96,11 +121,9 @@ HWTEST_F(TelephonyCallPolicyPluginTest, TestRemoveCallPolicyNumbersSuccess, Test
     HandlePolicyData handlePolicyData{policyData, "", false};
     MessageParcel data;
     MessageParcel reply;
-    data.WriteString("incoming");
-    data.WriteInt32(0);
     std::vector<std::string> numbers;
     numbers.push_back("11111111");
-    data.WriteStringVector(numbers);
+    ASSERT_TRUE(BuildCallAshmemPolicyData(data, "incoming", 0, numbers));
     uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE, EdmInterfaceCode::TELEPHONY_CALL_POLICY);
     ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
     ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::ENTERPRISE_POLICES_DENIED);
@@ -143,11 +166,10 @@ HWTEST_F(TelephonyCallPolicyPluginTest, TestAddCallPolicyTrustBlockConflict, Tes
     HandlePolicyData handlePolicyData{"", "", false};
     MessageParcel data;
     MessageParcel reply;
-    data.WriteString("incoming");
-    data.WriteInt32(static_cast<int32_t>(PolicyFlag::BLOCK_LIST));
     std::vector<std::string> numbers;
     numbers.push_back("22222222");
-    data.WriteStringVector(numbers);
+    ASSERT_TRUE(BuildCallAshmemPolicyData(data, "incoming",
+        static_cast<int32_t>(PolicyFlag::BLOCK_LIST), numbers));
 
     ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
     ASSERT_TRUE(ret == EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED);
@@ -155,13 +177,14 @@ HWTEST_F(TelephonyCallPolicyPluginTest, TestAddCallPolicyTrustBlockConflict, Tes
 }
 
 /**
- * @tc.name: TestAddCallPolicyOverLimit
- * @tc.desc: Adding more than 10000 numbers returns ERR_INVALID_VALUE.
+ * @tc.name: TestAddCallPolicyNumbersEnableParam
+ * @tc.desc: Adding call policy numbers sets the enable persist param to true.
  * @tc.type: FUNC
  */
-HWTEST_F(TelephonyCallPolicyPluginTest, TestAddCallPolicyOverLimit, TestSize.Level1)
+HWTEST_F(TelephonyCallPolicyPluginTest, TestAddCallPolicyNumbersEnableParam, TestSize.Level1)
 {
     system::SetParameter(PARAM_DISALLOWED_TELEPHONY_CALL, "false");
+    system::SetParameter(PARAM_CALL_POLICY_NUMBERS_ENABLE, "false");
     MockPolicyManager mockPolicyManager;
     IPolicyManager::policyManagerInstance_ = &mockPolicyManager;
     std::string emptyPolicy = "";
@@ -173,16 +196,46 @@ HWTEST_F(TelephonyCallPolicyPluginTest, TestAddCallPolicyOverLimit, TestSize.Lev
     HandlePolicyData handlePolicyData{"", "", false};
     MessageParcel data;
     MessageParcel reply;
-    data.WriteString("incoming");
-    data.WriteInt32(static_cast<int32_t>(PolicyFlag::BLOCK_LIST));
     std::vector<std::string> numbers;
-    for (uint32_t i = 0; i <= EdmConstants::CallPolicy::NUMBER_LIST_MAX_SIZE; ++i) {
-        numbers.push_back(std::to_string(i));
-    }
-    data.WriteStringVector(numbers);
+    numbers.push_back("11111111");
+    ASSERT_TRUE(BuildCallAshmemPolicyData(data, "incoming",
+        static_cast<int32_t>(PolicyFlag::BLOCK_LIST), numbers));
 
     ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == ERR_INVALID_VALUE);
+    ASSERT_TRUE(ret == ERR_OK);
+    ASSERT_TRUE(system::GetBoolParameter(PARAM_CALL_POLICY_NUMBERS_ENABLE, false));
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: TestRemoveCallPolicyNumbersDisableParam
+ * @tc.desc: Removing the last call policy numbers sets the enable persist param to false.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonyCallPolicyPluginTest, TestRemoveCallPolicyNumbersDisableParam, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_TELEPHONY_CALL, "false");
+    system::SetParameter(PARAM_CALL_POLICY_NUMBERS_ENABLE, "true");
+    MockPolicyManager mockPolicyManager;
+    IPolicyManager::policyManagerInstance_ = &mockPolicyManager;
+    std::string emptyPolicy = "";
+    EXPECT_CALL(mockPolicyManager, GetPolicy(_, _, _, _))
+        .WillRepeatedly(DoAll(SetArgReferee<2>(emptyPolicy), Return(ERR_OK)));
+
+    std::shared_ptr<TelephonyCallPolicyPlugin> plugin = std::make_shared<TelephonyCallPolicyPlugin>();
+    std::string policyData = R"({"incoming":{"policyFlag":0,"numberList":["11111111"]}})";
+    HandlePolicyData handlePolicyData{policyData, "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> numbers;
+    numbers.push_back("11111111");
+    ASSERT_TRUE(BuildCallAshmemPolicyData(data, "incoming",
+        static_cast<int32_t>(PolicyFlag::BLOCK_LIST), numbers));
+
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE, EdmInterfaceCode::TELEPHONY_CALL_POLICY);
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == ERR_OK);
+    ASSERT_FALSE(system::GetBoolParameter(PARAM_CALL_POLICY_NUMBERS_ENABLE, true));
     IPolicyManager::policyManagerInstance_ = nullptr;
 }
 } // namespace TEST

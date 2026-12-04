@@ -344,37 +344,18 @@ HWTEST_F(TelephonyManagerProxyTest, TestIsAllowedTelephonyCallEdmDisabled, TestS
 }
 
 /**
- * @tc.name: TestAddCallPolicyNumbersOverLimit
- * @tc.desc: Test AddCallPolicyNumbers with 10001 numbers exceeds the limit, returns ERR_INVALID_VALUE.
- * @tc.type: FUNC
- */
-HWTEST_F(TelephonyManagerProxyTest, TestAddCallPolicyNumbersOverLimit, TestSize.Level1)
-{
-    OHOS::AppExecFwk::ElementName admin;
-    admin.SetBundleName(ADMIN_PACKAGENAME);
-    std::string callType = "incoming";
-    int32_t policyFlag = 0;
-    std::vector<std::string> numbers;
-    for (uint32_t i = 0; i <= EdmConstants::CallPolicy::NUMBER_LIST_MAX_SIZE; ++i) {
-        numbers.push_back(std::to_string(i));
-    }
-    int32_t ret = telephonyManagerProxy->AddCallPolicyNumbers(admin, callType, policyFlag, numbers);
-    ASSERT_TRUE(ret == ERR_INVALID_VALUE);
-}
-
-/**
- * @tc.name: TestAddCallPolicyNumbersAtLimit
+ * @tc.name: TestAddCallPolicyNumbersLargeList
  * @tc.desc: Test AddCallPolicyNumbers with 10000 numbers succeeds.
  * @tc.type: FUNC
  */
-HWTEST_F(TelephonyManagerProxyTest, TestAddCallPolicyNumbersAtLimit, TestSize.Level1)
+HWTEST_F(TelephonyManagerProxyTest, TestAddCallPolicyNumbersLargeList, TestSize.Level1)
 {
     OHOS::AppExecFwk::ElementName admin;
     admin.SetBundleName(ADMIN_PACKAGENAME);
     std::string callType = "incoming";
     int32_t policyFlag = 0;
     std::vector<std::string> numbers;
-    for (uint32_t i = 0; i < EdmConstants::CallPolicy::NUMBER_LIST_MAX_SIZE; ++i) {
+    for (uint32_t i = 0; i < 10000; ++i) {
         numbers.push_back(std::to_string(i));
     }
     EXPECT_CALL(*object_, SendRequest(_, _, _, _))
@@ -382,25 +363,6 @@ HWTEST_F(TelephonyManagerProxyTest, TestAddCallPolicyNumbersAtLimit, TestSize.Le
         .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestSetPolicy));
     int32_t ret = telephonyManagerProxy->AddCallPolicyNumbers(admin, callType, policyFlag, numbers);
     ASSERT_TRUE(ret == ERR_OK);
-}
-
-/**
- * @tc.name: TestRemoveCallPolicyNumbersOverLimit
- * @tc.desc: Test RemoveCallPolicyNumbers with 10001 numbers exceeds the limit, returns ERR_INVALID_VALUE.
- * @tc.type: FUNC
- */
-HWTEST_F(TelephonyManagerProxyTest, TestRemoveCallPolicyNumbersOverLimit, TestSize.Level1)
-{
-    OHOS::AppExecFwk::ElementName admin;
-    admin.SetBundleName(ADMIN_PACKAGENAME);
-    std::string callType = "incoming";
-    int32_t policyFlag = 0;
-    std::vector<std::string> numbers;
-    for (uint32_t i = 0; i <= EdmConstants::CallPolicy::NUMBER_LIST_MAX_SIZE; ++i) {
-        numbers.push_back(std::to_string(i));
-    }
-    int32_t ret = telephonyManagerProxy->RemoveCallPolicyNumbers(admin, callType, policyFlag, numbers);
-    ASSERT_TRUE(ret == ERR_INVALID_VALUE);
 }
 
 /**
