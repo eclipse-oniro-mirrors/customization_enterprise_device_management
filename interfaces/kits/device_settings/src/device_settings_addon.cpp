@@ -1214,7 +1214,11 @@ napi_value DeviceSettingsAddon::GetSwitchStatus(napi_env env, napi_callback_info
     int32_t ret = DeviceSettingsProxy::GetDeviceSettingsProxy()->GetSwitchStatus(
         adapterAddonData.data, status);
     if (FAILED(ret)) {
-        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
+        if (ret == EdmReturnErrCode::INTERFACE_UNSUPPORTED) {
+            napi_throw(env, CreateError(env, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED, ErrcodeType::NUMBER));
+        } else {
+            napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
+        }
         EDMLOGE("GetSwitchStatus failed!");
         return nullptr;
     }
