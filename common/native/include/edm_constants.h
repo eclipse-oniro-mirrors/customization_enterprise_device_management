@@ -25,6 +25,7 @@ namespace EdmConstants {
     constexpr uint32_t APPID_MAX_SIZE = 200;
     constexpr uint32_t DISALLOWED_UNINSTALL_APPS_MAX_SIZE = 200;
     constexpr int32_t DEFAULT_USER_ID = 100;
+    constexpr int32_t SMS_SERVICE_UID = 1001;
     constexpr int32_t BLUETOOTH_SERVICE_UID = 1002;
     constexpr int32_t USERIAM_SERVICE_UID = 1088;
     constexpr int32_t USB_SERVICE_UID = 1018;
