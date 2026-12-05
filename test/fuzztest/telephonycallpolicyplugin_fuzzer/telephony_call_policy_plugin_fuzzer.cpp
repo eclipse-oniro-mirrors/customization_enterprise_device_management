@@ -51,7 +51,6 @@ void CheckPrivateFunction(const uint8_t* data, const size_t size, int32_t &pos)
     std::map<std::string, TelephonyCallPolicyType> dataMap2 = {{key, info2}};
     int32_t flag = CommonFuzzer::GetU32Data(data);
     plugin.IsTrustBlockConflict(key, flag, dataMap1);
-    plugin.CheckIsLimit(key, flag, v2, dataMap1);
     std::string adminName = CommonFuzzer::GetString(data, pos, stringSize, size);
     std::string policyData = CommonFuzzer::GetString(data, pos, stringSize, size);
     std::string mergeData = CommonFuzzer::GetString(data, pos, stringSize, size);
