@@ -159,6 +159,8 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::DISCONNECT_APP_SERVICE_EXTENSION_CONNECTION_NOT_EXIST, "The connection does not exist."},
     {EdmReturnErrCode::DISCONNECT_APP_SERVICE_EXTENSION_FAILED,
         "Failed to disconnect the app service extension ability."},
+    {EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_PRIVATE_SPACE_NOT_ALLOWED,
+        "Cross-user connection to AppServiceExtensionAbility is not allowed in private space."},
     {EdmReturnErrCode::UNINSTALL_SELF_FAILED, "Failed to uninstall the device administrator application."},
     {EdmReturnErrCode::DNS_CACHE_NOT_EXIST, "DNS cache does not exist."},
     {EdmReturnErrCode::NOTIFICATION_SYSTEM_LIVE_VIEW_NOT_REMOVABLE,

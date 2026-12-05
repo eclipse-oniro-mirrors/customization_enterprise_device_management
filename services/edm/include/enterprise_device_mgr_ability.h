@@ -238,6 +238,7 @@ public:
     bool IsInMaintenanceMode();
     ErrCode EnableAdminPreCheck(AdminType type, EnableSource enableSource);
     ErrCode CheckConnectCallerPermission(std::string &bundleName);
+    ErrCode CheckConnectOsAccount(int32_t accountId);
 #if defined(FEATURE_PC_ONLY) && defined(LOG_SERVICE_PLUGIN_EDM_ENABLE)
     void CreateLogDirIfNeed(const std::string &path);
     void DeleteLogDirIfNeed(const std::string &adminName);

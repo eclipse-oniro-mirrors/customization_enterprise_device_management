@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -15,6 +15,7 @@
 
 #include "edm_os_account_manager_impl.h"
 #include "edm_log.h"
+#include "ipc_skeleton.h"
 
 namespace OHOS {
 namespace EDM {
@@ -36,6 +37,24 @@ ErrCode EdmOsAccountManagerImpl::IsOsAccountExists(int32_t id, bool &isExist)
     EDMLOGW("EdmOsAccountManagerImpl::IsOsAccountExists Unsupported Capabilities.");
     return EdmReturnErrCode::SYSTEM_ABNORMALLY;
 #endif
+}
+
+bool EdmOsAccountManagerImpl::GetCallingUserId(int32_t &callerUserId)
+{
+    if (FAILED(AccountSA::OsAccountManager::GetOsAccountLocalIdFromUid(IPCSkeleton::GetCallingUid(), callerUserId))) {
+        EDMLOGE("EdmOsAccountManagerImpl::GetCallingUserId failed.");
+        return false;
+    }
+    return true;
+}
+
+bool EdmOsAccountManagerImpl::GetOsAccountType(int32_t id, OHOS::AccountSA::OsAccountType &type)
+{
+    if (FAILED(OHOS::AccountSA::OsAccountManager::GetOsAccountType(id, type))) {
+        EDMLOGE("EdmOsAccountManagerImpl::GetOsAccountType failed.");
+        return false;
+    }
+    return true;
 }
 
 #ifdef OS_ACCOUNT_EDM_ENABLE
