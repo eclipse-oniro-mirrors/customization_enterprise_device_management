@@ -106,6 +106,7 @@ HWTEST_F(DisallowedRunningAppsPluginTest, InitPluginAttributeTest, TestSize.Leve
         std::vector<std::string>>>();
     plugin.InitPlugin(pluginTemplate);
     EXPECT_EQ(pluginTemplate->GetCode(), EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
+    EXPECT_EQ(EdmConstants::PolicyCode::DISALLOWED_RUNNING_APPS, 45U);
     EXPECT_EQ(pluginTemplate->GetPolicyName(), PolicyName::POLICY_DISALLOWED_RUNNING_APPS);
     EXPECT_TRUE(pluginTemplate->NeedSavePolicy());
     EXPECT_EQ(pluginTemplate->GetPermission(FuncOperateType::SET, IPlugin::PermissionType::SUPER_DEVICE_ADMIN,

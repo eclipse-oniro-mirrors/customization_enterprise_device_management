@@ -39,18 +39,22 @@ void DisallowedRunningAppsPlugin::InitPlugin(
     overMaxReturnErrCode_ = EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
 }
 
-/* The vendor REPLACE extension owns downstream disposal; the open-source base maintains the list only. */
+/*
+ * Downstream dispose delivery (BundleBrokerInfoManager::SetDispose/DeleteDispose) is implemented by
+ * the closed-source extension plugin registered via AddExtensionPlugin with ExecuteStrategy::REPLACE
+ * in the vendor repository. The open-source side only persists and queries the list.
+ */
 ErrCode DisallowedRunningAppsPlugin::SetOtherModulePolicy(const std::vector<std::string> &data, int32_t userId,
     std::vector<std::string> &failedData)
 {
-    EDMLOGI("DisallowedRunningAppsPlugin set delta size = %{public}zu", data.size());
+    EDMLOGI("DisallowedRunningAppsPlugin SetOtherModulePolicy delta size = %{public}zu", data.size());
     return ERR_OK;
 }
 
 ErrCode DisallowedRunningAppsPlugin::RemoveOtherModulePolicy(const std::vector<std::string> &data, int32_t userId,
     std::vector<std::string> &failedData)
 {
-    EDMLOGI("DisallowedRunningAppsPlugin remove delta size = %{public}zu", data.size());
+    EDMLOGI("DisallowedRunningAppsPlugin RemoveOtherModulePolicy delta size = %{public}zu", data.size());
     return ERR_OK;
 }
 } // namespace EDM

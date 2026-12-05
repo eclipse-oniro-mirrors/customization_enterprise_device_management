@@ -517,7 +517,7 @@ HWTEST_F(PolicyQueryConfigTest, TestPolicyDataType_EnumValues, TestSize.Level1)
 
 /**
  * @tc.name: TestDisallowedRunningAppsEntry
- * @tc.desc: Test the DISALLOWED_RUNNING_APPS (1251) config table entry: policyName, ARRAY_STRING,
+ * @tc.desc: Test the DISALLOWED_RUNNING_APPS (1253) config table entry: policyName, ARRAY_STRING,
  *           SpecificPermission(ENTERPRISE_MANAGE_VIRTUAL), saved, PUBLIC and feature enabled.
  * @tc.type: FUNC
  */
@@ -540,7 +540,7 @@ HWTEST_F(PolicyQueryConfigTest, TestDisallowedRunningAppsEntry, TestSize.Level1)
 
 /**
  * @tc.name: TestDisallowedRunningAppsEntry_SameShapeAsDisallowedInstallApps
- * @tc.desc: The 1251 entry is structurally isomorphic to the 1249 DISALLOWED_INSTALL_APPS entry
+ * @tc.desc: The 1253 entry is structurally isomorphic to the 1249 DISALLOWED_INSTALL_APPS entry
  *           (dataType/permission/apiType/saved/featureEnabled), differing only in code and name.
  * @tc.type: FUNC
  */

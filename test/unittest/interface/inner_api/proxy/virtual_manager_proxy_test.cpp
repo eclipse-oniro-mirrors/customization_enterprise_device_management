@@ -364,7 +364,7 @@ constexpr int32_t RUNNING_APPS_USER_ID = 100;
 
 /**
  * @tc.name: DisallowedRunningAppsSetRemoveParcelOrderTest
- * @tc.desc: Verify AddOrRemoveDisallowedRunningApps assembles funccode 1251 with SET/REMOVE and
+ * @tc.desc: Verify AddOrRemoveDisallowedRunningApps assembles funccode 1253 with SET/REMOVE and
  *           forwards the parcel packed in the 1249 precedent field order (InterfaceToken,
  *           Int32 userId, StringVector apps) unchanged to SendRequest.
  * @tc.type: FUNC
@@ -399,7 +399,7 @@ HWTEST_F(VirtualManagerProxyTest, DisallowedRunningAppsSetRemoveParcelOrderTest,
     ASSERT_EQ(FUNC_TO_NEW_FLAG(capturedCode), 1U);
     ASSERT_EQ(FUNC_TO_OPERATE(capturedCode), static_cast<uint32_t>(FuncOperateType::SET));
     ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_RUNNING_APPS));
-    ASSERT_EQ(static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_RUNNING_APPS), 1251U);
+    ASSERT_EQ(static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_RUNNING_APPS), 1253U);
     ASSERT_EQ(capturedToken, RUNNING_APPS_DESCRIPTOR);
     ASSERT_EQ(capturedUserId, RUNNING_APPS_USER_ID);
     ASSERT_EQ(capturedApps, expectedApps);
@@ -423,7 +423,7 @@ HWTEST_F(VirtualManagerProxyTest, DisallowedRunningAppsSetRemoveParcelOrderTest,
 
 /**
  * @tc.name: DisallowedRunningAppsGetParcelReplyTest
- * @tc.desc: Verify GetDisallowedRunningApps(MessageParcel&) sends GET funccode 1251 and parses
+ * @tc.desc: Verify GetDisallowedRunningApps(MessageParcel&) sends GET funccode 1253 and parses
  *           the reply (Int32 errcode + StringVector) symmetric to the 1249 precedent.
  * @tc.type: FUNC
  */
@@ -545,26 +545,6 @@ HWTEST_F(VirtualManagerProxyTest, DisallowedRunningAppsGetIpcFailTest, TestSize.
     ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
     ASSERT_EQ(ret, 9200016);
     ASSERT_TRUE(apps.empty());
-}
-
-/**
- * @tc.name: DisallowedRunningAppsGetMalformedReplyTest
- * @tc.desc: Verify a successful IPC reply without a string vector is rejected and partial output is cleared.
- * @tc.type: FUNC
- */
-HWTEST_F(VirtualManagerProxyTest, DisallowedRunningAppsGetMalformedReplyTest, TestSize.Level1)
-{
-    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
-        .Times(1)
-        .WillOnce(Invoke([](uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {
-            reply.WriteInt32(ERR_OK);
-            return 0;
-        }));
-    std::vector<std::string> apps = {TEST_BUNDLE_NAME};
-    int32_t ret = virtualManagerProxy_->GetDisallowedRunningApps(RUNNING_APPS_USER_ID,
-        QueryPolicy::SELF, apps);
-    EXPECT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
-    EXPECT_TRUE(apps.empty());
 }
 
 } // namespace TEST

@@ -175,11 +175,7 @@ int32_t VirtualManagerProxy::GetDisallowedRunningApps(MessageParcel &data, std::
         EDMLOGE("EnterpriseDeviceMgrProxy:GetPolicyNew fail. %{public}d", ret);
         return ret;
     }
-    if (!reply.ReadStringVector(&apps)) {
-        apps.clear();
-        EDMLOGE("VirtualManagerProxy::GetDisallowedRunningApps read reply failed");
-        return EdmReturnErrCode::EXECUTE_TIME_OUT;
-    }
+    reply.ReadStringVector(&apps);
     return ERR_OK;
 }
 

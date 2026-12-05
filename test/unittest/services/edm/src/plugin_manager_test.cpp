@@ -1039,7 +1039,7 @@ HWTEST_F(PluginManagerTest, TestSoCodeListsResolveConsistency, TestSize.Level1)
 
 /**
  * @tc.name: TestDisallowedRunningAppsNeedExtraSoRegistered
- * @tc.desc: AC-1.9/AD-06: policy 1251 must resolve to the SO that registers its base plugin.
+ * @tc.desc: AC-1.9/AD-06: policy 1253 must resolve to the SO that registers its base plugin.
  * @tc.type: FUNC
  */
 HWTEST_F(PluginManagerTest, TestDisallowedRunningAppsNeedExtraSoRegistered, TestSize.Level1)
