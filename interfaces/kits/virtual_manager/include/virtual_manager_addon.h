@@ -47,6 +47,9 @@ public:
     static napi_value AddDisallowedUninstallApps(napi_env env, napi_callback_info info);
     static napi_value RemoveDisallowedUninstallApps(napi_env env, napi_callback_info info);
     static napi_value GetDisallowedUninstallApps(napi_env env, napi_callback_info info);
+    static napi_value AddDisallowedRunningApps(napi_env env, napi_callback_info info);
+    static napi_value RemoveDisallowedRunningApps(napi_env env, napi_callback_info info);
+    static napi_value GetDisallowedRunningApps(napi_env env, napi_callback_info info);
 
 private:
     static napi_value AddOrRemoveDisallowedInstallApps(napi_env env, napi_callback_info info,
@@ -55,6 +58,8 @@ private:
         FuncOperateType operateType);
     static napi_value AddOrRemoveDisallowedUninstallApps(napi_env env, napi_callback_info info, bool isAdd);
     static int32_t ParsePackageNameArray(napi_env env, std::vector<std::string> &packageNames, napi_value object);
+    static napi_value AddOrRemoveDisallowedRunningApps(napi_env env, napi_callback_info info,
+        FuncOperateType operateType);
 };
 } // namespace EDM
 } // namespace OHOS

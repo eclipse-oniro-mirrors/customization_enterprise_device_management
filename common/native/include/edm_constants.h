@@ -510,6 +510,7 @@ namespace PolicyName {
     const char* const POLICY_DISALLOWED_INSTALL_APPS = "disallowed_install_apps";
     const char* const POLICY_ALLOWED_INSTALL_APPS = "allowed_install_apps";
     const char* const POLICY_DISALLOWED_UNINSTALL_APPS = "disallowed_uninstall_apps";
+    const char* const POLICY_DISALLOWED_RUNNING_APPS = "disallowed_running_apps";
     const char* const POLICY_DISALLOWED_USB_DEVICES = "disallowed_usb_devices";
     const char* const POLICY_DISALLOWED_PERMISSIVE_USB_DEVICES = "disallowed_permissive_usb_devices";
     const char* const POLICY_DISALLOWED_EXPORT_RECOVERY_KEY = "disallowed_export_recovery_key";

@@ -812,6 +812,7 @@ ohos_shared_library("need_extra_plugin") {
     "./src/device_settings/hidden_settings_menu_plugin.cpp",
     "./src/utils/operate_device_param_serializer.cpp",
     "./src/utils/uninstall_param_serializer.cpp",
+    "./src/virtual_manager/disallowed_running_apps_plugin.cpp",
   ]
   public_configs = [
     ":edm_plugin_config",

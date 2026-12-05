@@ -59,6 +59,7 @@
 #include "byod_admin.h"
 #include "conflict_group_registry.h"
 #include "delay_unload_manager.h"
+#include "disallowed_running_apps_plugin.h"
 #include "edm_access_token_manager_impl_mock.h"
 #include "edm_app_manager_impl_mock.h"
 #include "edm_bundle_manager_impl.h"
@@ -1333,6 +1334,222 @@ HWTEST_F(VirtualAppsPolicyE2ETest, ConcurrentMutexNoCoexistTest, TestSize.Level1
             POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::REMOVE), winnerCode),
             removeData, removeReply, E2E_USER_ID), ERR_OK);
     }
+}
+
+namespace {
+const std::string RUNNING_POLICY = PolicyName::POLICY_DISALLOWED_RUNNING_APPS;
+const std::string RUNNING_APP_X = "com.edm.running.e2e.x";
+const std::string RUNNING_APP_Y = "com.edm.running.e2e.y";
+const std::string RUNNING_APP_Z = "com.edm.running.e2e.z";
+constexpr int32_t RUNNING_USER_100 = 100;
+constexpr int32_t RUNNING_USER_101 = 101;
+constexpr int32_t RUNNING_INVALID_USER = 999999;
+} // namespace
+
+/* Running-list tests reuse the real PolicyManager and GenericPolicyQuery path without skipping SO errors. */
+class VirtualRunningAppsPolicyE2ETest : public VirtualAppsPolicyE2ETest {
+public:
+    static void TearDownTestSuite()
+    {
+        DisallowedRunningAppsPlugin::DestroyPlugin();
+        VirtualAppsPolicyE2ETest::TearDownTestSuite();
+    }
+
+protected:
+    void SetUp() override
+    {
+        VirtualAppsPolicyE2ETest::SetUp();
+        ClearRunningPolicies();
+        ASSERT_TRUE(PluginManager::GetInstance()->AddPlugin(DisallowedRunningAppsPlugin::GetPlugin()));
+    }
+
+    void TearDown() override
+    {
+        ClearRunningPolicies();
+        auto pluginManager = PluginManager::GetInstance();
+        pluginManager->pluginsCode_.erase(EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
+        pluginManager->pluginsName_.erase(RUNNING_POLICY);
+        VirtualAppsPolicyE2ETest::TearDown();
+    }
+
+    void ClearRunningPolicies()
+    {
+        if (policyMgr_ == nullptr) {
+            return;
+        }
+        for (int32_t userId : {RUNNING_USER_100, RUNNING_USER_101}) {
+            for (const auto &admin : {E2E_ADMIN_A, E2E_ADMIN_B}) {
+                policyMgr_->SetPolicy(admin, RUNNING_POLICY, "", "", userId);
+            }
+            policyMgr_->SetPolicy("", RUNNING_POLICY, "", "", userId);
+        }
+    }
+
+    ErrCode RemoveRunningApps(const std::string &admin, std::vector<std::string> input, int32_t userId)
+    {
+        std::vector<std::string> currentData = ReadApps(admin, RUNNING_POLICY, userId);
+        std::vector<std::string> mergeData;
+        std::string othersMerge = OthersMergePolicyData(admin, RUNNING_POLICY, userId);
+        if (!othersMerge.empty()) {
+            ArrayStringSerializer::GetInstance()->Deserialize(othersMerge, mergeData);
+        }
+        VirtualAppsListSimulator simulator;
+        ErrCode ret = simulator.OnBasicRemovePolicy(input, currentData, mergeData, userId);
+        if (FAILED(ret)) {
+            return ret;
+        }
+        return StoreApps(admin, RUNNING_POLICY, currentData, mergeData, userId);
+    }
+
+    void RemoveRunningAdmin(const std::string &admin, int32_t userId)
+    {
+        std::string policyValue = SerializeApps(ReadApps(admin, RUNNING_POLICY, userId));
+        ASSERT_EQ(PluginManager::GetInstance()->RemoveAdminItem(admin, RUNNING_POLICY, policyValue, userId), ERR_OK);
+    }
+};
+
+/**
+ * @tc.name: RunningAppsEmptyAndUnionQueryTest
+ * @tc.desc: AC-1.1/AC-1.2/AC-3.2/AC-3.5: empty query and real ALL query return the expected union.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsEmptyAndUnionQueryTest, TestSize.Level1)
+{
+    std::vector<std::string> apps;
+    ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
+        static_cast<int32_t>(QueryPolicy::ALL), true, apps, RUNNING_USER_100), ERR_OK);
+    EXPECT_TRUE(apps.empty());
+
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(StoreApps(E2E_ADMIN_B, RUNNING_POLICY, {RUNNING_APP_X, RUNNING_APP_Y},
+        {RUNNING_APP_X, RUNNING_APP_Y}, RUNNING_USER_100), ERR_OK);
+    apps.clear();
+    ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
+        static_cast<int32_t>(QueryPolicy::ALL), true, apps, RUNNING_USER_100), ERR_OK);
+    EXPECT_EQ(SortedUnique(apps), SortedUnique({RUNNING_APP_X, RUNNING_APP_Y}));
+    EXPECT_EQ(apps.size(), 2U);
+    EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_X});
+    EXPECT_EQ(SortedUnique(ReadApps(E2E_ADMIN_B, RUNNING_POLICY, RUNNING_USER_100)),
+        SortedUnique({RUNNING_APP_X, RUNNING_APP_Y}));
+}
+
+/**
+ * @tc.name: RunningAppsMultiAccountIsolationTest
+ * @tc.desc: AC-3.6/AD-08: two accounts keep independent lists and removal is account-scoped.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsMultiAccountIsolationTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_Y}, {RUNNING_APP_Y}, RUNNING_USER_101), ERR_OK);
+    std::vector<std::string> apps100;
+    std::vector<std::string> apps101;
+    ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
+        static_cast<int32_t>(QueryPolicy::ALL), true, apps100, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
+        static_cast<int32_t>(QueryPolicy::ALL), true, apps101, RUNNING_USER_101), ERR_OK);
+    EXPECT_EQ(apps100, std::vector<std::string>{RUNNING_APP_X});
+    EXPECT_EQ(apps101, std::vector<std::string>{RUNNING_APP_Y});
+
+    ASSERT_EQ(RemoveRunningApps(E2E_ADMIN_A, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    apps100.clear();
+    apps101.clear();
+    ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
+        static_cast<int32_t>(QueryPolicy::ALL), true, apps100, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
+        static_cast<int32_t>(QueryPolicy::ALL), true, apps101, RUNNING_USER_101), ERR_OK);
+    EXPECT_TRUE(apps100.empty());
+    EXPECT_EQ(apps101, std::vector<std::string>{RUNNING_APP_Y});
+}
+
+/**
+ * @tc.name: RunningAppsAdminRemoveConvergenceTest
+ * @tc.desc: AC-2.4: removing admin A preserves the union still owned by admin B.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsAdminRemoveConvergenceTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X, RUNNING_APP_Z},
+        {RUNNING_APP_X, RUNNING_APP_Z}, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(StoreApps(E2E_ADMIN_B, RUNNING_POLICY, {RUNNING_APP_X, RUNNING_APP_Y},
+        {RUNNING_APP_X, RUNNING_APP_Y, RUNNING_APP_Z}, RUNNING_USER_100), ERR_OK);
+    RemoveRunningAdmin(E2E_ADMIN_A, RUNNING_USER_100);
+    EXPECT_TRUE(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100).empty());
+    std::vector<std::string> apps;
+    ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
+        static_cast<int32_t>(QueryPolicy::ALL), true, apps, RUNNING_USER_100), ERR_OK);
+    EXPECT_EQ(SortedUnique(apps), SortedUnique({RUNNING_APP_X, RUNNING_APP_Y}));
+    EXPECT_EQ(apps.size(), 2U);
+}
+
+/**
+ * @tc.name: RunningAppsInvalidAccountTest
+ * @tc.desc: AC-1.6/AC-2.5/AC-3.4: GET, SET and REMOVE reject a nonexistent account with 9200006.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInvalidAccountTest, TestSize.Level1)
+{
+    EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists(RUNNING_INVALID_USER, _))
+        .WillRepeatedly(DoAll(SetArgReferee<1>(false), Return(ERR_OK)));
+    std::vector<std::string> apps;
+    EXPECT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
+        static_cast<int32_t>(QueryPolicy::ALL), true, apps, RUNNING_INVALID_USER), EdmReturnErrCode::UID_INVALID);
+    MessageParcel reply;
+    MessageParcel setData;
+    setData.WriteStringVector(std::vector<std::string>{RUNNING_APP_X});
+    EXPECT_EQ(edmMgr_->HandleDevicePolicyNew(POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::SET),
+        EdmInterfaceCode::DISALLOWED_RUNNING_APPS), setData, reply, RUNNING_INVALID_USER), EdmReturnErrCode::UID_INVALID);
+    MessageParcel removeData;
+    removeData.WriteStringVector(std::vector<std::string>{RUNNING_APP_X});
+    EXPECT_EQ(edmMgr_->HandleDevicePolicyNew(POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::REMOVE),
+        EdmInterfaceCode::DISALLOWED_RUNNING_APPS), removeData, reply, RUNNING_INVALID_USER),
+        EdmReturnErrCode::UID_INVALID);
+}
+
+/**
+ * @tc.name: RunningAppsAdminInactiveTest
+ * @tc.desc: AC-1.5/AC-2.5/AC-3.4: non-admin callers are rejected with 9200001 on GET/SET/REMOVE.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsAdminInactiveTest, TestSize.Level1)
+{
+    std::vector<std::string> apps;
+    EXPECT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
+        static_cast<int32_t>(QueryPolicy::SELF), true, apps, RUNNING_USER_100), EdmReturnErrCode::ADMIN_INACTIVE);
+    EXPECT_EQ(edmMgr_->CheckHandleDevicePolicyNewPermission(POLICY_FUNC_CODE_NEW(
+        static_cast<uint32_t>(FuncOperateType::SET), EdmInterfaceCode::DISALLOWED_RUNNING_APPS),
+        E2E_CALLER_NOT_ADMIN, RUNNING_POLICY, RUNNING_USER_100), EdmReturnErrCode::ADMIN_INACTIVE);
+    EXPECT_EQ(edmMgr_->CheckHandleDevicePolicyNewPermission(POLICY_FUNC_CODE_NEW(
+        static_cast<uint32_t>(FuncOperateType::REMOVE), EdmInterfaceCode::DISALLOWED_RUNNING_APPS),
+        E2E_CALLER_NOT_ADMIN, RUNNING_POLICY, RUNNING_USER_100), EdmReturnErrCode::ADMIN_INACTIVE);
+}
+
+/**
+ * @tc.name: RunningAppsPermissionAndPolicyAuthorizationTest
+ * @tc.desc: AC-1.5/AC-2.5/AC-3.4: missing system permission returns 201; unauthorized policy returns 9200002.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsPermissionAndPolicyAuthorizationTest, TestSize.Level1)
+{
+    EXPECT_CALL(*accessTokenMgrMock_, VerifyCallingPermission(_, StrEq(E2E_VIRTUAL_PERMISSION)))
+        .WillRepeatedly(Return(false));
+    std::vector<std::string> apps;
+    EXPECT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
+        static_cast<int32_t>(QueryPolicy::ALL), true, apps, RUNNING_USER_100), EdmReturnErrCode::PERMISSION_DENIED);
+    auto admin = AdminManager::GetInstance()->GetAdminByPkgName(E2E_ADMIN_A, RUNNING_USER_100);
+    ASSERT_NE(admin, nullptr);
+    EXPECT_EQ(permissionCheckerMock_->CheckHandlePolicyPermission(FuncOperateType::SET, admin, RUNNING_POLICY,
+        E2E_VIRTUAL_PERMISSION, RUNNING_USER_100), EdmReturnErrCode::PERMISSION_DENIED);
+    EXPECT_EQ(permissionCheckerMock_->CheckHandlePolicyPermission(FuncOperateType::REMOVE, admin, RUNNING_POLICY,
+        E2E_VIRTUAL_PERMISSION, RUNNING_USER_100), EdmReturnErrCode::PERMISSION_DENIED);
+
+    EXPECT_CALL(*accessTokenMgrMock_, VerifyCallingPermission(_, StrEq(E2E_VIRTUAL_PERMISSION)))
+        .WillRepeatedly(Return(true));
+    auto byodAdmin = MakeByodAdmin(E2E_ADMIN_BYOD, {PolicyName::POLICY_ALLOWED_INSTALL_APPS});
+    EXPECT_CALL(*bundleMgrMock_, GetNameForUid).WillRepeatedly(DoAll(SetArgReferee<1>(E2E_ADMIN_BYOD),
+        Return(ERR_OK)));
+    EXPECT_EQ(permissionCheckerMock_->CheckHandlePolicyPermission(FuncOperateType::SET, byodAdmin, RUNNING_POLICY,
+        E2E_VIRTUAL_PERMISSION, RUNNING_USER_100), EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED);
 }
 } // namespace TEST
 } // namespace EDM

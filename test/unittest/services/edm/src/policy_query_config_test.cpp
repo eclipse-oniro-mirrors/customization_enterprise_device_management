@@ -22,7 +22,9 @@
 #undef private
 
 #include "edm_constants.h"
+#include "edm_ipc_interface_code.h"
 #include "iplugin.h"
+#include "policy_query_config_table.h"
 #include "utils.h"
 
 using namespace testing::ext;
@@ -511,6 +513,53 @@ HWTEST_F(PolicyQueryConfigTest, TestPolicyDataType_EnumValues, TestSize.Level1)
     ASSERT_EQ(static_cast<int>(PolicyDataType::INT), 2);
     ASSERT_EQ(static_cast<int>(PolicyDataType::STRING), 3);
     ASSERT_EQ(static_cast<int>(PolicyDataType::CUSTOM), 4);
+}
+
+/**
+ * @tc.name: TestDisallowedRunningAppsEntry
+ * @tc.desc: Test the DISALLOWED_RUNNING_APPS (1251) config table entry: policyName, ARRAY_STRING,
+ *           SpecificPermission(ENTERPRISE_MANAGE_VIRTUAL), saved, PUBLIC and feature enabled.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PolicyQueryConfigTest, TestDisallowedRunningAppsEntry, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry* entry =
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
+    ASSERT_NE(entry, nullptr);
+    ASSERT_EQ(entry->code, static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_RUNNING_APPS));
+    ASSERT_STREQ(entry->config.policyName, PolicyName::POLICY_DISALLOWED_RUNNING_APPS);
+    ASSERT_STREQ(entry->config.policyName, "disallowed_running_apps");
+    ASSERT_TRUE(entry->config.dataType == PolicyDataType::ARRAY_STRING);
+    ASSERT_TRUE(entry->config.isPolicySaved);
+    ASSERT_TRUE(entry->config.apiType == IPlugin::ApiType::PUBLIC);
+    ASSERT_TRUE(entry->config.isFeatureEnabled);
+    std::string perm = entry->config.permissionConfig.GetPermission(
+        IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "");
+    ASSERT_EQ(perm, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL);
+}
+
+/**
+ * @tc.name: TestDisallowedRunningAppsEntry_SameShapeAsDisallowedInstallApps
+ * @tc.desc: The 1251 entry is structurally isomorphic to the 1249 DISALLOWED_INSTALL_APPS entry
+ *           (dataType/permission/apiType/saved/featureEnabled), differing only in code and name.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PolicyQueryConfigTest, TestDisallowedRunningAppsEntry_SameShapeAsDisallowedInstallApps, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry* running =
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
+    const PolicyQueryConfigEntry* install =
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
+    ASSERT_NE(running, nullptr);
+    ASSERT_NE(install, nullptr);
+    ASSERT_TRUE(running->config.dataType == install->config.dataType);
+    ASSERT_EQ(running->config.isPolicySaved, install->config.isPolicySaved);
+    ASSERT_TRUE(running->config.apiType == install->config.apiType);
+    ASSERT_EQ(running->config.isFeatureEnabled, install->config.isFeatureEnabled);
+    ASSERT_EQ(running->config.permissionConfig.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, ""),
+        install->config.permissionConfig.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, ""));
+    ASSERT_EQ(running->config.permissionConfig.GetPermission(IPlugin::PermissionType::BYOD_DEVICE_ADMIN, ""),
+        install->config.permissionConfig.GetPermission(IPlugin::PermissionType::BYOD_DEVICE_ADMIN, ""));
 }
 
 } // namespace TEST
