@@ -49,14 +49,26 @@ ErrCode IsAllowedTelephonySmsQuery::QueryPolicy(std::string &policyData, Message
     }
     bool isAllowed = true;
     auto iter = policies.find(smsType);
+    // 打印 iter 查找结果
+    if (iter != policies.end()) {
+        EDMLOGI("IsAllowedTelephonySmsQuery::QueryPolicy iter found, key:%{public}s", iter->first.c_str());
+    }
+    else {
+        EDMLOGI("IsAllowedTelephonySmsQuery::QueryPolicy iter not found, smsType:%{public}s", smsType.c_str());
+    }
     if (iter != policies.end()) {
         const std::vector<std::string> &numberList = iter->second.numberList;
         bool isFind = std::find(numberList.begin(), numberList.end(), number) != numberList.end();
+        // 打印 isFind
+        EDMLOGI("IsAllowedTelephonySmsQuery::QueryPolicy isFind=%{public}d, number:%{public}s", isFind, number.c_str());
         if (iter->second.policyFlag == static_cast<int32_t>(PolicyFlag::TRUST_LIST)) {
             isAllowed = isFind;
         } else {
             isAllowed = !isFind;
         }
+        // 打印 isAllowed（带 policyFlag 上下文）
+        EDMLOGI("IsAllowedTelephonySmsQuery::QueryPolicy isAllowed=%{public}d, policyFlag=%{public}d",
+            isAllowed, iter->second.policyFlag);
     }
     EDMLOGI("IsAllowedTelephonySmsQuery::QueryPolicy isAllowed=%{public}d", isAllowed);
     reply.WriteInt32(ERR_OK);
