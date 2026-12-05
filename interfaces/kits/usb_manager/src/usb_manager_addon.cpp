@@ -1123,34 +1123,55 @@ napi_value UsbManagerAddon::RemoveAllowedOpticalDiscDriveBurnUsbDevicesForAccoun
     return AddOrRemoveAllowedOddBurnUsbDevicesForAccount(env, info, FuncOperateType::REMOVE);
 }
 
+#ifdef FEATURE_PC_ONLY
+OHOS::ErrCode UsbManagerAddon::ConvertOddBurnUsbDevicesForAccount2Data(napi_env env, napi_value argv,
+    MessageParcel &data, const AddonMethodSign &methodSign)
+{
+    // Empty/oversize checks run in ForAccount plugin after SA permission check.
+    bool isArray = false;
+    napi_is_array(env, argv, &isArray);
+    if (!isArray) {
+        EDMLOGE("ConvertOddBurnUsbDevicesForAccount2Data: argv is not array");
+        return EdmReturnErrCode::PARAM_ERROR;
+    }
+    uint32_t arrayLength = 0;
+    napi_get_array_length(env, argv, &arrayLength);
+    std::vector<OddBurnUsbDevice> usbDevices;
+    usbDevices.reserve(arrayLength);
+    for (uint32_t i = 0; i < arrayLength; i++) {
+        napi_value value = nullptr;
+        napi_get_element(env, argv, i, &value);
+        napi_valuetype valueType = napi_undefined;
+        napi_typeof(env, value, &valueType);
+        if (valueType != napi_object) {
+            EDMLOGE("ConvertOddBurnUsbDevicesForAccount2Data: element is not object");
+            return EdmReturnErrCode::PARAM_ERROR;
+        }
+        OddBurnUsbDevice usbDevice;
+        if (!GetOddBurnUsbDeviceFromNAPI(env, value, usbDevice)) {
+            EDMLOGE("ConvertOddBurnUsbDevicesForAccount2Data: element parse error");
+            return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+        }
+        usbDevices.push_back(usbDevice);
+    }
+    if (!ArrayOddBurnUsbDeviceSerializer::GetInstance()->WriteRawDataToParcel(data, usbDevices)) {
+        EDMLOGE("ConvertOddBurnUsbDevicesForAccount2Data: WriteRawDataToParcel failed");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    return ERR_OK;
+}
+#endif
+
 napi_value UsbManagerAddon::AddOrRemoveAllowedOddBurnUsbDevicesForAccount(napi_env env, napi_callback_info info,
     FuncOperateType operateType)
 {
 #ifdef FEATURE_PC_ONLY
-    auto convertUsbDevices2Data = [](napi_env env, napi_value argv, MessageParcel &data,
-        const AddonMethodSign &methodSign) -> ErrCode {
-            std::vector<OddBurnUsbDevice> usbDevices;
-            int32_t parseRet = ParseOddBurnUsbDevicesArray(env, usbDevices, argv);
-            if (FAILED(parseRet)) {
-                EDMLOGE("parameter parse error");
-                return parseRet;
-            }
-            if (usbDevices.empty()) {
-                EDMLOGE("usbDevices array is empty");
-                return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
-            }
-            if (!ArrayOddBurnUsbDeviceSerializer::GetInstance()->WriteRawDataToParcel(data, usbDevices)) {
-                EDMLOGE("WriteRawDataToParcel failed");
-                return EdmReturnErrCode::EXECUTE_TIME_OUT;
-            }
-            return ERR_OK;
-    };
     AddonMethodSign addonMethodSign;
     addonMethodSign.name = (operateType == FuncOperateType::SET) ?
         "addAllowedOpticalDiscDriveBurnUsbDevicesForAccount" :
         "removeAllowedOpticalDiscDriveBurnUsbDevicesForAccount";
     addonMethodSign.argsType = {EdmAddonCommonType::CUSTOM, EdmAddonCommonType::USERID};
-    addonMethodSign.argsConvert = {convertUsbDevices2Data, nullptr};
+    addonMethodSign.argsConvert = {ConvertOddBurnUsbDevicesForAccount2Data, nullptr};
     addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
     AdapterAddonData adapterAddonData{};
