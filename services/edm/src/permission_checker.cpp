@@ -455,6 +455,11 @@ bool PermissionChecker::CheckSpecialPolicyCallQuery(uint32_t code)
             return uid == EdmConstants::SAMGR_SERVICE_UID;
         } else if (code == EdmInterfaceCode::OPTIMIZATION_BATTERY_EXCLUSION_APPS) {
             return uid == EdmConstants::RESOURCE_SCHEDULE_UID;
+        } else if (code == EdmInterfaceCode::TELEPHONY_CALL_POLICY ||
+            code == EdmInterfaceCode::IS_ALLOWED_TELEPHONY_CALL ||
+            code == EdmInterfaceCode::TELEPHONY_SMS_POLICY ||
+            code == EdmInterfaceCode::IS_ALLOWED_TELEPHONY_SMS) {
+            return uid == EdmConstants::COMMUNICATION_SERVICE_UID;
         }
     }
     return false;
