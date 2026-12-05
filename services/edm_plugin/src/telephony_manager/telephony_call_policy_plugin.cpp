@@ -160,12 +160,19 @@ void TelephonyCallPolicyPlugin::UpdateCallPolicyNumbersEnableParam(
 void TelephonyCallPolicyPlugin::NotifyCallPolicyToCallManager(
     const std::map<std::string, TelephonyCallPolicyType> &mergePolicies)
 {
+    auto outgoingIter = mergePolicies.find(EdmConstants::CallPolicy::OUTGOING);
+    auto incomingIter = mergePolicies.find(EdmConstants::CallPolicy::INCOMING);
+    const TelephonyCallPolicyType emptyPolicy;
+    const TelephonyCallPolicyType &outgoing = (outgoingIter != mergePolicies.end()) ?
+        outgoingIter->second : emptyPolicy;
+    const TelephonyCallPolicyType &incoming = (incomingIter != mergePolicies.end()) ?
+        incomingIter->second : emptyPolicy;
     DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->Init(TELEPHONY_CALL_MANAGER_SYS_ABILITY_ID);
     DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->SetCallPolicyInfo(
-        mergePolicies[EdmConstants::CallPolicy::OUTGOING].policyFlag == static_cast<int32_t>(PolicyFlag::TRUST_LIST),
-        mergePolicies[EdmConstants::CallPolicy::OUTGOING].numberList,
-        mergePolicies[EdmConstants::CallPolicy::INCOMING].policyFlag == static_cast<int32_t>(PolicyFlag::TRUST_LIST),
-        mergePolicies[EdmConstants::CallPolicy::INCOMING].numberList);
+        outgoing.policyFlag == static_cast<int32_t>(PolicyFlag::TRUST_LIST),
+        outgoing.numberList,
+        incoming.policyFlag == static_cast<int32_t>(PolicyFlag::TRUST_LIST),
+        incoming.numberList);
     DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->UnInit();
     UpdateCallPolicyNumbersEnableParam(mergePolicies);
 }
