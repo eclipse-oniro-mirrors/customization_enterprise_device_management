@@ -457,8 +457,7 @@ bool PermissionChecker::CheckSpecialPolicyCallQuery(uint32_t code)
             return uid == EdmConstants::SAMGR_SERVICE_UID;
         } else if (code == EdmInterfaceCode::OPTIMIZATION_BATTERY_EXCLUSION_APPS) {
             return uid == EdmConstants::RESOURCE_SCHEDULE_UID;
-        } else if (code == EdmInterfaceCode::IS_ALLOWED_TELEPHONY_CALL ||
-            code == EdmInterfaceCode::IS_ALLOWED_TELEPHONY_SMS) {
+        } else if (code == EdmInterfaceCode::IS_ALLOWED_TELEPHONY_SMS) {
             return uid == EdmConstants::SMS_SERVICE_UID;
         }
     }
