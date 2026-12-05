@@ -35,10 +35,6 @@ EdmConnectionCallbackStub::EdmConnectionCallbackStub(napi_env env, napi_value ca
     napi_create_string_utf8(env, "EdmOnDisconnect", NAPI_AUTO_LENGTH, &asyncName);
     napi_create_threadsafe_function(env, callback, nullptr, asyncName, 0, 1, nullptr, nullptr,
         this, TsfnOnDisconnectCallJs, &tsfnOnDisconnect_);
-
-    napi_create_string_utf8(env, "EdmOnFailed", NAPI_AUTO_LENGTH, &asyncName);
-    napi_create_threadsafe_function(env, callback, nullptr, asyncName, 0, 1, nullptr, nullptr,
-        this, TsfnOnFailedCallJs, &tsfnOnFailed_);
 }
 
 EdmConnectionCallbackStub::~EdmConnectionCallbackStub()
@@ -51,9 +47,6 @@ EdmConnectionCallbackStub::~EdmConnectionCallbackStub()
     }
     if (tsfnOnDisconnect_ != nullptr) {
         napi_release_threadsafe_function(tsfnOnDisconnect_, napi_tsfn_abort);
-    }
-    if (tsfnOnFailed_ != nullptr) {
-        napi_release_threadsafe_function(tsfnOnFailed_, napi_tsfn_abort);
     }
 }
 
@@ -77,11 +70,6 @@ int32_t EdmConnectionCallbackStub::OnRemoteRequest(uint32_t code, MessageParcel 
             AppExecFwk::ElementName element;
             element.ReadFromParcel(data);
             OnDisconnect(element);
-            break;
-        }
-        case static_cast<uint32_t>(EdmConnectionCallbackCode::ON_FAILED): {
-            int32_t codeValue = data.ReadInt32();
-            OnFailed(codeValue);
             break;
         }
         default:
@@ -114,16 +102,6 @@ void EdmConnectionCallbackStub::OnDisconnect(const AppExecFwk::ElementName &elem
     data->bundleName = element.GetBundleName();
     data->abilityName = element.GetAbilityName();
     napi_call_threadsafe_function(tsfnOnDisconnect_, data, napi_tsfn_blocking);
-}
-
-void EdmConnectionCallbackStub::OnFailed(int32_t code)
-{
-    EDMLOGI("EdmConnectionCallbackStub::OnFailed code=%{public}d", code);
-    int32_t *codePtr = new (std::nothrow) int32_t(code);
-    if (codePtr == nullptr) {
-        return;
-    }
-    napi_call_threadsafe_function(tsfnOnFailed_, codePtr, napi_tsfn_blocking);
 }
 
 napi_value EdmConnectionCallbackStub::WrapElementName(napi_env env, const std::string &bundleName,
@@ -189,30 +167,6 @@ void EdmConnectionCallbackStub::TsfnOnDisconnectCallJs(napi_env env, napi_value 
     napi_get_undefined(env, &undefined);
     napi_call_function(env, undefined, onDisconnect, JS_NAPI_ARGC_ONE, &elementObj, nullptr);
     delete cbData;
-}
-
-void EdmConnectionCallbackStub::TsfnOnFailedCallJs(napi_env env, napi_value jsCb,
-    void *context, void *data)
-{
-    auto *codePtr = static_cast<int32_t *>(data);
-    if (codePtr == nullptr || env == nullptr) {
-        return;
-    }
-    napi_value callbackObj;
-    napi_get_reference_value(env, reinterpret_cast<EdmConnectionCallbackStub *>(context)->callbackRef_,
-        &callbackObj);
-    if (callbackObj == nullptr) {
-        delete codePtr;
-        return;
-    }
-    napi_value onFailed;
-    napi_get_named_property(env, callbackObj, "onFailed", &onFailed);
-    napi_value codeVal;
-    napi_create_int32(env, *codePtr, &codeVal);
-    napi_value undefined;
-    napi_get_undefined(env, &undefined);
-    napi_call_function(env, undefined, onFailed, JS_NAPI_ARGC_ONE, &codeVal, nullptr);
-    delete codePtr;
 }
 } // namespace EDM
 } // namespace OHOS

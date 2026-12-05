@@ -27,6 +27,14 @@ public:
     ErrCode StartAbilityByAdmin(const AAFwk::Want &want, int32_t userId) override;
 
     bool VerifyPermission(const std::string &callerName) override;
+
+    ErrCode VerifyConnectPermission(const std::string &callerName) override;
+
+    ErrCode ConnectAbility(const AAFwk::Want &want, int32_t accountId,
+        const sptr<IEdmConnectionCallback> &callback, const std::string &adminBundleName,
+        int32_t &connectionId) override;
+
+    ErrCode DisconnectAbility(int32_t connectionId) override;
 };
 } // namespace EDM
 } // namespace OHOS

@@ -34,7 +34,6 @@ class AbilityTestCallback : public IRemoteStub<IEdmConnectionCallback> {
 public:
     void OnConnect(const AppExecFwk::ElementName &element, const sptr<IRemoteObject> &remote) override {}
     void OnDisconnect(const AppExecFwk::ElementName &element) override {}
-    void OnFailed(int32_t code) override {}
     int32_t OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
         MessageOption &option) override { return ERR_OK; }
 };
@@ -50,7 +49,7 @@ public:
 HWTEST_F(EdmAbilityConnectionTest, DisconnectAppServiceExtensionAbility_DelegatesToManager, TestSize.Level1)
 {
     auto ret = EnterpriseDeviceMgrAbility::GetInstance()->DisconnectAppServiceExtensionAbility(99999);
-    EXPECT_EQ(ret, EdmReturnErrCode::UID_INVALID);
+    EXPECT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
 }
 
 HWTEST_F(EdmAbilityConnectionTest, ConnectAppServiceExtensionAbilityByOsAccount_NullCallback_ReturnsError, TestSize.Level1)
@@ -61,6 +60,25 @@ HWTEST_F(EdmAbilityConnectionTest, ConnectAppServiceExtensionAbilityByOsAccount_
     sptr<IRemoteObject> nullCallback = nullptr;
     auto ret = EnterpriseDeviceMgrAbility::GetInstance()->ConnectAppServiceExtensionAbilityByOsAccount(
         want, 101, nullCallback, connectionId);
+    EXPECT_NE(ret, ERR_OK);
+}
+
+HWTEST_F(EdmAbilityConnectionTest, CheckConnectOsAccount_ValidAccount_ReturnsError, TestSize.Level1)
+{
+    auto ret = EnterpriseDeviceMgrAbility::GetInstance()->CheckConnectOsAccount(101);
+    EXPECT_NE(ret, ERR_OK);
+}
+
+HWTEST_F(EdmAbilityConnectionTest, CheckConnectOsAccount_NonExistentAccount_ReturnsError, TestSize.Level1)
+{
+    auto ret = EnterpriseDeviceMgrAbility::GetInstance()->CheckConnectOsAccount(99999);
+    EXPECT_NE(ret, ERR_OK);
+}
+
+HWTEST_F(EdmAbilityConnectionTest, CheckConnectCallerPermission_NoAdmin_ReturnsError, TestSize.Level1)
+{
+    std::string bundleName;
+    auto ret = EnterpriseDeviceMgrAbility::GetInstance()->CheckConnectCallerPermission(bundleName);
     EXPECT_NE(ret, ERR_OK);
 }
 } // namespace TEST

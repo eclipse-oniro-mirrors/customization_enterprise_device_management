@@ -413,11 +413,88 @@ HWTEST_F(PolicyQueryConfigTest, TestTagPermission_RealConstants_DisallowedRunnin
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
 }
 
+HWTEST_F(PolicyQueryConfigTest, TestTagVersionPermission_SuperWithTagV11, TestSize.Level1)
+{
+    PermissionConfig config = PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
+    ASSERT_EQ(config.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_11"),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY);
+}
+
+HWTEST_F(PolicyQueryConfigTest, TestTagVersionPermission_SuperWithTagV12, TestSize.Level1)
+{
+    PermissionConfig config = PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
+    ASSERT_EQ(config.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_12"),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
+}
+
+HWTEST_F(PolicyQueryConfigTest, TestTagVersionPermission_SuperWithoutTag, TestSize.Level1)
+{
+    PermissionConfig config = PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
+    ASSERT_EQ(config.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, ""),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
+}
+
+HWTEST_F(PolicyQueryConfigTest, TestTagVersionPermission_SuperWithUnknownTag, TestSize.Level1)
+{
+    PermissionConfig config = PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
+    ASSERT_EQ(config.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_23"),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
+    ASSERT_EQ(config.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "unknown_tag"),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
+}
+
+HWTEST_F(PolicyQueryConfigTest, TestTagVersionPermission_Byod, TestSize.Level1)
+{
+    PermissionConfig config = PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS,
+        EdmPermission::PERMISSION_PERSONAL_MANAGE_RESTRICTIONS);
+    ASSERT_EQ(config.GetPermission(IPlugin::PermissionType::BYOD_DEVICE_ADMIN, "version_11"),
+        EdmPermission::PERMISSION_PERSONAL_MANAGE_RESTRICTIONS);
+    ASSERT_EQ(config.GetPermission(IPlugin::PermissionType::BYOD_DEVICE_ADMIN, ""),
+        EdmPermission::PERMISSION_PERSONAL_MANAGE_RESTRICTIONS);
+}
+
+HWTEST_F(PolicyQueryConfigTest, TestTagVersionPermission_ByodWithoutByodPerm, TestSize.Level1)
+{
+    PermissionConfig config = PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_SET_DATETIME}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS);
+    ASSERT_EQ(config.GetPermission(IPlugin::PermissionType::BYOD_DEVICE_ADMIN, "version_11"),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS);
+}
+
+HWTEST_F(PolicyQueryConfigTest, TestTagVersionPermission_RealConstants_DisallowedRunningBundles, TestSize.Level1)
+{
+    PermissionConfig config = PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
+    ASSERT_EQ(config.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_11"),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY);
+    ASSERT_EQ(config.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_12"),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
+    ASSERT_EQ(config.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_23"),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
+    ASSERT_EQ(config.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, ""),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
+    ASSERT_EQ(config.GetPermission(IPlugin::PermissionType::BYOD_DEVICE_ADMIN, ""),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
+}
+
 HWTEST_F(PolicyQueryConfigTest, TestPermissionPattern_EnumValues, TestSize.Level1)
 {
     ASSERT_EQ(static_cast<int>(PermissionPattern::RESTRICTION), 0);
     ASSERT_EQ(static_cast<int>(PermissionPattern::SPECIFIC), 1);
     ASSERT_EQ(static_cast<int>(PermissionPattern::TAG), 2);
+    ASSERT_EQ(static_cast<int>(PermissionPattern::TAG_VERSION), 3);
 }
 
 HWTEST_F(PolicyQueryConfigTest, TestPolicyQueryConfig_DefaultValues, TestSize.Level1)

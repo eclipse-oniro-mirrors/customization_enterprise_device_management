@@ -35,7 +35,6 @@ public:
     void OnConnect(const AppExecFwk::ElementName &element,
         const sptr<IRemoteObject> &remote) override;
     void OnDisconnect(const AppExecFwk::ElementName &element) override;
-    void OnFailed(int32_t code) override;
 
     int32_t OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
         MessageOption &option) override;
@@ -53,13 +52,11 @@ private:
 
     static void TsfnOnConnectCallJs(napi_env env, napi_value jsCb, void *context, void *data);
     static void TsfnOnDisconnectCallJs(napi_env env, napi_value jsCb, void *context, void *data);
-    static void TsfnOnFailedCallJs(napi_env env, napi_value jsCb, void *context, void *data);
     static napi_value WrapElementName(napi_env env, const std::string &bundleName,
         const std::string &abilityName);
 
     napi_threadsafe_function tsfnOnConnect_ {nullptr};
     napi_threadsafe_function tsfnOnDisconnect_ {nullptr};
-    napi_threadsafe_function tsfnOnFailed_ {nullptr};
     napi_ref callbackRef_ {nullptr};
     std::atomic<bool> released_ {false};
 };

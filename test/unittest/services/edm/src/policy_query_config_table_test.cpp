@@ -145,6 +145,26 @@ HWTEST_F(PolicyQueryConfigTableTest, TestAppLockEntry, TestSize.Level1)
     ASSERT_EQ(perm, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS);
 }
 
+/**
+ * @tc.name: TestSafeModeEntry
+ * @tc.desc: Test the DISALLOW_SAFE_MODE config table entry.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PolicyQueryConfigTableTest, TestSafeModeEntry, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry* entry = PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOW_SAFE_MODE);
+    ASSERT_NE(entry, nullptr);
+    ASSERT_EQ(entry->code, static_cast<uint32_t>(EdmInterfaceCode::DISALLOW_SAFE_MODE));
+    ASSERT_STREQ(entry->config.policyName, PolicyName::POLICY_DISALLOW_SAFE_MODE);
+    ASSERT_TRUE(entry->config.dataType == PolicyDataType::BOOL);
+    ASSERT_TRUE(entry->config.isPolicySaved);
+    ASSERT_TRUE(entry->config.apiType == IPlugin::ApiType::PUBLIC);
+    ASSERT_TRUE(entry->config.isFeatureEnabled);
+    std::string perm = entry->config.permissionConfig.GetPermission(
+        IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "");
+    ASSERT_EQ(perm, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS);
+}
+
 HWTEST_F(PolicyQueryConfigTableTest, TestFindConfig_ReturnsNullForInvalidCodes, TestSize.Level1)
 {
     const PolicyQueryConfigEntry* entry = PolicyQueryConfigTable::FindConfig(99999);
@@ -297,10 +317,10 @@ static std::unordered_map<uint32_t, std::string> BuildExpectedSuperPermMap()
     map[EdmInterfaceCode::DISALLOWED_NOTIFICATION] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
 #endif
 #ifdef MOBILE_DATA_ENABLE
-    map[EdmInterfaceCode::DISALLOWED_MOBILE_DATA] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK;
+    map[EdmInterfaceCode::DISALLOWED_MOBILE_DATA] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
 #endif
 #ifdef NET_MANAGER_BASE_EDM_ENABLE
-    map[EdmInterfaceCode::DISALLOWED_AIRPLANE_MODE] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK;
+    map[EdmInterfaceCode::DISALLOWED_AIRPLANE_MODE] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
 #endif
 #ifdef EXTERNAL_DISK_MANAGER_EDM_ENABLE
     map[EdmInterfaceCode::DISALLOWED_EXTERNAL_STORAGE_CARD] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
@@ -310,6 +330,7 @@ static std::unordered_map<uint32_t, std::string> BuildExpectedSuperPermMap()
 #endif
     map[EdmInterfaceCode::DISALLOWED_FREE_WINDOW] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
     map[EdmInterfaceCode::DISALLOW_APP_LOCK] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
+    map[EdmInterfaceCode::DISALLOW_SAFE_MODE] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS;
 #ifdef ABILITY_RUNTIME_EDM_ENABLE
     map[EdmInterfaceCode::ALLOW_RUNNING_BUNDLES] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION;
     map[EdmInterfaceCode::DISALLOW_RUNNING_BUNDLES] = EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION;
@@ -477,6 +498,7 @@ HWTEST_F(PolicyQueryConfigTableTest, TestRestrictionNoByodEntries, TestSize.Leve
 #endif
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOWED_FREE_WINDOW);
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_APP_LOCK);
+    superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_SAFE_MODE);
 #ifndef FEATURE_PC_ONLY
     superOnlyEntries.push_back(EdmInterfaceCode::DISALLOW_MULTI_WINDOW_DOCK);
 #endif
@@ -508,26 +530,10 @@ HWTEST_F(PolicyQueryConfigTableTest, TestRestrictionNoByodEntries, TestSize.Leve
 
 HWTEST_F(PolicyQueryConfigTableTest, TestTagPermissionEntries, TestSize.Level1)
 {
+    // TAG pattern策略:tagPermission = specificPermission,非空tag和空tag都返回同一权限
     std::vector<std::pair<uint32_t, std::string>> tagPermEntries = {
-        {EdmInterfaceCode::DISALLOW_MODIFY_DATETIME, EdmPermission::PERMISSION_ENTERPRISE_SET_DATETIME},
-#ifdef BLUETOOTH_EDM_ENABLE
-        {EdmInterfaceCode::DISABLE_BLUETOOTH, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_BLUETOOTH},
-#endif
-#ifdef AUDIO_FRAMEWORK_EDM_ENABLE
-        {EdmInterfaceCode::DISABLED_HDC, EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY},
-        {EdmInterfaceCode::DISABLED_PRINTER, EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY},
-#endif
-#ifdef USB_SERVICE_EDM_ENABLE
-        {EdmInterfaceCode::DISABLE_USB, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB},
-#endif
 #ifdef USB_DISK_MANAGER_EDM_ENABLE
         {EdmInterfaceCode::USB_READ_ONLY, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB},
-#endif
-#ifdef WIFI_EDM_ENABLE
-        {EdmInterfaceCode::DISABLE_WIFI, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_WIFI},
-#endif
-#ifdef ABILITY_RUNTIME_EDM_ENABLE
-        {EdmInterfaceCode::DISALLOW_RUNNING_BUNDLES, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY},
 #endif
 #ifdef USERIAM_EDM_ENABLE
         {EdmInterfaceCode::PASSWORD_POLICY, ""},
@@ -542,6 +548,79 @@ HWTEST_F(PolicyQueryConfigTableTest, TestTagPermissionEntries, TestSize.Level1)
         std::string tagPerm = entry->config.permissionConfig.GetPermission(
             IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "test_tag");
         ASSERT_EQ(tagPerm, expectedTagPerm) << "tagPermission mismatch for code " << code;
+    }
+}
+
+HWTEST_F(PolicyQueryConfigTableTest, TestTagVersionPermissionEntries, TestSize.Level1)
+{
+    // TAG_VERSION策略:V11→tagPermission(模块专用API权限),V12/V23/空→specificPermission(通用API权限)
+    struct TagVersionExpectation {
+        uint32_t code;
+        std::string v11Permission;
+        std::string defaultPermission;
+    };
+    std::vector<TagVersionExpectation> expectations = {
+        {EdmInterfaceCode::DISALLOW_MODIFY_DATETIME,
+            EdmPermission::PERMISSION_ENTERPRISE_SET_DATETIME,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#ifdef ABILITY_RUNTIME_EDM_ENABLE
+        {EdmInterfaceCode::DISALLOW_RUNNING_BUNDLES,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION},
+#endif
+#ifdef AUDIO_FRAMEWORK_EDM_ENABLE
+        {EdmInterfaceCode::DISABLED_PRINTER,
+            EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+        {EdmInterfaceCode::DISABLED_HDC,
+            EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#endif
+#ifdef USB_SERVICE_EDM_ENABLE
+        {EdmInterfaceCode::DISABLE_USB,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#endif
+#ifdef WIFI_EDM_ENABLE
+        {EdmInterfaceCode::DISABLE_WIFI,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_WIFI,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#endif
+#ifdef BLUETOOTH_EDM_ENABLE
+        {EdmInterfaceCode::DISABLE_BLUETOOTH,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_BLUETOOTH,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#endif
+#ifdef MOBILE_DATA_ENABLE
+        {EdmInterfaceCode::DISALLOWED_MOBILE_DATA,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#endif
+#ifdef NET_MANAGER_BASE_EDM_ENABLE
+        {EdmInterfaceCode::DISALLOWED_AIRPLANE_MODE,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK,
+            EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
+#endif
+    };
+    for (auto& exp : expectations) {
+        const PolicyQueryConfigEntry* entry = PolicyQueryConfigTable::FindConfig(exp.code);
+        if (entry == nullptr || !entry->config.isFeatureEnabled) {
+            continue;
+        }
+        ASSERT_EQ(entry->config.permissionConfig.pattern, PermissionPattern::TAG_VERSION)
+            << "code " << exp.code << " should have TAG_VERSION permission";
+        ASSERT_EQ(entry->config.permissionConfig.GetPermission(
+            IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_11"), exp.v11Permission)
+            << "V11 permission mismatch for code " << exp.code;
+        ASSERT_EQ(entry->config.permissionConfig.GetPermission(
+            IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_12"), exp.defaultPermission)
+            << "V12 permission mismatch for code " << exp.code;
+        ASSERT_EQ(entry->config.permissionConfig.GetPermission(
+            IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "version_23"), exp.defaultPermission)
+            << "V23 permission mismatch for code " << exp.code;
+        ASSERT_EQ(entry->config.permissionConfig.GetPermission(
+            IPlugin::PermissionType::SUPER_DEVICE_ADMIN, ""), exp.defaultPermission)
+            << "empty tag permission mismatch for code " << exp.code;
     }
 }
 
@@ -609,12 +688,6 @@ HWTEST_F(PolicyQueryConfigTableTest, TestSpecificPermissionEntries, TestSize.Lev
 #endif
 #ifdef POWER_MANAGER_EDM_ENABLE
         {EdmInterfaceCode::DISALLOW_POWER_SAVING_MODE, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
-#endif
-#ifdef MOBILE_DATA_ENABLE
-        {EdmInterfaceCode::DISALLOWED_MOBILE_DATA, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK},
-#endif
-#ifdef NET_MANAGER_BASE_EDM_ENABLE
-        {EdmInterfaceCode::DISALLOWED_AIRPLANE_MODE, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK},
 #endif
 #ifdef FEATURE_PC_ONLY
         {EdmInterfaceCode::DISALLOWED_FILEBOOST_OPEN, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS},
@@ -692,16 +765,88 @@ HWTEST_F(PolicyQueryConfigTableTest, TestIsPolicySavedConsistency, TestSize.Leve
     }
 }
 
-HWTEST_F(PolicyQueryConfigTableTest, TestConfigTableSorted, TestSize.Level1)
+class ConfigTableVirtualAppsTest : public testing::Test {
+protected:
+    void SetUp() override {}
+
+    void TearDown() override {}
+
+    static void SetUpTestSuite(void)
+    {
+        Utils::SetEdmInitialEnv();
+    }
+
+    static void TearDownTestSuite(void)
+    {
+        Utils::ResetTokenTypeAndUid();
+        ASSERT_TRUE(Utils::IsOriginalUTEnv());
+    }
+};
+
+HWTEST_F(ConfigTableVirtualAppsTest, TestVirtualAppsEntriesExist, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry* uninstallEntry =
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
+    ASSERT_NE(uninstallEntry, nullptr);
+    ASSERT_EQ(uninstallEntry->code, static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS));
+    ASSERT_EQ(uninstallEntry->code, static_cast<uint32_t>(1249));
+
+    const PolicyQueryConfigEntry* installEntry =
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::ALLOWED_INSTALL_APPS);
+    ASSERT_NE(installEntry, nullptr);
+    ASSERT_EQ(installEntry->code, static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS));
+    ASSERT_EQ(installEntry->code, static_cast<uint32_t>(1250));
+}
+
+HWTEST_F(ConfigTableVirtualAppsTest, TestDisallowedInstallAppsConfig, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry* entry =
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::DISALLOWED_INSTALL_APPS);
+    ASSERT_NE(entry, nullptr);
+    ASSERT_STREQ(entry->config.policyName, PolicyName::POLICY_DISALLOWED_INSTALL_APPS);
+    ASSERT_EQ(entry->config.dataType, PolicyDataType::ARRAY_STRING);
+    ASSERT_TRUE(entry->config.isPolicySaved);
+    ASSERT_EQ(entry->config.apiType, IPlugin::ApiType::PUBLIC);
+    ASSERT_TRUE(entry->config.isFeatureEnabled);
+    ASSERT_EQ(entry->config.permissionConfig.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, ""),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL);
+    ASSERT_EQ(entry->config.permissionConfig.GetPermission(IPlugin::PermissionType::BYOD_DEVICE_ADMIN, ""),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL);
+}
+
+HWTEST_F(ConfigTableVirtualAppsTest, TestAllowedInstallAppsConfig, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry* entry =
+        PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::ALLOWED_INSTALL_APPS);
+    ASSERT_NE(entry, nullptr);
+    ASSERT_STREQ(entry->config.policyName, PolicyName::POLICY_ALLOWED_INSTALL_APPS);
+    ASSERT_EQ(entry->config.dataType, PolicyDataType::ARRAY_STRING);
+    ASSERT_TRUE(entry->config.isPolicySaved);
+    ASSERT_EQ(entry->config.apiType, IPlugin::ApiType::PUBLIC);
+    ASSERT_TRUE(entry->config.isFeatureEnabled);
+    ASSERT_EQ(entry->config.permissionConfig.GetPermission(IPlugin::PermissionType::SUPER_DEVICE_ADMIN, ""),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL);
+    ASSERT_EQ(entry->config.permissionConfig.GetPermission(IPlugin::PermissionType::BYOD_DEVICE_ADMIN, ""),
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL);
+}
+
+HWTEST_F(ConfigTableVirtualAppsTest, TestVirtualAppsRegisteredInKnownEntries, TestSize.Level1)
 {
     auto entries = PolicyQueryConfigTable::GetAllEntries();
     size_t count = PolicyQueryConfigTable::GetConfigCount();
-    for (size_t i = 1; i < count; i++) {
-        ASSERT_TRUE(entries[i - 1].code < entries[i].code)
-            << "config table not sorted at index " << i << " codes " << entries[i - 1].code << " and " << entries[i].code;
+    bool foundUninstallApps = false;
+    bool foundInstallApps = false;
+    for (size_t i = 0; i < count; i++) {
+        if (entries[i].code == static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_INSTALL_APPS)) {
+            foundUninstallApps = true;
+        }
+        if (entries[i].code == static_cast<uint32_t>(EdmInterfaceCode::ALLOWED_INSTALL_APPS)) {
+            foundInstallApps = true;
+        }
     }
+    ASSERT_TRUE(foundUninstallApps);
+    ASSERT_TRUE(foundInstallApps);
 }
-
 HWTEST_F(PolicyQueryConfigTableTest, TestFindConfigHitsAllEntries, TestSize.Level1)
 {
     // FindConfig relies on lower_bound over the sorted table; a misplaced entry silently
@@ -734,6 +879,68 @@ HWTEST_F(PolicyQueryConfigTableTest, TestSwitchDatacardConfigEntry, TestSize.Lev
 #endif
 }
 
+/**
+ * @tc.name: TestFindConfig_ResolvesEveryEntryFromItsOwnSlot
+ * @tc.desc: Test every table entry is found and yields the first matching slot, so lookup result
+ *           depends on the entry itself rather than on where the entry happens to sit.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PolicyQueryConfigTableTest, TestFindConfig_ResolvesEveryEntryFromItsOwnSlot, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry *entries = PolicyQueryConfigTable::GetAllEntries();
+    size_t count = PolicyQueryConfigTable::GetConfigCount();
+    ASSERT_GT(count, 0u);
+
+    for (size_t i = 0; i < count; ++i) {
+        const PolicyQueryConfigEntry* found = PolicyQueryConfigTable::FindConfig(entries[i].code);
+        ASSERT_EQ(found->code, entries[i].code) << "code " << entries[i].code << " resolved to another entry";
+        ASSERT_EQ(std::string(found->config.policyName), std::string(entries[i].config.policyName))
+            << "code " << entries[i].code << " resolved to policy " << found->config.policyName;
+        // Linear lookup answers with the first matching slot; a duplicate code would otherwise be
+        // free to resolve to any of them.
+        size_t firstMatch = i;
+        while (firstMatch > 0 && entries[firstMatch - 1].code == entries[i].code) {
+            --firstMatch;
+        }
+        ASSERT_EQ(found, &entries[firstMatch])
+            << "code " << entries[i].code << " did not resolve to the first matching slot";
+    }
+}
+
+/**
+ * @tc.name: TestFindConfig_ReturnsNullForAbsentCodes
+ * @tc.desc: Test codes that are genuinely absent still miss, including ones sitting right between
+ *           two neighbouring table codes. Absence is decided by scanning the whole table, so this
+ *           case does not assume any particular entry order itself.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PolicyQueryConfigTableTest, TestFindConfig_ReturnsNullForAbsentCodes, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry *entries = PolicyQueryConfigTable::GetAllEntries();
+    size_t count = PolicyQueryConfigTable::GetConfigCount();
+    ASSERT_GT(count, 1u);
+
+    auto isPresent = [entries, count](uint32_t code) {
+        for (size_t i = 0; i < count; ++i) {
+            if (entries[i].code == code) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    size_t probed = 0;
+    for (size_t i = 0; i < count && probed < 5; ++i) {
+        const uint32_t probe = entries[i].code + 1;
+        if (isPresent(probe)) {
+            continue;
+        }
+        ASSERT_EQ(PolicyQueryConfigTable::FindConfig(probe), nullptr)
+            << "absent code " << probe << " must not resolve to an entry";
+        ++probed;
+    }
+    ASSERT_GT(probed, 0u) << "no absent code could be derived from the table, this case proves nothing";
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

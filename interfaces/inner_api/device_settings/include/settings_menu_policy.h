@@ -23,6 +23,8 @@
 #include <unordered_map>
 #include <string>
 
+#include "edm_log.h"
+
 namespace OHOS {
 namespace EDM {
 
@@ -69,10 +71,36 @@ enum class SettingsMenu : uint32_t {
     VPN_SETTINGS = 39,
     TEXT_DISPLAY_SIZE = 40,
     APP_DUPLICATOR = 41,
-    SEARCH = 42
+    SEARCH = 42,
+    FONT_MANAGE = 43,
+    USERS = 44,
+    WIFI_SWITCH = 45,
+    WIFI_SECURITY_CHECK = 46,
+    NEARLINK = 47,
+    BLUETOOTH_SWITCH = 48,
+    LOCAL_AI_MANAGER = 49,
+    ENTERPRISE_DEVICES_APPS = 50,
+    MANAGE_ENTERPRISE_SPACES = 51,
+    SMART_TEXT_SELECTION = 52,
+    SHORTCUTS_GESTURES = 53,
+    DEVELOPER_OPTIONS = 54,
+    CERTIFICATION_LOGOS = 55,
+    WALLET_PAY = 56,
+    MEETIME_COMMUNICATIONS = 57,
+    KEYBOARD = 58,
+    MOUSE = 59,
+    TOUCHPAD = 60,
+    STYLUS = 61,
+    NETWORK_WLAN = 62,
+    ETHERNET = 63,
+    PROXY_SETTING = 64,
+    VPN = 65,
+    USER_SETTINGS = 66,
+    ADD_USER_BUTTON_KEY = 67,
+    ADD_DOMAIN_USER_BUTTON_KEY = 68
 };
 
-constexpr int32_t MAX_SETTINGS_MENU_ID = 42;
+constexpr int32_t MAX_SETTINGS_MENU_ID = 68;
 
 class SettingsConverter {
 public:
@@ -86,7 +114,13 @@ public:
                 continue;
             }
             auto it = nameMap.find(static_cast<SettingsMenu>(id));
-            result.push_back(it != nameMap.end() ? it->second : "UNKNOWN_ID_" + std::to_string(id));
+            if (it != nameMap.end()) {
+                result.push_back(it->second);
+            } else {
+                EDMLOGW("getHiddenMenuNames: id %{public}d is not registered in menu items, "
+                    "use UNKNOWN_ID_ placeholder", id);
+                result.push_back("UNKNOWN_ID_" + std::to_string(id));
+            }
         }
         return result;
     }
@@ -108,13 +142,22 @@ public:
         }
         return result;
     }
+    static std::string getMenuName(int32_t id)
+    {
+        if (id < 0 || id > MAX_SETTINGS_MENU_ID) {
+            return "";
+        }
+        const auto& nameMap = getNameMap();
+        auto it = nameMap.find(static_cast<SettingsMenu>(id));
+        return it == nameMap.end() ? "" : it->second;
+    }
 
 private:
     struct MenuItem {
         SettingsMenu id;
         const char*  name;
     };
-    static constexpr std::array<MenuItem, 43> MENU_ITEMS = {{
+    static constexpr std::array<MenuItem, 69> MENU_ITEMS = {{
         {SettingsMenu::ACCOUNT_ID,                "ACCOUNT_ID"},
         {SettingsMenu::WIFI,                      "WIFI"},
         {SettingsMenu::WIFI_PROXY_SETTINGS,       "WIFI_PROXY_SETTINGS"},
@@ -158,7 +201,35 @@ private:
         {SettingsMenu::TEXT_DISPLAY_SIZE,         "TEXT_DISPLAY_SIZE"},
         {SettingsMenu::APP_DUPLICATOR,            "APP_DUPLICATOR"},
         {SettingsMenu::SEARCH,                    "SEARCH"},
+        {SettingsMenu::FONT_MANAGE,               "FONT_MANAGE"},
+        {SettingsMenu::USERS,                     "USERS"},
+        {SettingsMenu::WIFI_SWITCH,               "WIFI_SWITCH"},
+        {SettingsMenu::WIFI_SECURITY_CHECK,       "WIFI_SECURITY_CHECK"},
+        {SettingsMenu::NEARLINK,                  "NEARLINK"},
+        {SettingsMenu::BLUETOOTH_SWITCH,          "BLUETOOTH_SWITCH"},
+        {SettingsMenu::LOCAL_AI_MANAGER,          "LOCAL_AI_MANAGER"},
+        {SettingsMenu::ENTERPRISE_DEVICES_APPS,   "ENTERPRISE_DEVICES_APPS"},
+        {SettingsMenu::MANAGE_ENTERPRISE_SPACES,  "MANAGE_ENTERPRISE_SPACES"},
+        {SettingsMenu::SMART_TEXT_SELECTION,      "SMART_TEXT_SELECTION"},
+        {SettingsMenu::SHORTCUTS_GESTURES,        "SHORTCUTS_GESTURES"},
+        {SettingsMenu::DEVELOPER_OPTIONS,         "DEVELOPER_OPTIONS"},
+        {SettingsMenu::CERTIFICATION_LOGOS,       "CERTIFICATION_LOGOS"},
+        {SettingsMenu::WALLET_PAY,                "WALLET_PAY"},
+        {SettingsMenu::MEETIME_COMMUNICATIONS,    "MEETIME_COMMUNICATIONS"},
+        {SettingsMenu::KEYBOARD,                  "KEYBOARD"},
+        {SettingsMenu::MOUSE,                     "MOUSE"},
+        {SettingsMenu::TOUCHPAD,                  "TOUCHPAD"},
+        {SettingsMenu::STYLUS,                    "STYLUS"},
+        {SettingsMenu::NETWORK_WLAN,              "NETWORK_WLAN"},
+        {SettingsMenu::ETHERNET,                  "ETHERNET"},
+        {SettingsMenu::PROXY_SETTING,             "PROXY_SETTING"},
+        {SettingsMenu::VPN,                       "VPN"},
+        {SettingsMenu::USER_SETTINGS,             "USER_SETTINGS"},
+        {SettingsMenu::ADD_USER_BUTTON_KEY,       "ADD_USER_BUTTON_KEY"},
+        {SettingsMenu::ADD_DOMAIN_USER_BUTTON_KEY, "ADD_DOMAIN_USER_BUTTON_KEY"},
     }};
+    static_assert(MENU_ITEMS.size() == static_cast<size_t>(MAX_SETTINGS_MENU_ID) + 1,
+        "MENU_ITEMS size must equal MAX_SETTINGS_MENU_ID + 1");
     static const std::unordered_map<SettingsMenu, std::string>& getNameMap()
     {
         static const auto map = []() {

@@ -46,6 +46,7 @@ void PluginEventRouter::RestorePluginSubscriptions()
     };
     static const std::vector<PluginSubInfo> subscribingPlugins = {
         { EdmInterfaceCode::DISALLOWED_UINPUT, PolicyName::POLICY_DISALLOW_UINPUT },
+        { EdmInterfaceCode::DISALLOW_PARENT_CONTROL, PolicyName::POLICY_DISALLOW_PARENT_CONTROL },
         { EdmInterfaceCode::HIDDEN_SETTINGS_MENU, PolicyName::POLICY_HIDDEN_SETTINGS_MENU },
         { EdmInterfaceCode::SET_KEY_CODE_POLICYS, PolicyName::POLICY_SET_KEY_CODE },
         { EdmInterfaceCode::NOTIFY_UPGRADE_PACKAGES, PolicyName::POLICY_NOTIFY_UPGRADE_PACKAGES },

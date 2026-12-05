@@ -32,7 +32,6 @@ class ManagerTestCallback : public IRemoteStub<IEdmConnectionCallback> {
 public:
     bool onConnectCalled = false;
     bool onDisconnectCalled = false;
-    bool onFailedCalled = false;
     void OnConnect(const AppExecFwk::ElementName &element, const sptr<IRemoteObject> &remote) override
     {
         onConnectCalled = true;
@@ -40,10 +39,6 @@ public:
     void OnDisconnect(const AppExecFwk::ElementName &element) override
     {
         onDisconnectCalled = true;
-    }
-    void OnFailed(int32_t code) override
-    {
-        onFailedCalled = true;
     }
     int32_t OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
         MessageOption &option) override
@@ -64,10 +59,10 @@ public:
     AppServiceConnectionManager* manager;
 };
 
-HWTEST_F(AppServiceConnectionManagerTest, Disconnect_NotFound_ReturnsUidInvalid, TestSize.Level1)
+HWTEST_F(AppServiceConnectionManagerTest, Disconnect_NotFound_ReturnsConnectionNotExist, TestSize.Level1)
 {
     int32_t ret = manager->DisconnectAppServiceExtensionAbility(99999);
-    EXPECT_EQ(ret, EdmReturnErrCode::UID_INVALID);
+    EXPECT_EQ(ret, EdmReturnErrCode::DISCONNECT_APP_SERVICE_EXTENSION_CONNECTION_NOT_EXIST);
 }
 
 HWTEST_F(AppServiceConnectionManagerTest, OnAdminRemoved_NoConnections_NoCrash, TestSize.Level1)
@@ -121,6 +116,66 @@ HWTEST_F(AppServiceConnectionManagerTest, Connect_NullCallback_ReturnsParamError
     int32_t ret = manager->ConnectAppServiceExtensionAbilityByOsAccount(
         want, 101, nullptr, "com.test.admin", nullptr, connectionId);
     EXPECT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
+}
+
+/**
+ * @tc.name: MapConnectSyncErrorCode_AllMappings
+ * @tc.desc: Test MapConnectSyncErrorCode covers all known mappings and default.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AppServiceConnectionManagerTest, MapConnectSyncErrorCode_AllMappings, TestSize.Level1)
+{
+    EXPECT_EQ(manager->MapConnectSyncErrorCode(2097152), EdmReturnErrCode::ABILITY_NOT_EXIST);
+    EXPECT_EQ(manager->MapConnectSyncErrorCode(2097202), EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_INVALID_TYPE);
+    EXPECT_EQ(manager->MapConnectSyncErrorCode(2097179), EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_NOT_VISIBLE);
+    EXPECT_EQ(manager->MapConnectSyncErrorCode(2097208),
+        EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_PERMISSION_DENIED);
+    EXPECT_EQ(manager->MapConnectSyncErrorCode(2097333), EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_NOT_ACTIVE);
+    EXPECT_EQ(manager->MapConnectSyncErrorCode(2097170),
+        EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_TARGET_PERMISSION_DENIED);
+    EXPECT_EQ(manager->MapConnectSyncErrorCode(99999), EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_FAILED);
+}
+
+/**
+ * @tc.name: Connect_AAFwkFailure_ReturnsMappedErrorCode
+ * @tc.desc: Test Connect with AAFwk returning error maps to correct EDM code.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AppServiceConnectionManagerTest, Connect_AAFwkFailure_ReturnsMappedErrorCode, TestSize.Level1)
+{
+    AAFwk::Want want;
+    want.SetElementName("com.test", "TestAbility");
+    sptr<ManagerTestCallback> callback = new ManagerTestCallback();
+    auto indirectCallerInfo = std::make_shared<AAFwk::IndirectCallerInfo>();
+    int32_t connectionId = -1;
+    int32_t ret = manager->ConnectAppServiceExtensionAbilityByOsAccount(
+        want, 101, callback, "com.test.admin", indirectCallerInfo, connectionId);
+    EXPECT_NE(ret, ERR_OK);
+    EXPECT_EQ(connectionId, -1);
+}
+
+/**
+ * @tc.name: Disconnect_ExistingConnection_AAFwkFailure_ReturnsError
+ * @tc.desc: Test Disconnect with existing connection but AAFwk returns error.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AppServiceConnectionManagerTest, Disconnect_ExistingConnection_AAFwkFailure_ReturnsError, TestSize.Level1)
+{
+    sptr<ManagerTestCallback> callback = new ManagerTestCallback();
+    sptr<AppServiceConnectionStub> stub = new AppServiceConnectionStub(200, callback);
+    AppServiceConnectionManager::ConnectionRecord record;
+    record.stub = stub;
+    record.callback = callback;
+    record.adminBundleName = "com.test.admin";
+    record.accountId = 101;
+    {
+        std::lock_guard<std::recursive_mutex> lock(manager->mutex_);
+        manager->connectionMap_[200] = record;
+    }
+    int32_t ret = manager->DisconnectAppServiceExtensionAbility(200);
+    EXPECT_NE(ret, ERR_OK);
+    std::lock_guard<std::recursive_mutex> lock(manager->mutex_);
+    EXPECT_EQ(manager->connectionMap_.find(200), manager->connectionMap_.end());
 }
 } // namespace TEST
 } // namespace EDM

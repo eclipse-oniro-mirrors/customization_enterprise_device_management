@@ -38,6 +38,7 @@ config("edm_plugin_config") {
     "./include/system_manager",
     "./include/telephony_manager",
     "./include/usb_manager",
+    "./include/virtual_manager",
     "./include/wifi_manager",
     "./include/network",
     "./include/network/executer",
@@ -60,6 +61,8 @@ ohos_shared_library("device_core_plugin") {
   sources = [
     "./src/utils/installer_callback.cpp",
     "./src/utils/uninstall_param_serializer.cpp",
+    "./src/virtual_manager/allowed_install_apps_plugin.cpp",
+    "./src/virtual_manager/disallowed_install_apps_plugin.cpp",
   ]
 
   public_configs = [
@@ -122,6 +125,7 @@ ohos_shared_library("device_core_plugin") {
       "./src/bundle_manager/install_plugin.cpp",
       "./src/bundle_manager/uninstall_plugin.cpp",
       "./src/bundle_manager/install_existed_plugin.cpp",
+      "./src/virtual_manager/disallowed_uninstall_apps_plugin.cpp",
       "./src/datetime_manager/disallow_modify_datetime_plugin.cpp",
       "./src/datetime_manager/ntp_server_plugin.cpp",
       "./src/device_settings/control_panel_quick_toggle_list_plugin.cpp",
@@ -157,6 +161,9 @@ ohos_shared_library("device_core_plugin") {
       "./src/security_manager/snapshot_skip_plugin.cpp",
       "./src/utils/allowed_app_distribution_types_utils.cpp",
       "./src/utils/battery_utils.cpp",
+      "./src/utils/gesture_policy_utils.cpp",
+      "./src/restrictions/disallow_screen_record_for_account_plugin.cpp",
+      "./src/restrictions/disallow_screen_shot_for_account_plugin.cpp",
     ]
 
     if (enterprise_device_management_feature_pc_only) {
@@ -198,8 +205,6 @@ ohos_shared_library("device_core_plugin") {
       sources += [
         "./src/account_manager/set_domain_account_policy_plugin.cpp",
         "./src/restrictions/disable_sudo_plugin.cpp",
-        "./src/restrictions/disallow_screen_record_for_account_plugin.cpp",
-        "./src/restrictions/disallow_screen_shot_for_account_plugin.cpp",
         "./src/restrictions/disallowed_device_sudo_plugin.cpp",
         "./src/restrictions/disallowed_usb_storage_device_write_plugin.cpp",
         "./src/utils/array_permissive_usb_device_type_serializer.cpp",
@@ -763,6 +768,11 @@ ohos_shared_library("sys_service_plugin") {
         "./src/system_manager/allowed_printer_ip_addresses_util.cpp",
       ]
     }
+
+    if (font_manager_edm_enable) {
+      external_deps += [ "font_manager:font_manager_client" ]
+      sources += [ "./src/system_manager/font_manager_plugin.cpp" ]
+    }
   }
   deps = [
     "../../common/external:edm_external_adapters",
@@ -796,6 +806,7 @@ ohos_shared_library("sys_service_plugin") {
 ohos_shared_library("need_extra_plugin") {
   version_script = "libedm_plugin.map"
   sources = [
+    "./src/device_settings/hidden_settings_menu_plugin.cpp",
     "./src/utils/operate_device_param_serializer.cpp",
     "./src/utils/uninstall_param_serializer.cpp",
   ]
@@ -851,18 +862,13 @@ ohos_shared_library("need_extra_plugin") {
       "./src/network_manager/get_shared_path_list_plugin.cpp",
       "./src/restrictions/disallow_app_lock_plugin.cpp",
       "./src/restrictions/disallow_power_saving_mode_plugin.cpp",
+      "./src/restrictions/disable_safe_mode_plugin.cpp",
       "./src/system_manager/notify_update_packages_plugin.cpp",
       "./src/system_manager/set_update_policy_plugin.cpp",
     ]
   }
 
   sources += [ "./src/device_settings/set_key_code_plugin.cpp" ]
-
-  if (enterprise_device_management_feature_phone_only) {
-    sources += [
-      "./src/device_settings/hidden_settings_menu_plugin.cpp",
-    ]
-  }
 
   if (nfc_edm_enable) {
     external_deps += [ "nfc:nfc_inner_kits_controller" ]

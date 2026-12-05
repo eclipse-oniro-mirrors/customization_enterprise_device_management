@@ -138,12 +138,6 @@ ErrCode UsbReadOnlyPlugin::CheckBasicUsbConflicts(int32_t accessPolicy, const st
         hasConflict = true;
         return ERR_OK;
     }
-    if (accessPolicy == EdmConstants::STORAGE_USB_POLICY_DISABLED &&
-        UsbPolicyUtils::IsUsbInterceptEnabled()) {
-        EDMLOGE("UsbReadOnlyPlugin policy conflict! usbInterceptEnable.");
-        hasConflict = true;
-        return ERR_OK;
-    }
     return ERR_OK;
 }
 

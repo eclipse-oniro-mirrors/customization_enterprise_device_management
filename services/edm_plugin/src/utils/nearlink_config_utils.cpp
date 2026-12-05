@@ -150,6 +150,9 @@ bool NearlinkConfigUtils::IsProtocolExist(const std::string &protocol, cJSON *us
 {
     cJSON *protocolItem = nullptr;
     cJSON_ArrayForEach(protocolItem, userItem) {
+        if (protocolItem->valuestring == nullptr) {
+            continue;
+        }
         if (strcmp(protocolItem->valuestring, protocol.c_str()) == 0) {
             return true;
         }
@@ -191,6 +194,9 @@ bool NearlinkConfigUtils::QueryProtocols(const std::string &userId, std::vector<
     }
     cJSON *protocolItem = nullptr;
     cJSON_ArrayForEach(protocolItem, userItem) {
+        if (protocolItem->valuestring == nullptr) {
+            continue;
+        }
         int32_t protocol = 0;
         NearlinkProtocolUtils::StrToProtocolInt(protocolItem->valuestring, protocol);
         protocols.push_back(protocol);

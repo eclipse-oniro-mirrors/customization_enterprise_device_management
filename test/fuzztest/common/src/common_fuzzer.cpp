@@ -48,6 +48,7 @@
 #include "control_panel_quick_toggle_list_plugin.h"
 #include "control_panel_restricted_plugin.h"
 #include "control_panel_top_toggle_list_plugin.h"
+#include "disallowed_uninstall_apps_plugin.h"
 #include "disallowed_uninstall_bundles_plugin.h"
 #include "domain_filter_rule_plugin.h"
 #include "fingerprint_auth_plugin.h"
@@ -139,6 +140,8 @@ const bool REGISTER_DISALLOWED_RUNNING_BUNDLES_PLUGIN =
     PluginManager::GetInstance()->AddPlugin(DisallowedRunningBundlesPlugin::GetPlugin());
 const bool REGISTER_DISALLOWED_UNINSTALL_BUNDLES_PLUGIN =
     PluginManager::GetInstance()->AddPlugin(DisallowedUninstallBundlesPlugin::GetPlugin());
+const bool REGISTER_DISALLOWED_UNINSTALL_APPS_PLUGIN =
+    PluginManager::GetInstance()->AddPlugin(DisallowedUninstallAppsPlugin::GetPlugin());
 const bool REGISTER_DOMAIN_FILTER_RULE_PLUGIN =
     PluginManager::GetInstance()->AddPlugin(DomainFilterRulePlugin::GetPlugin());
 const bool REGISTER_CONTROL_PANEL_RESTRICTED_PLUGIN =

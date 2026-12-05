@@ -306,6 +306,7 @@ ErrCode LanguageManager::ParseEnterpriseDisplayInfo(const std::string &jsonStr,
 
 bool LanguageManager::ValidateDisplayInfoItems(cJSON *root, bool &hasDefault, size_t &languageCount)
 {
+    std::string defaultLanguage;
     cJSON *item = nullptr;
     cJSON_ArrayForEach(item, root) {
         if (item->string == nullptr || item->string[0] == '\0' ||
@@ -319,6 +320,7 @@ bool LanguageManager::ValidateDisplayInfoItems(cJSON *root, bool &hasDefault, si
                 return false;
             }
             hasDefault = true;
+            defaultLanguage = item->valuestring;
             continue;
         }
         if (!IsValidEnterpriseName(item->valuestring)) {
@@ -326,6 +328,15 @@ bool LanguageManager::ValidateDisplayInfoItems(cJSON *root, bool &hasDefault, si
             return false;
         }
         ++languageCount;
+    }
+    if (hasDefault) {
+        cJSON *defaultItem = cJSON_GetObjectItemCaseSensitive(root, defaultLanguage.c_str());
+        if (defaultLanguage == EdmConstants::ENTERPRISE_DISPLAY_INFO_DEFAULT ||
+            !cJSON_IsString(defaultItem) || defaultItem->valuestring == nullptr ||
+            defaultItem->valuestring[0] == '\0') {
+            EDMLOGE("LanguageManager ValidateEnterpriseDisplayInfo: default language is not configured.");
+            return false;
+        }
     }
     return true;
 }

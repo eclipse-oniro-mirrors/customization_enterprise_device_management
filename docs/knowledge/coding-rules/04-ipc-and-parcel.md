@@ -147,3 +147,66 @@ if (size == 0) {
 - [ ] 审查所有无符号类型的比较，`< 0` 是无意义的
 - [ ] 检查意图应该是 `== 0` 还是 `> MAX`，修正比较表达式
 - [ ] `std::streamsize` 是有符号类型，可以做 `<= 0` 但要区分 `== 0` 和 `< 0`
+
+---
+
+## 规则 4.7：MessageParcel 中的 count/fdCount 必须校验上限
+
+**错误根因**: 从 MessageParcel 读取的 count 值（如 fd 数量、数组长度）未设上限，攻击者可构造超大 count 导致后续循环耗尽资源（fd、内存）。
+
+**来源**: `51695132` — `InstallParamSerializer::GetPolicy` 中 `fdCount` 从 parcel 读取后直接用于循环 `ReadFileDescriptor`，无上限校验。
+
+**错误写法**:
+```cpp
+int32_t fdCount = data.ReadInt32();
+for (int32_t i = 0; i < fdCount; ++i) {
+    result.hapFds.emplace_back(data.ReadFileDescriptor());  // fdCount 无上限
+}
+```
+
+**正确写法**:
+```cpp
+constexpr int32_t MAX_FD_COUNT = 200;
+
+int32_t fdCount = data.ReadInt32();
+if (fdCount < 0 || fdCount > MAX_FD_COUNT) {
+    EDMLOGE("fdCount invalid: %{public}d", fdCount);
+    return false;
+}
+for (int32_t i = 0; i < fdCount; ++i) {
+    result.hapFds.emplace_back(data.ReadFileDescriptor());
+}
+```
+
+**检查清单**:
+- [ ] 所有从 MessageParcel 读取的 count/size/length 值必须校验 `>= 0` 且 `<= 业务上限`
+- [ ] 上限值定义在 `EdmConstants` 或文件级 `constexpr`，不要用魔数
+- [ ] 特别注意 `ReadInt32` 后跟 `for` 循环的场景（fd、数组、字符串列表）
+
+---
+
+## 规则 4.8：IPC 接口虚方法变更必须同步所有实现类
+
+**错误根因**: 在 C++ 接口类（如 `IEdmConnectionCallback`）中新增或移除 `= 0` 纯虚方法后，未同步更新所有实现类（Stub、Proxy、Mock），导致编译错误（`override` 标注的方法在基类中不存在）或运行时回调缺失。
+
+**来源**: 2026-12-02 开发过程 — 从 `IEdmConnectionCallback` 移除 `OnFailed` 纯虚方法后，需同步修改 `EdmConnectionCallbackStub`（实现类）、`EdmConnectionCallbackProxy`（代理类）、4 个 UT Mock 类，漏改任一均导致编译失败。
+
+**必须同步的位置**:
+
+| 位置 | 说明 | 搜索关键词 |
+|------|------|-----------|
+| 接口头文件 | `= 0` 纯虚声明 | 接口类名 |
+| Stub 实现类 (`.h` + `.cpp`) | `override` 声明 + 实现 | Stub 类名 |
+| Proxy 实现类 (`.h` + `.cpp`) | `override` 声明 + IPC 序列化 | Proxy 类名 |
+| `OnRemoteRequest` switch | 回调码 case 分支 | `EdmConnectionCallbackCode` 枚举 |
+| 共享枚举 | 回调码枚举值 | 枚举类型名 |
+| UT Mock 类 | `override` 空实现 + mock 字段 | `IRemoteStub<接口名>` |
+| NAPI 参数校验 | JS 侧方法存在性校验 | `napi_get_named_property` |
+
+**检查清单**:
+- [ ] 新增/移除接口虚方法后，全局搜索 `override` + 方法名，找到所有实现类
+- [ ] 同步更新 Stub 的 `OnRemoteRequest` switch case
+- [ ] 同步更新共享回调码枚举（如 `EdmConnectionCallbackCode`）
+- [ ] 同步更新所有 UT Mock 类（搜索 `IRemoteStub<接口类名>`）
+- [ ] 同步更新 NAPI 参数校验（搜索 `napi_get_named_property` + 方法名）
+- [ ] 编译验证：漏改任何实现类都会导致编译错误

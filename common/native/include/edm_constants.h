@@ -23,7 +23,9 @@ namespace EDM {
 namespace EdmConstants {
     constexpr int32_t DECIMAL = 10;
     constexpr uint32_t APPID_MAX_SIZE = 200;
+    constexpr uint32_t DISALLOWED_UNINSTALL_APPS_MAX_SIZE = 200;
     constexpr int32_t DEFAULT_USER_ID = 100;
+    constexpr int32_t SMS_SERVICE_UID = 1001;
     constexpr int32_t BLUETOOTH_SERVICE_UID = 1002;
     constexpr int32_t USERIAM_SERVICE_UID = 1088;
     constexpr int32_t USB_SERVICE_UID = 1018;
@@ -79,6 +81,7 @@ namespace EdmConstants {
     const char* const SCENE_APP_UNINSTALL = "app_uninstall";
     const char* const EDM_CONFIG_CHANGED_EVENT = "usual.event.EDM_CONFIG_CHANGED";
     const char* const COMPANION_AI_CHANGED_EVENT = "edm.event.COMPANION_AI_CHANGED";
+    const char* const GESTURE_POLICY_CHANGED_EVENT = "edm.event.GESTURE_POLICY_CHANGED";
     const char* const SCENEBOARD_BUNDLE_NAME = "com.ohos.sceneboard";
 
     const char* const DISALLOW_FOR_ACCOUNT_TYPE = "disallowForAccount";
@@ -148,6 +151,10 @@ namespace EdmConstants {
 
     namespace BundleManager {
         const char* const HAP_DIRECTORY = "/data/service/el1/public/edm/stream_install";
+    }
+
+    namespace SystemManager {
+        constexpr int64_t MAX_FONT_FILE_SIZE = 1024 * 1024 * 1024;
     }
 
     namespace Browser {
@@ -442,13 +449,14 @@ namespace EdmPermission {
     // api 26.1.0
     const char* const PERMISSION_ENTERPRISE_REQUEST_PUBLISH_FORM =
         "ohos.permission.ENTERPRISE_REQUEST_PUBLISH_FORM";
-    // api 26.2.0
+    // api 26.1.0
     const char* const PERMISSION_ENTERPRISE_READ_CALL_LOG = "ohos.permission.ENTERPRISE_READ_CALL_LOG";
     const char* const PERMISSION_ENTERPRISE_MANAGE_NOTIFICATION =
         "ohos.permission.ENTERPRISE_MANAGE_NOTIFICATION";
     const char* const PERMISSION_ENTERPRISE_READ_MESSAGES = "ohos.permission.ENTERPRISE_READ_MESSAGES";
     const char* const PERMISSION_RECEIVE_SMS = "ohos.permission.RECEIVE_SMS";
     const char* const PERMISSION_ENTERPRISE_RECEIVE_SMS = "ohos.permission.ENTERPRISE_RECEIVE_SMS";
+    const char* const PERMISSION_ENTERPRISE_MANAGE_VIRTUAL = "ohos.permission.ENTERPRISE_MANAGE_VIRTUAL";
 } // namespace EdmPermission
 namespace PolicyName {
     // open-source
@@ -499,6 +507,9 @@ namespace PolicyName {
     const char* const POLICY_DISALLOWED_SMS = "disallowed_sms";
     const char* const POLICY_ENABLE_SELF_DEVICE_ADMIN = "enable_self_device_admin";
     const char* const POLICY_DISALLOWED_UNINSTALL_BUNDLES = "disallowed_uninstall_bundles";
+    const char* const POLICY_DISALLOWED_INSTALL_APPS = "disallowed_install_apps";
+    const char* const POLICY_ALLOWED_INSTALL_APPS = "allowed_install_apps";
+    const char* const POLICY_DISALLOWED_UNINSTALL_APPS = "disallowed_uninstall_apps";
     const char* const POLICY_DISALLOWED_USB_DEVICES = "disallowed_usb_devices";
     const char* const POLICY_DISALLOWED_PERMISSIVE_USB_DEVICES = "disallowed_permissive_usb_devices";
     const char* const POLICY_DISALLOWED_EXPORT_RECOVERY_KEY = "disallowed_export_recovery_key";
@@ -662,6 +673,7 @@ namespace PolicyName {
     const char* const POLICY_DISABLE_SUPER_PRIVACY_MODE = "disable_super_privacy_mode";
     const char* const POLICY_DISALLOWED_PACKET_FILTERING = "disallowed_packet_filtering";
     const char* const POLICY_VOLUME_DEGREE = "volume_degree";
+    const char* const POLICY_FONT_MANAGER = "font_manager";
     const char* const POLICY_DEFAULT_APPLICATION = "default_application";
     const char* const POLICY_PASSWORD_LAST_CHANGED_TIME = "password_last_changed_time";
     const char* const POLICY_GET_SHARED_PATH_LIST = "get_shared_path_list";
@@ -683,6 +695,7 @@ const char* const POLICY_DISABLE_SWITCH_DATACARD = "disable_switch_datacard";
     const char* const POLICY_DISALLOW_APP_LOCK = "disallow_app_lock";
     const char* const POLICY_DISABLED_CAMERA_FOR_ACCOUNT = "disabled_camera_for_account";
     const char* const POLICY_INSTALL_EXISTED = "install_existed";
+    const char* const POLICY_DISALLOW_SAFE_MODE = "disallow_safe_mode";
 } // namespace PolicyName
 } // namespace EDM
 } // namespace OHOS

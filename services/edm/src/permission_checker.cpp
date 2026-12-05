@@ -170,6 +170,8 @@ std::vector<uint32_t> PermissionChecker::supportAdminNullPolicyCode_ = {
     EdmInterfaceCode::DISALLOW_SYSTEM_SHARING_PANEL,
     EdmInterfaceCode::DISALLOW_COLLABORATION_REMOTE_SHARE,
     EdmInterfaceCode::DISALLOW_COMPANION_AI,
+    EdmInterfaceCode::DISALLOW_SAFE_MODE,
+    EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS,
 };
 
 std::unordered_set<std::string> PermissionChecker::allowDelegatedPolicies_ = {
@@ -455,6 +457,8 @@ bool PermissionChecker::CheckSpecialPolicyCallQuery(uint32_t code)
             return uid == EdmConstants::SAMGR_SERVICE_UID;
         } else if (code == EdmInterfaceCode::OPTIMIZATION_BATTERY_EXCLUSION_APPS) {
             return uid == EdmConstants::RESOURCE_SCHEDULE_UID;
+        } else if (code == EdmInterfaceCode::IS_ALLOWED_TELEPHONY_SMS) {
+            return uid == EdmConstants::SMS_SERVICE_UID;
         } else if (code == EdmInterfaceCode::IS_ALLOWED_TELEPHONY_CALL) {
             return uid == EdmConstants::COMMUNICATION_SERVICE_UID;
         }

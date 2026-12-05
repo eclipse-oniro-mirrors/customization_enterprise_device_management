@@ -41,61 +41,11 @@ UsbInterceptEnablePlugin::UsbInterceptEnablePlugin()
 
 ErrCode UsbInterceptEnablePlugin::CheckConflictPolicy(int32_t userId)
 {
-    ErrCode ret = CheckConflictWithUsbRestrictionPolicies();
-    if (FAILED(ret)) {
-        return ret;
-    }
-    return CheckConflictWithUsbDeviceListPolicies();
-}
-
-ErrCode UsbInterceptEnablePlugin::CheckConflictWithUsbRestrictionPolicies()
-{
     auto policyManager = IPolicyManager::GetInstance();
     std::string disableUsb;
     policyManager->GetPolicy("", PolicyName::POLICY_DISABLE_USB, disableUsb);
     if (disableUsb == "true") {
         EDMLOGE("UsbInterceptEnablePlugin POLICY CONFLICT! Usb is disabled.");
-        return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
-    }
-    std::string disableUsbSerial;
-    policyManager->GetPolicy("", PolicyName::POLICY_DISALLOW_USB_SERIAL, disableUsbSerial);
-    if (disableUsbSerial == "true") {
-        EDMLOGE("UsbInterceptEnablePlugin POLICY CONFLICT! Usb serial is disabled.");
-        return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
-    }
-    std::string usbStoragePolicy;
-    policyManager->GetPolicy("", PolicyName::POLICY_USB_READ_ONLY, usbStoragePolicy);
-    if (usbStoragePolicy == std::to_string(EdmConstants::STORAGE_USB_POLICY_DISABLED)) {
-        EDMLOGE("UsbInterceptEnablePlugin POLICY CONFLICT! usbStoragePolicy disabled: %{public}s",
-            usbStoragePolicy.c_str());
-        return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
-    }
-    return ERR_OK;
-}
-
-ErrCode UsbInterceptEnablePlugin::CheckConflictWithUsbDeviceListPolicies()
-{
-    auto policyManager = IPolicyManager::GetInstance();
-    std::string disallowUsbDevice;
-    policyManager->GetPolicy("", PolicyName::POLICY_DISALLOWED_USB_DEVICES, disallowUsbDevice);
-    if (!disallowUsbDevice.empty()) {
-        EDMLOGE("UsbInterceptEnablePlugin POLICY CONFLICT! disallowUsbDevice: %{public}s",
-            disallowUsbDevice.c_str());
-        return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
-    }
-    std::string disallowPermissiveUsbDevice;
-    policyManager->GetPolicy("", PolicyName::POLICY_DISALLOWED_PERMISSIVE_USB_DEVICES,
-        disallowPermissiveUsbDevice);
-    if (!disallowPermissiveUsbDevice.empty()) {
-        EDMLOGE("UsbInterceptEnablePlugin POLICY CONFLICT! disallowPermissiveUsbDevice: %{public}s",
-            disallowPermissiveUsbDevice.c_str());
-        return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
-    }
-    std::string allowUsbDevice;
-    policyManager->GetPolicy("", PolicyName::POLICY_ALLOWED_USB_DEVICES, allowUsbDevice);
-    if (!allowUsbDevice.empty()) {
-        EDMLOGE("UsbInterceptEnablePlugin POLICY CONFLICT! allowedUsbDevice: %{public}s",
-            allowUsbDevice.c_str());
         return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
     }
     return ERR_OK;

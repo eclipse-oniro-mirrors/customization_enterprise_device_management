@@ -104,6 +104,8 @@ HWTEST_F(AdminTest, TestDeviceAdmin, TestSize.Level1)
     EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::SET_ENTERPRISE_DISPLAY_INFO), true);
     EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::GET_ENTERPRISE_DISPLAY_INFO), true);
     EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::UNINSTALL_SELF), true);
+    EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::SUBSCRIBE_NOTIFICATION_EVENT), true);
+    EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::UNSUBSCRIBE_NOTIFICATION_EVENT), true);
 #ifdef FEATURE_PC_ONLY
     EXPECT_EQ(admin->HasPermissionToHandlePolicy(PolicyName::POLICY_DISABLED_BLUETOOTH, FuncOperateType::SET), true);
     EXPECT_EQ(admin->GetDisableSelfPermission(), EdmPermission::PERMISSION_ENTERPRISE_DEACTIVATE_DEVICE_ADMIN);
@@ -135,6 +137,8 @@ HWTEST_F(AdminTest, TestSubSuperDeviceAdmin, TestSize.Level1)
     EXPECT_EQ(admin->IsEnterpriseAdminKeepAlive(), true);
     EXPECT_EQ(admin->IsAllowedAcrossAccountSetPolicy(), true);
     EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::SUBSCRIBE_MANAGED_EVENT), true);
+    EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::SUBSCRIBE_NOTIFICATION_EVENT), true);
+    EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::UNSUBSCRIBE_NOTIFICATION_EVENT), true);
     EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::REMOVE_DEVICE_ADMIN), false);
     // SubSuperDeviceAdmin is not allowed to set/get the enterprise display info.
     EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::SET_ENTERPRISE_DISPLAY_INFO), false);

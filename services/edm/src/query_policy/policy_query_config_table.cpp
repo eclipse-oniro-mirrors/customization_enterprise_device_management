@@ -42,12 +42,12 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
         EdmPermission::PERMISSION_ENTERPRISE_SET_BUNDLE_INSTALL_POLICY), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOW_MODIFY_DATETIME, {PolicyName::POLICY_DISALLOW_MODIFY_DATETIME,
-        PolicyDataType::BOOL, PermissionConfig::TagPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_SET_DATETIME,
+        PolicyDataType::BOOL, PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_SET_DATETIME}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOW_RUNNING_BUNDLES, {PolicyName::POLICY_DISALLOW_RUNNING_BUNDLES,
-        PolicyDataType::ARRAY_STRING, PermissionConfig::TagPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY,
+        PolicyDataType::ARRAY_STRING, PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_SET_APP_RUNNING_POLICY}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION), true, IPlugin::ApiType::PUBLIC,
 #ifdef ABILITY_RUNTIME_EDM_ENABLE
         true
@@ -62,7 +62,8 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
         EdmPermission::PERMISSION_ENTERPRISE_SET_BUNDLE_INSTALL_POLICY), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISABLED_PRINTER, {PolicyName::POLICY_DISABLED_PRINTER, PolicyDataType::BOOL,
-        PermissionConfig::TagPermission(EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY,
+        PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef AUDIO_FRAMEWORK_EDM_ENABLE
         true
@@ -71,7 +72,8 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
 #endif
     }},
     {EdmInterfaceCode::DISABLED_HDC, {PolicyName::POLICY_DISABLED_HDC, PolicyDataType::BOOL,
-        PermissionConfig::TagPermission(EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY,
+        PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_RESTRICT_POLICY}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS,
         EdmPermission::PERMISSION_PERSONAL_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef AUDIO_FRAMEWORK_EDM_ENABLE
@@ -113,7 +115,8 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
 #endif
     }},
     {EdmInterfaceCode::DISABLE_USB, {PolicyName::POLICY_DISABLE_USB, PolicyDataType::BOOL,
-        PermissionConfig::TagPermission(EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB,
+        PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS,
         EdmPermission::PERMISSION_PERSONAL_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef USB_SERVICE_EDM_ENABLE
@@ -132,7 +135,8 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
 #endif
     }},
     {EdmInterfaceCode::DISABLE_WIFI, {PolicyName::POLICY_DISABLE_WIFI, PolicyDataType::BOOL,
-        PermissionConfig::TagPermission(EdmPermission::PERMISSION_ENTERPRISE_MANAGE_WIFI,
+        PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_WIFI}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS,
         EdmPermission::PERMISSION_PERSONAL_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef WIFI_EDM_ENABLE
@@ -150,7 +154,8 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
 #endif
     }},
     {EdmInterfaceCode::DISABLE_BLUETOOTH, {PolicyName::POLICY_DISABLED_BLUETOOTH, PolicyDataType::BOOL,
-        PermissionConfig::TagPermission(EdmPermission::PERMISSION_ENTERPRISE_MANAGE_BLUETOOTH,
+        PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_BLUETOOTH}},
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS,
         EdmPermission::PERMISSION_PERSONAL_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef BLUETOOTH_EDM_ENABLE
@@ -287,8 +292,9 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true,
         IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOWED_MOBILE_DATA, {PolicyName::POLICY_DISALLOW_MOBILE_DATA,
-        PolicyDataType::BOOL, PermissionConfig::SpecificPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK), true, IPlugin::ApiType::PUBLIC,
+        PolicyDataType::BOOL, PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef MOBILE_DATA_ENABLE
         true
 #else
@@ -341,8 +347,9 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(""), true,
         IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOWED_AIRPLANE_MODE, {PolicyName::POLICY_DISALLOWED_AIRPLANE_MODE,
-        PolicyDataType::BOOL, PermissionConfig::SpecificPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK), true, IPlugin::ApiType::PUBLIC,
+        PolicyDataType::BOOL, PermissionConfig::TagVersionPermission(
+        {{EdmConstants::PERMISSION_TAG_VERSION_11, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_NETWORK}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS), true, IPlugin::ApiType::PUBLIC,
 #ifdef NET_MANAGER_BASE_EDM_ENABLE
         true
 #else
@@ -721,6 +728,17 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         {PolicyName::POLICY_ALLOWED_ODD_BURN_USB_DEVICES_FOR_ACCOUNT,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB), true, IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::DISALLOW_SAFE_MODE, {PolicyName::POLICY_DISALLOW_SAFE_MODE,
+        PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS, {PolicyName::POLICY_DISALLOWED_UNINSTALL_APPS,
+        PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL), true, IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::DISALLOWED_INSTALL_APPS, {PolicyName::POLICY_DISALLOWED_INSTALL_APPS,
+        PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL), true, IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::ALLOWED_INSTALL_APPS, {PolicyName::POLICY_ALLOWED_INSTALL_APPS,
+        PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL), true, IPlugin::ApiType::PUBLIC, true}},
     {static_cast<uint32_t>(EdmInterfaceCode::POLICY_CODE_END +
         EdmConstants::PolicyCode::HIDE_LAUNCHER_ICON), {PolicyName::POLICY_HIDE_LAUNCHER_ICON,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
@@ -748,12 +766,15 @@ constexpr size_t CONFIG_TABLE_SIZE = sizeof(CONFIG_TABLE) / sizeof(CONFIG_TABLE[
 
 const PolicyQueryConfigEntry* PolicyQueryConfigTable::FindConfig(uint32_t code)
 {
-    auto it = std::lower_bound(CONFIG_TABLE, CONFIG_TABLE + CONFIG_TABLE_SIZE, code,
-        [](const PolicyQueryConfigEntry &entry, uint32_t value) {
-            return entry.code < value;
-        });
-    if (it != CONFIG_TABLE + CONFIG_TABLE_SIZE && it->code == code) {
-        return it;
+    /*
+     * Linear scan, deliberately not std::lower_bound: the table is hand-maintained and entries get
+     * appended by different features, so a mistyped insertion position must not turn into a silent
+     * lookup miss for every policy except the ones that happen to stay in order.
+     */
+    for (size_t i = 0; i < CONFIG_TABLE_SIZE; ++i) {
+        if (CONFIG_TABLE[i].code == code) {
+            return &CONFIG_TABLE[i];
+        }
     }
     return nullptr;
 }

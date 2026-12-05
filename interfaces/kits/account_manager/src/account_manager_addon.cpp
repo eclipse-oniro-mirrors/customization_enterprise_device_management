@@ -24,7 +24,6 @@
 #include "edm_errors.h"
 #include "napi_edm_adapter.h"
 #include "override_interface_name.h"
-#include "edm_connection_callback_stub.h"
 #include "want.h"
 #include "napi_common_want.h"
 
@@ -789,16 +788,12 @@ napi_value AccountManagerAddon::ConnectionAppServiceExtensionAbilityByOsAccount(
         "parameter callback error", ErrcodeType::NUMBER);
     napi_value onConnect = nullptr;
     napi_value onDisconnect = nullptr;
-    napi_value onFailed = nullptr;
     napi_get_named_property(env, argv[ARR_INDEX_ONE], "onConnect", &onConnect);
     napi_get_named_property(env, argv[ARR_INDEX_ONE], "onDisconnect", &onDisconnect);
-    napi_get_named_property(env, argv[ARR_INDEX_ONE], "onFailed", &onFailed);
     ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, MatchValueType(env, onConnect, napi_function),
         "parameter callback.onConnect error", ErrcodeType::NUMBER);
     ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, MatchValueType(env, onDisconnect, napi_function),
         "parameter callback.onDisconnect error", ErrcodeType::NUMBER);
-    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, MatchValueType(env, onFailed, napi_function),
-        "parameter callback.onFailed error", ErrcodeType::NUMBER);
     AAFwk::Want want;
     ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, AppExecFwk::UnwrapWant(env, argv[ARR_INDEX_ZERO], want),
         "parameter want parse error", ErrcodeType::NUMBER);
@@ -810,21 +805,14 @@ napi_value AccountManagerAddon::ConnectionAppServiceExtensionAbilityByOsAccount(
         napi_throw(env, CreateError(env, EdmReturnErrCode::EXECUTE_TIME_OUT, ErrcodeType::NUMBER));
         return nullptr;
     }
-    auto accountManagerProxy = AccountManagerProxy::GetAccountManagerProxy();
-    if (accountManagerProxy == nullptr) {
-        napi_throw(env, CreateError(env, EdmReturnErrCode::EXECUTE_TIME_OUT, ErrcodeType::NUMBER));
-        return nullptr;
-    }
-    int32_t connectionId = -1;
-    int32_t ret = accountManagerProxy->ConnectAppServiceExtensionAbilityByOsAccount(
-        want, accountId, callbackStub, connectionId);
-    if (FAILED(ret)) {
-        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
-        return nullptr;
-    }
-    napi_value result = nullptr;
-    napi_create_int32(env, connectionId, &result);
-    return result;
+    auto *asyncInfo = new ConnectAsyncInfo();
+    asyncInfo->env = env;
+    asyncInfo->errcodeType = ErrcodeType::NUMBER;
+    asyncInfo->want = want;
+    asyncInfo->accountId = accountId;
+    asyncInfo->callbackStub = callbackStub;
+    return HandleAsyncWork(env, asyncInfo, "ConnectAppServiceExtensionAbility",
+        NativeConnectExecute, NativeNumberCallbackComplete);
 }
 
 napi_value AccountManagerAddon::DisconnectionAppServiceExtensionAbility(
@@ -841,17 +829,37 @@ napi_value AccountManagerAddon::DisconnectionAppServiceExtensionAbility(
         "parameter connectionId error", ErrcodeType::NUMBER);
     int32_t connectionId = -1;
     ParseInt(env, connectionId, argv[0]);
-    auto accountManagerProxy = AccountManagerProxy::GetAccountManagerProxy();
-    if (accountManagerProxy == nullptr) {
-        napi_throw(env, CreateErrorByType(env, EdmReturnErrCode::EXECUTE_TIME_OUT,
-            "can not get AccountManagerProxy", ErrcodeType::NUMBER));
-        return nullptr;
+    auto *asyncInfo = new DisconnectAsyncInfo();
+    asyncInfo->env = env;
+    asyncInfo->errcodeType = ErrcodeType::NUMBER;
+    asyncInfo->connectionId = connectionId;
+    return HandleAsyncWork(env, asyncInfo, "DisconnectAppServiceExtensionAbility",
+        NativeDisconnectExecute, NativeVoidCallbackComplete);
+}
+
+void AccountManagerAddon::NativeConnectExecute(napi_env env, void *data)
+{
+    auto info = static_cast<ConnectAsyncInfo *>(data);
+    auto proxy = AccountManagerProxy::GetAccountManagerProxy();
+    if (proxy == nullptr) {
+        info->ret = EdmReturnErrCode::EXECUTE_TIME_OUT;
+        return;
     }
-    int32_t ret = accountManagerProxy->DisconnectAppServiceExtensionAbility(connectionId);
-    if (FAILED(ret)) {
-        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
+    int32_t connectionId = -1;
+    info->ret = proxy->ConnectAppServiceExtensionAbilityByOsAccount(
+        info->want, info->accountId, info->callbackStub, connectionId);
+    info->intRet = connectionId;
+}
+
+void AccountManagerAddon::NativeDisconnectExecute(napi_env env, void *data)
+{
+    auto info = static_cast<DisconnectAsyncInfo *>(data);
+    auto proxy = AccountManagerProxy::GetAccountManagerProxy();
+    if (proxy == nullptr) {
+        info->ret = EdmReturnErrCode::EXECUTE_TIME_OUT;
+        return;
     }
-    return nullptr;
+    info->ret = proxy->DisconnectAppServiceExtensionAbility(info->connectionId);
 }
 
 static napi_module g_accountManagerModule = {

@@ -158,59 +158,6 @@ HWTEST_F(UsbInterceptEnablePluginTest, TestCheckConflictPolicyDisableUsb, TestSi
 }
 
 /**
- * @tc.name: TestCheckConflictPolicyDisallowUsbSerial
- * @tc.desc: Test CheckConflictPolicy when usb serial is disallowed.
- * @tc.type: FUNC
- */
-HWTEST_F(UsbInterceptEnablePluginTest, TestCheckConflictPolicyDisallowUsbSerial, TestSize.Level1)
-{
-    AssertConflictWithPolicy(PolicyName::POLICY_DISALLOW_USB_SERIAL, EdmConstants::CONST_TRUE);
-}
-
-/**
- * @tc.name: TestCheckConflictPolicyUsbStorageDisabled
- * @tc.desc: Test CheckConflictPolicy when usb storage access policy is disabled.
- * @tc.type: FUNC
- */
-HWTEST_F(UsbInterceptEnablePluginTest, TestCheckConflictPolicyUsbStorageDisabled, TestSize.Level1)
-{
-    AssertConflictWithPolicy(PolicyName::POLICY_USB_READ_ONLY,
-        std::to_string(EdmConstants::STORAGE_USB_POLICY_DISABLED));
-}
-
-/**
- * @tc.name: TestCheckConflictPolicyDisallowedUsbDevices
- * @tc.desc: Test CheckConflictPolicy when disallowed usb devices is not empty.
- * @tc.type: FUNC
- */
-HWTEST_F(UsbInterceptEnablePluginTest, TestCheckConflictPolicyDisallowedUsbDevices, TestSize.Level1)
-{
-    AssertConflictWithPolicy(PolicyName::POLICY_DISALLOWED_USB_DEVICES,
-        "[{\"baseClass\":8,\"subClass\":6,\"protocol\":80,\"isInterfaceRestricted\":true}]");
-}
-
-/**
- * @tc.name: TestCheckConflictPolicyDisallowedPermissiveUsbDevices
- * @tc.desc: Test CheckConflictPolicy when disallowed permissive usb devices is not empty.
- * @tc.type: FUNC
- */
-HWTEST_F(UsbInterceptEnablePluginTest, TestCheckConflictPolicyDisallowedPermissiveUsbDevices, TestSize.Level1)
-{
-    AssertConflictWithPolicy(PolicyName::POLICY_DISALLOWED_PERMISSIVE_USB_DEVICES,
-        "[{\"baseClass\":3,\"subClass\":1,\"protocol\":2,\"isInterfaceRestricted\":true}]");
-}
-
-/**
- * @tc.name: TestCheckConflictPolicyAllowedUsbDevices
- * @tc.desc: Test CheckConflictPolicy when allowed usb devices is not empty.
- * @tc.type: FUNC
- */
-HWTEST_F(UsbInterceptEnablePluginTest, TestCheckConflictPolicyAllowedUsbDevices, TestSize.Level1)
-{
-    AssertConflictWithPolicy(PolicyName::POLICY_ALLOWED_USB_DEVICES, "[{\"vendorId\":1,\"productId\":2}]");
-}
-
-/**
  * @tc.name: TestCheckConflictPolicyExternalStorageInterceptNoConflict
  * @tc.desc: Test CheckConflictPolicy allows external storage intercept coexistence.
  * @tc.type: FUNC

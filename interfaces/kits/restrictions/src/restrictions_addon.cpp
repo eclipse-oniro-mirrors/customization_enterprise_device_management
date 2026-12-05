@@ -193,6 +193,7 @@ std::unordered_map<int32_t, uint32_t> RestrictionsAddon::featureEnum2InterfaceCo
     {static_cast<int32_t>(RestrictionsFeature::SWITCH_DATACARD),
         EdmInterfaceCode::SWITCH_DATACARD_DISABLE},
     {static_cast<int32_t>(RestrictionsFeature::COMPANION_AI), EdmInterfaceCode::DISALLOW_COMPANION_AI},
+    {static_cast<int32_t>(RestrictionsFeature::SAFE_MODE), EdmInterfaceCode::DISALLOW_SAFE_MODE},
 };
 
 std::unordered_map<int32_t, uint32_t> RestrictionsAddon::featureForAccountEnum2InterfaceCodeMap = {
@@ -634,7 +635,7 @@ napi_value RestrictionsAddon::SetDisallowedPolicy(napi_env env, napi_callback_in
     ASSERT_AND_THROW_PARAM_ERROR(env, argc >= ARGS_SIZE_TWO, "parameter count error");
     napi_valuetype valueType = napi_undefined;
     NAPI_CALL(env, napi_typeof(env, argv[ARR_INDEX_ZERO], &valueType));
-    if (valueType == napi_number) {
+    if (valueType == napi_number || argc == ARGS_SIZE_TWO) {
         return SetDisallowedPolicyImplicitAdmin(env, info);
     }
     std::uint32_t ipcCode = 0;
@@ -669,7 +670,7 @@ OHOS::ErrCode RestrictionsAddon::GetInterfaceCodeAndFeatureAll(napi_env env, nap
 {
     int32_t featureNumber = -1;
     if (!ParseInt(env, featureNumber, value)) {
-        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+        return EdmReturnErrCode::PARAM_ERROR;
     }
     auto it = featureEnum2InterfaceCodeMap.find(featureNumber);
     if (it == featureEnum2InterfaceCodeMap.end()) {
@@ -783,7 +784,7 @@ napi_value RestrictionsAddon::GetDisallowedPolicy(napi_env env, napi_callback_in
     ASSERT_AND_THROW_PARAM_ERROR(env, argc >= ARGS_SIZE_ONE, "parameter count error");
     napi_valuetype valueType = napi_undefined;
     NAPI_CALL(env, napi_typeof(env, argv[ARR_INDEX_ZERO], &valueType));
-    if (valueType == napi_number) {
+    if (valueType == napi_number || argc == ARGS_SIZE_ONE) {
         return GetDisallowedPolicyImplicitAdmin(env, info);
     }
     std::uint32_t ipcCode = 0;
@@ -875,7 +876,9 @@ napi_value RestrictionsAddon::SetDisallowedPolicyForAccount(napi_env env, napi_c
     size_t argc = ARGS_SIZE_FOUR;
     napi_value argv[ARGS_SIZE_FOUR] = {nullptr};
     NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr));
-    if (argc > ARR_INDEX_ONE && MatchValueType(env, argv[ARR_INDEX_ONE], napi_boolean)) {
+    napi_valuetype valueType = napi_undefined;
+    NAPI_CALL(env, napi_typeof(env, argv[ARR_INDEX_ZERO], &valueType));
+    if (argc == ARGS_SIZE_THREE || valueType == napi_number) {
         return SetDisallowedPolicyForAccountImplicitAdmin(env, info);
     }
     return SetDisallowedPolicyForAccountLegacy(env, info);
@@ -958,10 +961,21 @@ napi_value RestrictionsAddon::GetDisallowedPolicyForAccount(napi_env env, napi_c
     size_t argc = ARGS_SIZE_THREE;
     napi_value argv[ARGS_SIZE_THREE] = {nullptr};
     NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr));
-    if (argc > ARR_INDEX_ZERO && MatchValueType(env, argv[ARR_INDEX_ZERO], napi_number)) {
+    if (IsGetDisallowedPolicyForAccountImplicitAdminForm(env, argc, argv)) {
         return GetDisallowedPolicyForAccountImplicitAdmin(env, info);
     }
     return GetDisallowedPolicyForAccountLegacy(env, info);
+}
+
+bool RestrictionsAddon::IsGetDisallowedPolicyForAccountImplicitAdminForm(napi_env env, size_t argc, napi_value *argv)
+{
+    if (argc > ARR_INDEX_ZERO && MatchValueType(env, argv[ARR_INDEX_ZERO], napi_number)) {
+        return true;
+    }
+    if (argc < ARGS_SIZE_THREE) {
+        return true;
+    }
+    return false;
 }
 
 OHOS::ErrCode RestrictionsAddon::NativeGetDisallowedPolicyForAccount(AppExecFwk::ElementName *elementName,
@@ -1449,6 +1463,7 @@ void RestrictionsAddon::CreateFeatureForDevicePart2(napi_env env, napi_value val
         {"PARENT_CONTROL", static_cast<uint32_t>(RestrictionsFeature::PARENT_CONTROL)},
         {"COMPANION_AI", static_cast<uint32_t>(RestrictionsFeature::COMPANION_AI)},
         {"SWITCH_DATACARD", static_cast<uint32_t>(RestrictionsFeature::SWITCH_DATACARD)},
+        {"SAFE_MODE", static_cast<uint32_t>(RestrictionsFeature::SAFE_MODE)},
     };
     for (auto &e : entries) {
         SetEnumProperty(env, value, e.name, e.val);

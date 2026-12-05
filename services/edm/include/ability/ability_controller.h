@@ -17,6 +17,7 @@
 #define SERVICES_EDM_INCLUDE_ABILITY_ABILITY_CONTROLLER_H
 
 #include "want.h"
+#include "i_edm_connection_callback.h"
 
 namespace OHOS {
 namespace EDM {
@@ -45,6 +46,14 @@ public:
     virtual ErrCode StartAbilityByAdmin(const AAFwk::Want &want, int32_t userId);
 
     virtual bool VerifyPermission(const std::string &callerName);
+
+    virtual ErrCode VerifyConnectPermission(const std::string &callerName);
+
+    virtual ErrCode ConnectAbility(const AAFwk::Want &want, int32_t accountId,
+        const sptr<IEdmConnectionCallback> &callback, const std::string &adminBundleName,
+        int32_t &connectionId);
+
+    virtual ErrCode DisconnectAbility(int32_t connectionId);
 protected:
     EdmAbilityInfo abilityInfo_;
 };

@@ -29,7 +29,6 @@ public:
 
     void OnConnect(const AppExecFwk::ElementName &element, const sptr<IRemoteObject> &remote) override;
     void OnDisconnect(const AppExecFwk::ElementName &element) override;
-    void OnFailed(int32_t code) override;
 
 private:
     static inline BrokerDelegator<EdmConnectionCallbackProxy> delegator_;

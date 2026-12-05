@@ -22,6 +22,8 @@
 | `services/edm/src/conflict_group_registry.cpp` | 策略冲突分组注册 | `concurrency-lock-model.md` |
 | `services/edm/src/query_policy/policy_query_config_table.cpp` | 策略查询配置 | `ipc-and-funccode.md` |
 | `services/edm/src/event_management/` | 事件订阅/分发 | `event-management.md` |
+| `services/edm/src/ability/` | AbilityController 模式与连接 API | `ability-controller.md` |
+| `services/edm/src/connection/` | 连接管理与 Stub | `ability-controller.md` |
 | `services/edm_plugin/src/` | 策略插件实现 | `plugin-architecture.md` |
 | 5 个 `BUILD.gn` | 构建配置 | `build-gn-rules.md` |
 
@@ -37,8 +39,19 @@
 | `PolicyManager` | 策略增删改查，`recursive_mutex` 保护 map 访问 | GetInstance, GetPolicy, SetPolicy | `services/edm/src/policy_manager.cpp` |
 | `PluginManager` | 插件加载与执行，三锁模型（`mutexLock_`/`soPinMutex_`/`policyStripes_`） | GetPluginByFuncCode, UpdateDevicePolicy, LoadPlugin | `services/edm/src/plugin_manager.cpp` |
 | `ConflictGroupRegistry` | 策略冲突分组注册，按组串行化 `OnSetExecute` | GetInstance, GetConflictGroupId | `services/edm/src/conflict_group_registry.cpp` |
-| `EnterpriseDeviceMgrAbility` | 主Ability，IPC服务入口 | HandleDevicePolicy, GetDevicePolicy | `services/edm/src/enterprise_device_mgr_ability.cpp` |
+| `EnterpriseDeviceMgrAbility` | 主Ability，IPC服务入口 | HandleDevicePolicy, GetDevicePolicy, ConnectAppServiceExtensionAbilityByOsAccount | `services/edm/src/enterprise_device_mgr_ability.cpp` |
 | `EnterpriseDeviceMgrStub` | IPC消息分发 | OnRemoteRequest | `services/edm/src/enterprise_device_mgr_stub.cpp` |
+
+### services/edm ability 核心类
+
+| 类 | 职责 | 核心方法 | 代码路径 |
+|---|------|---------|---------|
+| `AbilityController` | 基类，StartAbilityByAdmin/VerifyPermission/ConnectAbility/DisconnectAbility/VerifyConnectPermission | 默认返回 INTERFACE_UNSUPPORTED 或 INVALID_TYPE | `services/edm/src/ability/ability_controller.cpp` |
+| `AbilityControllerFactory` | 根据 Want 查询 AbilityInfo 创建 controller | CreateAbilityController, GetAbilityInfo | `services/edm/src/ability/ability_controller_factory.cpp` |
+| `AppServiceExtensionController` | APP_SERVICE 类型，连接/断开/权限校验 | ConnectAbility, DisconnectAbility, VerifyConnectPermission | `services/edm/src/ability/app_service_extension_controller.cpp` |
+| `UIAbilityController` | UI 类型，启动 Ability | StartAbilityByAdmin, VerifyPermission | `services/edm/src/ability/ui_ability_controller.cpp` |
+| `AppServiceConnectionManager` | 连接生命周期管理单例 | ConnectAppServiceExtensionAbilityByOsAccount, DisconnectAppServiceExtensionAbility, MapConnectSyncErrorCode | `services/edm/src/connection/app_service_connection_manager.cpp` |
+| `AppServiceConnectionStub` | AbilityConnectionStub 子类 | OnAbilityConnectDone（仅成功）, OnAbilityDisconnectDone | `services/edm/src/connection/app_service_connection_stub.cpp` |
 
 ### services/edm query_policy 核心类（factory+config_table模式）
 
@@ -90,6 +103,7 @@
 | 改 BUILD.gn 构建配置（5 个文件、5 个 SO 目标、条件编译规则） | 5 个 `BUILD.gn`（见路由文档） | `docs/knowledge/architecture/build-gn-rules.md` |
 | 改事件订阅 / 分发 / Adapter / Subscriber / 回调策略 / 服务重启恢复 / 线程锁模型 / 新增事件 | `services/edm/src/event_management/`、`services/edm/include/event_management/` | `docs/knowledge/architecture/event-management.md` |
 | 改并发锁模型 / `UpdateDevicePolicy` 三阶段 / `soPinMutex_` / `policyStripes_` / `ConflictGroupRegistry` | `services/edm/src/plugin_manager.cpp`、`conflict_group_registry.cpp`、`policy_manager.cpp` | `concurrency-lock-model.md` |
+| 改 AbilityController / 连接 API / ConnectAbility / DisconnectAbility / VerifyConnectPermission / FEATURE_PHONE_ONLY 宏 / 错误码映射 | `services/edm/src/ability/`、`services/edm/src/connection/`、`enterprise_device_mgr_ability.cpp` | `ability-controller.md` |
 
 ### 域术语速查
 
@@ -108,6 +122,9 @@
 | policyStripes_ | `std::mutex[]`，按冲突组串行化同组 `OnSetExecute` | `concurrency-lock-model.md` |
 | ConflictGroupRegistry | 策略冲突分组注册表，映射 policyCode → ConflictGroupId | `concurrency-lock-model.md` |
 | CheckConflictPolicy | 插件检查其他插件策略值的方法，跨插件冲突的插件须注册到同一冲突组 | `concurrency-lock-model.md` |
+| FEATURE_PHONE_ONLY | 手机能力编译宏，守卫 ConnectAbility/DisconnectAbility；非 phone 设备返回 801 | `ability-controller.md` |
+| ConnectAbilityWithIndirectCallerInfo | AAFwk 跨用户连接 API，错误码 2097xxx 系列需映射为 EDM 错误码 | `ability-controller.md` |
+| MapConnectSyncErrorCode | AppServiceConnectionManager 成员方法，std::map 查找替 if-else 的错误码映射 | `ability-controller.md` |
 
 ### 路径路由（按目录）
 
@@ -122,6 +139,8 @@
 | `interfaces/kits/` | `addon-and-storage.md` |
 | `interfaces/inner_api/` | `addon-and-storage.md`、`ipc-and-funccode.md` |
 | `services/edm/src/database/` | `addon-and-storage.md` |
+| `services/edm/src/ability/`、`services/edm/src/connection/` | `ability-controller.md` |
+| `services/edm/src/enterprise_device_mgr_ability.cpp`（连接/断开方法） | `ability-controller.md` |
 | 5 个 `BUILD.gn` | `build-gn-rules.md` |
 | `services/edm/src/conflict_group_registry.cpp`、`plugin_manager.cpp`、`policy_manager.cpp` | `concurrency-lock-model.md` |
 | `services/edm/src/enterprise_device_mgr_ability.cpp`（adminLock_ 并发改动） | `concurrency-lock-model.md` |
@@ -170,16 +189,22 @@
 | 编写或修改涉及内存分配/指针的代码 | `docs/knowledge/coding-rules/01-memory-and-pointer-safety.md` |
 | 新增或修改错误码 | `docs/knowledge/coding-rules/07-error-code-conventions.md` |
 | 代码检视（通用） | `docs/knowledge/coding-rules/08-return-value-checking.md` |
+| 编写或修改涉及安全/隐私的代码（PII日志、返回值隐私字段、身份校验、UID校验） | `docs/knowledge/coding-rules/09-security-and-privacy.md` |
 
-### 高频错误 Top 5（代码检视重点）
+### 高频错误 Top 10（代码检视重点）
 
 | 排名 | 错误模式 | 检查方法 |
 |------|---------|---------|
 | 1 | 返回值未校验（napi/系统调用/文件操作） | 搜索 `napi_`、`LoadFromFile`、`->Get`/`->Set` 调用，确认返回值已校验 |
-| 2 | 错误码类型不一致（STRING vs NUMBER） | 新接口 `AddonMethodSign.errcodeType` 必须为 `NUMBER` |
-| 3 | 权限配置错误（策略码-权限映射） | Query 的 `GetPermission` 返回值须与 Plugin 的 `permissionConfig_` 一致 |
-| 4 | 字段缺失/null 时强制要求导致失败 | cJSON 新增字段须选填，缺失时用默认值 |
-| 5 | detached 线程捕获 this / 锁内初始化 | 检查 `std::thread(...).detach()` 和锁内 `GetInstance()` 调用 |
+| 2 | 错误码分层/语义/返回方式不一致 | 401 仅限 NAPI 层同步返回（07-07）；禁止 9200007 用 9200016（07-08）；异步 API 非 401 须异步返回（07-09）；子系统错误码须语义映射（07-05） |
+| 3 | 权限配置错误（策略码-权限映射） | Query 的 `GetPermission` 返回值须与 Plugin 的 `permissionConfig_` 一致；v12+ API 须用 `PERMISSION_TAG_VERSION_12`（见 05-08） |
+| 4 | 序列化残留数据导致策略"复活" | `Serialize` 空数据时须 `policy=""`；`Deserialize` 开头须 `dataObj.clear()`（见 06-07） |
+| 5 | 单例并发安全（DCLP/读改写序列） | 禁止手写双检锁，须用 `std::call_once`（见 02-12）；读改写序列须专用锁全程保护（见 02-13） |
+| 6 | PII 数据写入日志或返回值 | 电话号码/MAC地址/token 禁止 `EDMLOGI` 输出；Marshalling 结构体禁含未使用 PII 字段（见 09-01/09-02） |
+| 7 | 错误路径资源未释放 / GetInstance 未判空 | `malloc` 后每个 `return` 须 `free`（见 01-08）；`GetInstance()` 须判空（见 01-09） |
+| 8 | userId 校验混淆负数和零 | `< 0` → `PARAMETER_VERIFICATION_FAILED`；`== 0` → `UID_INVALID`；须额外校验账号存在性（见 07-06） |
+| 9 | 配置文件读取无大小上限 | `tellg()` 须用 `std::streamsize` 接收并校验 `<= 0 || > MAX`（见 06-06） |
+| 10 | 依赖服务后启动时策略丢失 | `SetOtherModulePolicy` 的插件须实现 `OnOtherServiceStart` 恢复策略（见 05-09） |
 
 ---
 
@@ -193,6 +218,7 @@
 | 步骤 | 命令 | 成功标志 | 超时 |
 |------|------|---------|------|
 | 编译源码 | `./build.sh --product-name rk3568 --ccache --build-target enterprise_device_management` | `=====build  successful=====` | 30分钟 |
+| 快速编译（无 BUILD.gn 改动时） | `./build.sh --product-name rk3568 --fast-rebuild` | `=====build  successful=====` | 10分钟 |
 | 推送.so | `python3 base/customization/enterprise_device_management/docs/knowledge/test-verify/scripts/push_component_so.py <源码根目录> rk3568 enterprise_device_management` | `Summary: N/N succeeded, 0 failed` | 5分钟 |
 | 重启设备 | `hdc shell reboot`（等待上线后再等60秒） | `hdc list targets` 显示设备 | 3分钟 |
 | 编译测试 | `./build.sh --product-name rk3568 --ccache --build-target enterprise_device_management_test` | `=====build  successful=====` | 30分钟 |
@@ -238,6 +264,7 @@ python3 base/customization/enterprise_device_management/docs/knowledge/test-veri
 | 编译告警误判 | "can not find depended library"是正常告警，不是错误 |
 | 设备未连接 | `hdc list targets` 确认设备在线，`user_config.xml` 的 SN 匹配 |
 | 部件名错误 | `--build-target` 用 part name（`enterprise_device_management`），非二进制名 |
+| 无 BUILD.gn 改动编译慢 | 使用 `--fast-rebuild` 替代 `--ccache --build-target`，编译时间从 30 分钟降至 10 分钟 |
 
 ### 6.6 验证通过后报告
 

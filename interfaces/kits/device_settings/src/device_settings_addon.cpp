@@ -46,7 +46,7 @@ struct ControlPanelToggleItem {
 };
 
 // Keep this table in sync with ControlPanelTopToggleType in the .d.ts declaration.
-constexpr std::array<ControlPanelToggleItem, 7> CONTROL_PANEL_TOP_TOGGLES = {{
+constexpr std::array<ControlPanelToggleItem, 10> CONTROL_PANEL_TOP_TOGGLES = {{
     {"SUPER_DEVICE", 0, "super_device"},
     {"BRIGHTNESS", 1, "brightness"},
     {"SCENARIO_MODE", 2, "focus_mode"},
@@ -54,6 +54,9 @@ constexpr std::array<ControlPanelToggleItem, 7> CONTROL_PANEL_TOP_TOGGLES = {{
     {"VOLUME_BRIGHTNESS_SLIDER", 4, "combined_slider"},
     {"HOTSPOT", 5, "hotspot_tagged"},
     {"MOBILE_DATA", 6, "mobile_data_tagged"},
+    {"HARMONY_SHARE", 7, "harmony_share"},
+    {"WIRELESS_CAST", 8, "wireless_cast"},
+    {"KEYBOARD_MOUSE_SHARING", 9, "key_mouse_share"},
 }};
 
 // Keep this table in sync with ControlPanelQuickToggleType in the .d.ts declaration.
@@ -146,7 +149,7 @@ ErrCode ConvertToggleListToKeys(napi_env env, napi_value argv, MessageParcel &da
     bool isArray = false;
     if (napi_is_array(env, argv, &isArray) != napi_ok || !isArray) {
         EDMLOGE("Control panel toggle list is not an array.");
-        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+        return EdmReturnErrCode::PARAM_ERROR;
     }
     uint32_t length = 0;
     if (napi_get_array_length(env, argv, &length) != napi_ok ||
@@ -161,6 +164,11 @@ ErrCode ConvertToggleListToKeys(napi_env env, napi_value argv, MessageParcel &da
         napi_value element = nullptr;
         if (napi_get_element(env, argv, i, &element) != napi_ok) {
             return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+        }
+        napi_valuetype valueType = napi_undefined;
+        if (napi_typeof(env, element, &valueType) != napi_ok || valueType != napi_number) {
+            EDMLOGE("Control panel toggle list element is not a number.");
+            return EdmReturnErrCode::PARAM_ERROR;
         }
         int32_t value = 0;
         if (!IsValidEnumNumber(env, element, value) || value < 0 ||
@@ -304,182 +312,118 @@ void DeviceSettingsAddon::CreatePowerPolicyActionObject(napi_env env, napi_value
     NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "SHUTDOWN", nActionShutDown));
 }
 
+void DeviceSettingsAddon::SetSettingsMenuProperty(napi_env env, napi_value object, const char *name, SettingsMenu menu)
+{
+    napi_value nMenu = nullptr;
+    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env, static_cast<uint32_t>(menu), &nMenu));
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, object, name, nMenu));
+}
+
+void DeviceSettingsAddon::CreateConnectivityMenus(napi_env env, napi_value object)
+{
+    SetSettingsMenuProperty(env, object, "ACCOUNT_ID", SettingsMenu::ACCOUNT_ID);
+    SetSettingsMenuProperty(env, object, "WIFI", SettingsMenu::WIFI);
+    SetSettingsMenuProperty(env, object, "WIFI_PROXY_SETTINGS", SettingsMenu::WIFI_PROXY_SETTINGS);
+    SetSettingsMenuProperty(env, object, "WIFI_IP_SETTINGS", SettingsMenu::WIFI_IP_SETTINGS);
+    SetSettingsMenuProperty(env, object, "BLUETOOTH", SettingsMenu::BLUETOOTH);
+    SetSettingsMenuProperty(env, object, "NETWORK", SettingsMenu::NETWORK);
+    SetSettingsMenuProperty(env, object, "MOBILE_NETWORK", SettingsMenu::MOBILE_NETWORK);
+    SetSettingsMenuProperty(env, object, "SUPER_DEVICE", SettingsMenu::SUPER_DEVICE);
+    SetSettingsMenuProperty(env, object, "MORE_CONNECTIVITY_OPTIONS", SettingsMenu::MORE_CONNECTIVITY_OPTIONS);
+    SetSettingsMenuProperty(env, object, "WIFI_SWITCH", SettingsMenu::WIFI_SWITCH);
+    SetSettingsMenuProperty(env, object, "WLAN_SECURITY_CHECK", SettingsMenu::WIFI_SECURITY_CHECK);
+    SetSettingsMenuProperty(env, object, "BLUETOOTH_NEARLINK", SettingsMenu::NEARLINK);
+    SetSettingsMenuProperty(env, object, "BLUETOOTH_SWITCH", SettingsMenu::BLUETOOTH_SWITCH);
+}
+
+void DeviceSettingsAddon::CreateCommonSettingMenus(napi_env env, napi_value object)
+{
+    SetSettingsMenuProperty(env, object, "HOME_SCREEN_STYLE", SettingsMenu::HOME_SCREEN_STYLE);
+    SetSettingsMenuProperty(env, object, "DISPLAY_BRIGHTNESS", SettingsMenu::DISPLAY_BRIGHTNESS);
+    SetSettingsMenuProperty(env, object, "SOUND_VIBRATION", SettingsMenu::SOUND_VIBRATION);
+    SetSettingsMenuProperty(env, object, "NOTIFICATIONS", SettingsMenu::NOTIFICATIONS);
+    SetSettingsMenuProperty(env, object, "BIOMETRICS_PASSWORD", SettingsMenu::BIOMETRICS_PASSWORD);
+    SetSettingsMenuProperty(env, object, "APPS_AND_SERVICES", SettingsMenu::APPS_AND_SERVICES);
+    SetSettingsMenuProperty(env, object, "BATTERY", SettingsMenu::BATTERY);
+    SetSettingsMenuProperty(env, object, "STORAGE", SettingsMenu::STORAGE);
+    SetSettingsMenuProperty(env, object, "PRIVACY_AND_SECURITY", SettingsMenu::PRIVACY_AND_SECURITY);
+    SetSettingsMenuProperty(env, object, "DIGITAL_BALANCE", SettingsMenu::DIGITAL_BALANCE);
+    SetSettingsMenuProperty(env, object, "SMART_ASSISTANT", SettingsMenu::SMART_ASSISTANT);
+    SetSettingsMenuProperty(env, object, "ACCESSIBILITY", SettingsMenu::ACCESSIBILITY);
+    SetSettingsMenuProperty(env, object, "SYSTEM", SettingsMenu::SYSTEM);
+    SetSettingsMenuProperty(env, object, "ABOUT_DEVICE", SettingsMenu::ABOUT_DEVICE);
+}
+
+void DeviceSettingsAddon::CreateSystemManageMenus(napi_env env, napi_value object)
+{
+    SetSettingsMenuProperty(env, object, "SYSTEM_NAVIGATION", SettingsMenu::SYSTEM_NAVIGATION);
+    SetSettingsMenuProperty(env, object, "LANGUAGE_REGION", SettingsMenu::LANGUAGE_REGION);
+    SetSettingsMenuProperty(env, object, "INPUT_METHODS", SettingsMenu::INPUT_METHODS);
+    SetSettingsMenuProperty(env, object, "DATE_TIME", SettingsMenu::DATE_TIME);
+    SetSettingsMenuProperty(env, object, "DATA_CLONE", SettingsMenu::DATA_CLONE);
+    SetSettingsMenuProperty(env, object, "BACKUP_SETTINGS", SettingsMenu::BACKUP_SETTINGS);
+    SetSettingsMenuProperty(env, object, "RESET", SettingsMenu::RESET);
+    SetSettingsMenuProperty(env, object, "SUPERHUB", SettingsMenu::SUPERHUB);
+    SetSettingsMenuProperty(env, object, "USER_EXPERIENCE", SettingsMenu::USER_EXPERIENCE);
+    SetSettingsMenuProperty(env, object, "SCREEN_CAST", SettingsMenu::SCREEN_CAST);
+    SetSettingsMenuProperty(env, object, "PRINTERS_SCANNERS", SettingsMenu::PRINTERS_SCANNERS);
+    SetSettingsMenuProperty(env, object, "USER", SettingsMenu::USERS);
+    SetSettingsMenuProperty(env, object, "FONT_MANAGE", SettingsMenu::FONT_MANAGE);
+}
+void DeviceSettingsAddon::CreateNetworkControlMenus(napi_env env, napi_value object)
+{
+    SetSettingsMenuProperty(env, object, "MOBILE_DATA", SettingsMenu::MOBILE_DATA);
+    SetSettingsMenuProperty(env, object, "PERSONAL_HOTSPOT", SettingsMenu::PERSONAL_HOTSPOT);
+    SetSettingsMenuProperty(env, object, "SIM_MANAGEMENT", SettingsMenu::SIM_MANAGEMENT);
+    SetSettingsMenuProperty(env, object, "AIRPLANE_MODE", SettingsMenu::AIRPLANE_MODE);
+    SetSettingsMenuProperty(env, object, "MANAGE_DATA_USAGE", SettingsMenu::MANAGE_DATA_USAGE);
+    SetSettingsMenuProperty(env, object, "VPN_SETTINGS", SettingsMenu::VPN_SETTINGS);
+}
+void DeviceSettingsAddon::CreateApplicationMenus(napi_env env, napi_value object)
+{
+    SetSettingsMenuProperty(env, object, "TEXT_DISPLAY_SIZE", SettingsMenu::TEXT_DISPLAY_SIZE);
+    SetSettingsMenuProperty(env, object, "APP_DUPLICATOR", SettingsMenu::APP_DUPLICATOR);
+    SetSettingsMenuProperty(env, object, "SEARCH", SettingsMenu::SEARCH);
+    SetSettingsMenuProperty(env, object, "SYSTEM_LOCAL_AI_MANAGER", SettingsMenu::LOCAL_AI_MANAGER);
+    SetSettingsMenuProperty(env, object, "SYSTEM_ENTERPRISE_DEVICES_APPS", SettingsMenu::ENTERPRISE_DEVICES_APPS);
+    SetSettingsMenuProperty(env, object, "SYSTEM_MANAGE_ENTERPRISE_SPACES", SettingsMenu::MANAGE_ENTERPRISE_SPACES);
+    SetSettingsMenuProperty(env, object, "SYSTEM_SMART_TEXT_SELECTION", SettingsMenu::SMART_TEXT_SELECTION);
+    SetSettingsMenuProperty(env, object, "SYSTEM_SHORTCUTS_GESTURES", SettingsMenu::SHORTCUTS_GESTURES);
+    SetSettingsMenuProperty(env, object, "SYSTEM_DEVELOPER_OPTIONS", SettingsMenu::DEVELOPER_OPTIONS);
+    SetSettingsMenuProperty(env, object, "SYSTEM_CERTIFICATION_LOGOS", SettingsMenu::CERTIFICATION_LOGOS);
+    SetSettingsMenuProperty(env, object, "WALLET_PAY", SettingsMenu::WALLET_PAY);
+    SetSettingsMenuProperty(env, object, "MEETIME_COMMUNICATIONS", SettingsMenu::MEETIME_COMMUNICATIONS);
+    SetSettingsMenuProperty(env, object, "KEYBOARD", SettingsMenu::KEYBOARD);
+    SetSettingsMenuProperty(env, object, "MOUSE", SettingsMenu::MOUSE);
+    SetSettingsMenuProperty(env, object, "TOUCHPAD", SettingsMenu::TOUCHPAD);
+    SetSettingsMenuProperty(env, object, "STYLUS", SettingsMenu::STYLUS);
+}
+void DeviceSettingsAddon::CreatePcSettingMenus(napi_env env, napi_value object)
+{
+    SetSettingsMenuProperty(env, object, "WLAN_NETWORK_WLAN", SettingsMenu::NETWORK_WLAN);
+    SetSettingsMenuProperty(env, object, "WLAN_ETHERNET", SettingsMenu::ETHERNET);
+    SetSettingsMenuProperty(env, object, "WLAN_PROXY_SETTING", SettingsMenu::PROXY_SETTING);
+    SetSettingsMenuProperty(env, object, "WLAN_VPN", SettingsMenu::VPN);
+}
+
+void DeviceSettingsAddon::CreateMultiUserMenus(napi_env env, napi_value object)
+{
+    SetSettingsMenuProperty(env, object, "USER_SETTINGS", SettingsMenu::USER_SETTINGS);
+    SetSettingsMenuProperty(env, object, "USER_ADD_USER_BUTTON_KEY", SettingsMenu::ADD_USER_BUTTON_KEY);
+    SetSettingsMenuProperty(env, object, "USER_ADD_DOMAIN_USER_BUTTON_KEY", SettingsMenu::ADD_DOMAIN_USER_BUTTON_KEY);
+}
+
 void DeviceSettingsAddon::CreateSettingsMenuObject(napi_env env, napi_value value)
 {
-    napi_value nAccountId;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::ACCOUNT_ID), &nAccountId));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "ACCOUNT_ID", nAccountId));
-    napi_value nWifi;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::WIFI), &nWifi));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "WIFI", nWifi));
-    napi_value nWifiProxySettings;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::WIFI_PROXY_SETTINGS), &nWifiProxySettings));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "WIFI_PROXY_SETTINGS", nWifiProxySettings));
-    napi_value nWifiIpSettings;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::WIFI_IP_SETTINGS), &nWifiIpSettings));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "WIFI_IP_SETTINGS", nWifiIpSettings));
-    napi_value nBluetooth;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::BLUETOOTH), &nBluetooth));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "BLUETOOTH", nBluetooth));
-    napi_value nNetwork;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::NETWORK), &nNetwork));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "NETWORK", nNetwork));
-    napi_value nMobileNetwork;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::MOBILE_NETWORK), &nMobileNetwork));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "MOBILE_NETWORK", nMobileNetwork));
-    napi_value nSuperDevice;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::SUPER_DEVICE), &nSuperDevice));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "SUPER_DEVICE", nSuperDevice));
-    napi_value nMoreConnectivityOptions;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::MORE_CONNECTIVITY_OPTIONS), &nMoreConnectivityOptions));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env,
-        value, "MORE_CONNECTIVITY_OPTIONS", nMoreConnectivityOptions));
-    napi_value nHomeScreenStyle;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::HOME_SCREEN_STYLE), &nHomeScreenStyle));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "HOME_SCREEN_STYLE", nHomeScreenStyle));
-    napi_value nDisplayBrightness;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::DISPLAY_BRIGHTNESS), &nDisplayBrightness));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "DISPLAY_BRIGHTNESS", nDisplayBrightness));
-    napi_value nSoundVibration;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::SOUND_VIBRATION), &nSoundVibration));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "SOUND_VIBRATION", nSoundVibration));
-    napi_value nNotifications;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::NOTIFICATIONS), &nNotifications));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "NOTIFICATIONS", nNotifications));
-    napi_value nBiometricsPassword;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::BIOMETRICS_PASSWORD), &nBiometricsPassword));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "BIOMETRICS_PASSWORD", nBiometricsPassword));
-    napi_value nAppsAndServices;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::APPS_AND_SERVICES), &nAppsAndServices));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "APPS_AND_SERVICES", nAppsAndServices));
-    napi_value nBattery;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::BATTERY), &nBattery));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "BATTERY", nBattery));
-    napi_value nStorage;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::STORAGE), &nStorage));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "STORAGE", nStorage));
-    napi_value nPrivacyAndSecurity;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::PRIVACY_AND_SECURITY), &nPrivacyAndSecurity));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "PRIVACY_AND_SECURITY", nPrivacyAndSecurity));
-    napi_value nDigitalBalance;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::DIGITAL_BALANCE), &nDigitalBalance));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "DIGITAL_BALANCE", nDigitalBalance));
-    napi_value nSmartAssistant;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::SMART_ASSISTANT), &nSmartAssistant));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "SMART_ASSISTANT", nSmartAssistant));
-    napi_value nAccessibility;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::ACCESSIBILITY), &nAccessibility));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "ACCESSIBILITY", nAccessibility));
-    napi_value nSystem;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::SYSTEM), &nSystem));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "SYSTEM", nSystem));
-    napi_value nAboutDevice;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::ABOUT_DEVICE), &nAboutDevice));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "ABOUT_DEVICE", nAboutDevice));
-    napi_value nSystemNavigation;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::SYSTEM_NAVIGATION), &nSystemNavigation));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "SYSTEM_NAVIGATION", nSystemNavigation));
-    napi_value nLanguageRegion;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::LANGUAGE_REGION), &nLanguageRegion));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "LANGUAGE_REGION", nLanguageRegion));
-    napi_value nInputMethods;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::INPUT_METHODS), &nInputMethods));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "INPUT_METHODS", nInputMethods));
-    napi_value nDateTime;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::DATE_TIME), &nDateTime));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "DATE_TIME", nDateTime));
-    napi_value nDataClone;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::DATA_CLONE), &nDataClone));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "DATA_CLONE", nDataClone));
-    napi_value nBackupSettings;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::BACKUP_SETTINGS), &nBackupSettings));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "BACKUP_SETTINGS", nBackupSettings));
-    napi_value nReset;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::RESET), &nReset));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "RESET", nReset));
-    napi_value nSuperhub;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::SUPERHUB), &nSuperhub));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "SUPERHUB", nSuperhub));
-    napi_value nUserExperience;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::USER_EXPERIENCE), &nUserExperience));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "USER_EXPERIENCE", nUserExperience));
-    napi_value nScreenCast;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::SCREEN_CAST), &nScreenCast));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "SCREEN_CAST", nScreenCast));
-    napi_value nPrintersScanners;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::PRINTERS_SCANNERS), &nPrintersScanners));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "PRINTERS_SCANNERS", nPrintersScanners));
-    napi_value nMobileData;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::MOBILE_DATA), &nMobileData));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "MOBILE_DATA", nMobileData));
-    napi_value nPersonalHotspot;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::PERSONAL_HOTSPOT), &nPersonalHotspot));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "PERSONAL_HOTSPOT", nPersonalHotspot));
-    napi_value nSimManagement;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::SIM_MANAGEMENT), &nSimManagement));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "SIM_MANAGEMENT", nSimManagement));
-    napi_value nAirplaneMode;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::AIRPLANE_MODE), &nAirplaneMode));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "AIRPLANE_MODE", nAirplaneMode));
-    napi_value nManageDataUsage;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::MANAGE_DATA_USAGE), &nManageDataUsage));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "MANAGE_DATA_USAGE", nManageDataUsage));
-    napi_value nVpnSettings;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::VPN_SETTINGS), &nVpnSettings));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "VPN_SETTINGS", nVpnSettings));
-    napi_value nTextDisplaySize;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::TEXT_DISPLAY_SIZE), &nTextDisplaySize));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "TEXT_DISPLAY_SIZE", nTextDisplaySize));
-    napi_value nAppDuplicator;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::APP_DUPLICATOR), &nAppDuplicator));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "APP_DUPLICATOR", nAppDuplicator));
-    napi_value nSearch;
-    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
-        static_cast<uint32_t>(SettingsMenu::SEARCH), &nSearch));
-    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "SEARCH", nSearch));
+    CreateConnectivityMenus(env, value);
+    CreateCommonSettingMenus(env, value);
+    CreateSystemManageMenus(env, value);
+    CreateNetworkControlMenus(env, value);
+    CreateApplicationMenus(env, value);
+    CreatePcSettingMenus(env, value);
+    CreateMultiUserMenus(env, value);
 }
+
 
 void DeviceSettingsAddon::CreateSwitchKeyObject(napi_env env, napi_value value)
 {
@@ -1270,7 +1214,11 @@ napi_value DeviceSettingsAddon::GetSwitchStatus(napi_env env, napi_callback_info
     int32_t ret = DeviceSettingsProxy::GetDeviceSettingsProxy()->GetSwitchStatus(
         adapterAddonData.data, status);
     if (FAILED(ret)) {
-        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
+        if (ret == EdmReturnErrCode::INTERFACE_UNSUPPORTED) {
+            napi_throw(env, CreateError(env, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED, ErrcodeType::NUMBER));
+        } else {
+            napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
+        }
         EDMLOGE("GetSwitchStatus failed!");
         return nullptr;
     }

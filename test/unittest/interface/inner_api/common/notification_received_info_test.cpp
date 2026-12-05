@@ -30,6 +30,7 @@ const std::string TEST_HASH_CODE = "100_0_com.example.app_1_testLabel_1700000000
 const std::string TEST_BUNDLE_NAME = "com.example.app";
 const std::string TEST_APP_NAME = "testAppName";
 const int32_t TEST_APP_INDEX = 2;
+const int32_t TEST_SLOT_TYPE_INVALID = -1;
 const std::string TEST_LONG_STRING(1024, 'a');
 }
 
@@ -48,6 +49,7 @@ HWTEST_F(NotificationReceivedInfoTest, NotificationReceivedInfoTest001, TestSize
     EXPECT_EQ(info.bundleName, "");
     EXPECT_EQ(info.appIndex, 0);
     EXPECT_EQ(info.appName, "");
+    EXPECT_EQ(info.slotType, static_cast<int32_t>(SlotType::NORMAL));
 }
 
 /**
@@ -62,6 +64,7 @@ HWTEST_F(NotificationReceivedInfoTest, NotificationReceivedInfoTest002, TestSize
     info.bundleName = TEST_BUNDLE_NAME;
     info.appIndex = TEST_APP_INDEX;
     info.appName = TEST_APP_NAME;
+    info.slotType = static_cast<int32_t>(SlotType::LIVE_VIEW);
 
     MessageParcel parcel;
     ASSERT_TRUE(info.Marshalling(parcel));
@@ -73,6 +76,7 @@ HWTEST_F(NotificationReceivedInfoTest, NotificationReceivedInfoTest002, TestSize
     EXPECT_EQ(result->bundleName, TEST_BUNDLE_NAME);
     EXPECT_EQ(result->appIndex, TEST_APP_INDEX);
     EXPECT_EQ(result->appName, TEST_APP_NAME);
+    EXPECT_EQ(result->slotType, static_cast<int32_t>(SlotType::LIVE_VIEW));
 }
 
 /**
@@ -87,6 +91,7 @@ HWTEST_F(NotificationReceivedInfoTest, NotificationReceivedInfoTest003, TestSize
     info.bundleName = TEST_LONG_STRING;
     info.appIndex = -1;
     info.appName = TEST_LONG_STRING;
+    info.slotType = TEST_SLOT_TYPE_INVALID;
 
     MessageParcel parcel;
     ASSERT_TRUE(info.Marshalling(parcel));
@@ -98,6 +103,7 @@ HWTEST_F(NotificationReceivedInfoTest, NotificationReceivedInfoTest003, TestSize
     EXPECT_EQ(result->bundleName, TEST_LONG_STRING);
     EXPECT_EQ(result->appIndex, -1);
     EXPECT_EQ(result->appName, TEST_LONG_STRING);
+    EXPECT_EQ(result->slotType, TEST_SLOT_TYPE_INVALID);
 }
 
 /**

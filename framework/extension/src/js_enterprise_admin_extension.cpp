@@ -653,6 +653,10 @@ napi_value JsEnterpriseAdminExtension::CreateNotificationReceivedInfoObject(napi
     napi_value nAppName = nullptr;
     NAPI_CALL(env, napi_create_string_utf8(env, info.appName.c_str(), NAPI_AUTO_LENGTH, &nAppName));
     NAPI_CALL(env, napi_set_named_property(env, nInfo, "appName", nAppName));
+
+    napi_value nSlotType = nullptr;
+    NAPI_CALL(env, napi_create_int32(env, info.slotType, &nSlotType));
+    NAPI_CALL(env, napi_set_named_property(env, nInfo, "slotType", nSlotType));
     return nInfo;
 }
 

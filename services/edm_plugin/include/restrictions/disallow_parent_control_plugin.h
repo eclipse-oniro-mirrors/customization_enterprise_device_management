@@ -17,6 +17,7 @@
 #define SERVICES_EDM_PLUGIN_INCLUDE_RESTRICTIONS_DISALLOW_PARENT_CONTROL_PLUGIN_H
 
 #include "basic_bool_plugin.h"
+#include "iplugin_event_subscribe_manager.h"
 
 namespace OHOS {
 namespace EDM {
@@ -28,9 +29,15 @@ public:
 
     ErrCode CheckConflictPolicy(int32_t userId) override;
 
+    bool SubscribeEvent() override;
+    bool UnsubscribeEvent() override;
+    void OnPluginEvent(const std::string &adminName, HandlePolicyData &policyData, const EdmEventData &data,
+        int32_t userId) override;
+
 private:
     ErrCode SetOtherModulePolicy(bool data, int32_t userId) override;
     ErrCode CheckConflictWithNonStop(int32_t userId);
+    void OnUserSwitched(HandlePolicyData &policyData, const EdmEventData &data);
 };
 } // namespace EDM
 } // namespace OHOS

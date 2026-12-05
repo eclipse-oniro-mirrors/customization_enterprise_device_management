@@ -22,6 +22,7 @@
 #endif
 #include "account_manager_proxy.h"
 #include "domain_account_policy.h"
+#include "edm_connection_callback_stub.h"
 #include "edm_errors.h"
 #include "napi_edm_error.h"
 #include "napi_edm_common.h"
@@ -44,6 +45,17 @@ struct AsyncAddOsAccountCallbackInfo : AsyncCallbackInfo {
     OHOS::AccountSA::OsAccountInfo accountInfo;
 };
 #endif
+
+struct ConnectAsyncInfo : AsyncCallbackInfo {
+    OHOS::AAFwk::Want want;
+    int32_t accountId = 0;
+    OHOS::sptr<EdmConnectionCallbackStub> callbackStub;
+};
+
+struct DisconnectAsyncInfo : AsyncCallbackInfo {
+    int32_t connectionId = -1;
+};
+
 class AccountManagerAddon {
 public:
     AccountManagerAddon();
@@ -88,6 +100,8 @@ private:
     static napi_value DisconnectionAppServiceExtensionAbility(napi_env env, napi_callback_info info);
     static napi_value CreateNormalOsAccountCommon(napi_env env, napi_callback_info info,
         AsyncAddOsAccountCallbackInfo* callbackInfo);
+    static void NativeConnectExecute(napi_env env, void *data);
+    static void NativeDisconnectExecute(napi_env env, void *data);
 };
 } // namespace EDM
 } // namespace OHOS

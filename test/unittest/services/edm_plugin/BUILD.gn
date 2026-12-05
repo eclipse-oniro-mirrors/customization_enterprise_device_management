@@ -47,6 +47,7 @@ ohos_unittest("EdmPluginTest") {
     "../../../../services/edm_plugin/include/system_manager",
     "../../../../services/edm_plugin/include/telephony_manager",
     "../../../../services/edm_plugin/include/usb_manager",
+    "../../../../services/edm_plugin/include/virtual_manager",
     "../../../../services/edm_plugin/include/wifi_manager",
     "../../../../services/edm_plugin/include/utils",
     "../../../../services/edm_plugin/include/network",
@@ -61,6 +62,7 @@ ohos_unittest("EdmPluginTest") {
 
   sources = [
     "../../../../services/edm_plugin/src/admin_manager/enable_self_device_admin_plugin.cpp",
+    "../../../../services/edm_plugin/src/device_settings/hidden_settings_menu_plugin.cpp",
     "../../../../services/edm_plugin/src/device_settings/set_wall_paper_plugin.cpp",
     "../../../../services/edm_plugin/src/system_manager/notify_update_packages_plugin.cpp",
     "../../../../services/edm_plugin/src/system_manager/set_update_policy_plugin.cpp",
@@ -68,6 +70,7 @@ ohos_unittest("EdmPluginTest") {
     "../../common/mock/src/edm_data_ability_utils_mock.cpp",
     "./src/allowed_app_distribution_types_plugin_test.cpp",
     "./src/allowed_collaboration_service_bundles_plugin_test.cpp",
+    "./src/allowed_install_apps_plugin_test.cpp",
     "./src/bundle_install_plugin_test.cpp",
     "./src/bundle_manager/install_existed_plugin.test.cpp",
     "./src/bundle_manager/install_market_apps_plugin_test.cpp",
@@ -79,6 +82,7 @@ ohos_unittest("EdmPluginTest") {
     "./src/device_settings/control_panel_top_toggle_list_plugin_test.cpp",
     "./src/disable_app_clone_plugin_test.cpp",
     "./src/disable_maintenance_mode_plugin_test.cpp",
+    "./src/disable_safe_mode_plugin_test.cpp",
     "./src/disable_mtp_client_plugin_test.cpp",
     "./src/disable_mtp_server_plugin_test.cpp",
     "./src/disable_samba_client_plugin_test.cpp",
@@ -108,11 +112,14 @@ ohos_unittest("EdmPluginTest") {
     "./src/disallowed_mms_plugin_test.cpp",
     "./src/disallowed_policy_plugin_test.cpp",
     "./src/disallowed_sms_plugin_test.cpp",
+    "./src/disallowed_install_apps_plugin_test.cpp",
+    "./src/disallowed_uninstall_apps_plugin_test.cpp",
     "./src/enable_self_device_admin_plugin_test.cpp",
     "./src/enabled_notification_bundles_plugin_test.cpp",
     "./src/get_all_main_window_states_plugin_test.cpp",
     "./src/get_application_window_states_plugin_test.cpp",
     "./src/get_ext_info_plugin_test.cpp",
+    "./src/hidden_settings_menu_plugin_test.cpp",
     "./src/install_enterprise_re_signature_certificate_plugin_test.cpp",
     "./src/install_plugin_test.cpp",
     "./src/kiosk_feature_plugin_test.cpp",
@@ -192,6 +199,13 @@ ohos_unittest("EdmPluginTest") {
   ]
 
   defines = []
+
+  if (font_manager_edm_enable) {
+    external_deps += [ "font_manager:font_manager_client" ]
+    sources += [
+      "./src/system_manager/font_manager_plugin_test.cpp",
+    ]
+  }
 
   if (nfc_edm_enable) {
     external_deps += [ "nfc:nfc_inner_kits_controller" ]
@@ -537,8 +551,6 @@ ohos_unittest("EdmPluginTest") {
       "./src/hang_up_calling_plugin_test.cpp",
       "./src/set_apn_plugin_test.cpp",
       "./src/set_default_data_sim_plugin_test.cpp",
-      "./src/telephony_call_policy_plugin_test.cpp",
-      "./src/telephony_sms_policy_plugin_test.cpp",
       "./src/turnonoff_mobile_data_plugin_test.cpp",
       "./src/utils/telephony_call_policy_serializer_test.cpp",
     ]
@@ -557,7 +569,6 @@ ohos_unittest("EdmPluginTest") {
     sources += [
       "../../../../services/edm_plugin/src/account_manager/activate_normal_os_account_plugin.cpp",
       "../../../../services/edm_plugin/src/account_manager/manage_normal_os_account_plugin.cpp",
-      "../../../../services/edm_plugin/src/device_settings/hidden_settings_menu_plugin.cpp",
       "../../../../services/edm_plugin/src/restrictions/disable_private_space_plugin.cpp",
       "../../../../services/edm_plugin/src/restrictions/disallow_free_window_plugin.cpp",
       "../../../../services/edm_plugin/src/restrictions/disallow_multi_window_dock_plugin.cpp",
@@ -568,7 +579,6 @@ ohos_unittest("EdmPluginTest") {
       "./src/disallow_free_window_plugin_test.cpp",
       "./src/disallow_multi_window_dock_plugin_test.cpp",
       "./src/disallow_multi_window_test_plugin.cpp",
-      "./src/hidden_settings_menu_plugin_test.cpp",
       "./src/manage_normal_os_account_plugin_test.cpp",
     ]
   }
@@ -759,6 +769,7 @@ ohos_static_library("edm_all_plugin_static") {
     "../../../../services/edm_plugin/src/bundle_manager/install_plugin.cpp",
     "../../../../services/edm_plugin/src/bundle_manager/uninstall_plugin.cpp",
     "../../../../services/edm_plugin/src/bundle_manager/install_existed_plugin.cpp",
+    "../../../../services/edm_plugin/src/virtual_manager/disallowed_uninstall_apps_plugin.cpp",
     "../../../../services/edm_plugin/src/datetime_manager/disallow_modify_datetime_plugin.cpp",
     "../../../../services/edm_plugin/src/datetime_manager/ntp_server_plugin.cpp",
     "../../../../services/edm_plugin/src/device_control/operate_device_plugin.cpp",
@@ -778,6 +789,7 @@ ohos_static_library("edm_all_plugin_static") {
     "../../../../services/edm_plugin/src/restrictions/disable_app_clone_plugin.cpp",
     "../../../../services/edm_plugin/src/restrictions/disable_backup_and_restore_plugin.cpp",
     "../../../../services/edm_plugin/src/restrictions/disable_maintenance_mode_plugin.cpp",
+    "../../../../services/edm_plugin/src/restrictions/disable_safe_mode_plugin.cpp",
     "../../../../services/edm_plugin/src/restrictions/disable_mtp_client_plugin.cpp",
     "../../../../services/edm_plugin/src/restrictions/disable_mtp_server_plugin.cpp",
     "../../../../services/edm_plugin/src/restrictions/disable_samba_client_plugin.cpp",
@@ -812,10 +824,13 @@ ohos_static_library("edm_all_plugin_static") {
     "../../../../services/edm_plugin/src/utils/allowed_app_distribution_types_utils.cpp",
     "../../../../services/edm_plugin/src/utils/battery_utils.cpp",
     "../../../../services/edm_plugin/src/utils/clear_up_application_data_param_serializer.cpp",
+    "../../../../services/edm_plugin/src/utils/gesture_policy_utils.cpp",
     "../../../../services/edm_plugin/src/utils/installer_callback.cpp",
     "../../../../services/edm_plugin/src/utils/managed_browser_policy_serializer.cpp",
     "../../../../services/edm_plugin/src/utils/operate_device_param_serializer.cpp",
     "../../../../services/edm_plugin/src/utils/uninstall_param_serializer.cpp",
+    "../../../../services/edm_plugin/src/virtual_manager/allowed_install_apps_plugin.cpp",
+    "../../../../services/edm_plugin/src/virtual_manager/disallowed_install_apps_plugin.cpp",
   ]
 
   configs = [ "../../../../common/config:coverage_flags" ]
@@ -848,6 +863,7 @@ ohos_static_library("edm_all_plugin_static") {
     "../../../../services/edm_plugin/include/system_manager",
     "../../../../services/edm_plugin/include/telephony_manager",
     "../../../../services/edm_plugin/include/usb_manager",
+    "../../../../services/edm_plugin/include/virtual_manager",
     "../../../../services/edm_plugin/include/wifi_manager",
     "../../../../services/edm_plugin/include/utils",
     "../../../../services/edm_plugin/include/network",
@@ -1080,6 +1096,13 @@ ohos_static_library("edm_all_plugin_static") {
       "../../../../services/edm_plugin/src/restrictions/disallow_external_storage_card_plugin.cpp",
       "../../../../services/edm_plugin/src/usb_manager/external_storage_device_mount_policy_plugin.cpp",
       "../../../../services/edm_plugin/src/usb_manager/get_external_storage_device_infos_plugin.cpp",
+    ]
+  }
+  
+  if (font_manager_edm_enable) {
+    external_deps += [ "font_manager:font_manager_client" ]
+    sources += [
+      "../../../../services/edm_plugin/src/system_manager/font_manager_plugin.cpp",
     ]
   }
 

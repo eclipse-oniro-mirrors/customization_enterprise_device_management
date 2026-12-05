@@ -191,6 +191,21 @@ HWTEST_F(ConflictGroupRegistryTest, TestSameGroupPoliciesReturnSameId, TestSize.
     EXPECT_EQ(id1, id2);
     EXPECT_EQ(id2, id3);
 }
+
+/**
+ * @tc.name: TestGetConflictGroupIdVirtualAppsGroup
+ * @tc.desc: R1/AC-5.7 前置：安装黑名单(1215)与安装白名单(1226)注册同一冲突组 GROUP_VIRTUAL_APPS，
+ *           UpdateDevicePolicy 对两码取同一 policyStripes_ 槽位，互斥 check-then-act 组内串行。
+ * @tc.type: FUNC
+ */
+HWTEST_F(ConflictGroupRegistryTest, TestGetConflictGroupIdVirtualAppsGroup, TestSize.Level1)
+{
+    auto &registry = ConflictGroupRegistry::GetInstance();
+    auto groupId = static_cast<int32_t>(ConflictGroupId::GROUP_VIRTUAL_APPS);
+    EXPECT_EQ(registry.GetConflictGroupId(EdmInterfaceCode::DISALLOWED_INSTALL_APPS), groupId);
+    EXPECT_EQ(registry.GetConflictGroupId(EdmInterfaceCode::ALLOWED_INSTALL_APPS), groupId);
+    EXPECT_NE(groupId, static_cast<int32_t>(ConflictGroupId::NONE));
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

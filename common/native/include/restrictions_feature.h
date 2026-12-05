@@ -82,6 +82,7 @@ enum class RestrictionsFeature : int32_t {
     NOTIFICATION_CENTER = 60,
     PARENT_CONTROL = 61,
     MULTI_WINDOW_DOCK = 62,
+    SAFE_MODE = 63,
 };
 
 enum class RestrictionsFeatureForAccount : int32_t {

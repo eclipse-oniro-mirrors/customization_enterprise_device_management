@@ -354,19 +354,19 @@ napi_value JsObjectToData(napi_env env, napi_callback_info info, const AddonMeth
         return nullptr;
     }
 
-    if (argc > methodSign.argsType.size()) {
-        // Assign a value to callback
-        status = napi_create_reference(env, argv[methodSign.argsType.size()], NAPI_RETURN_ONE, &addonData->callback);
-        std::ostringstream errorMsg;
-        errorMsg << "The " << methodSign.argsType.size() << "th parameter must be callback.";
-        ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, status == napi_ok, errorMsg.str(), methodSign.errcodeType);
-    }
     napi_value result = nullptr;
     status = napi_get_undefined(env, &result);
     if (status != napi_ok) {
         EDMLOGE("AddonMethodAdapter napi_get_undefined failed, status=%{public}d", status);
         napi_throw(env, CreateErrorByType(env, EdmReturnErrCode::PARAM_ERROR, errorStr, methodSign.errcodeType));
         return nullptr;
+    }
+    if (isAsync && argc > methodSign.argsType.size()) {
+        // Assign a value to callback. The sync path never consumes the reference, it would leak it.
+        status = napi_create_reference(env, argv[methodSign.argsType.size()], NAPI_RETURN_ONE, &addonData->callback);
+        std::ostringstream errorMsg;
+        errorMsg << "The " << methodSign.argsType.size() << "th parameter must be callback.";
+        ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, status == napi_ok, errorMsg.str(), methodSign.errcodeType);
     }
     EDMLOGI("AddonMethodAdapter %{public}s JsObjectToData exec success.", methodSign.name.c_str());
     addonData->policyCode = methodSign.policyCode;

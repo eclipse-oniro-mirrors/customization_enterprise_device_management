@@ -65,25 +65,5 @@ void EdmConnectionCallbackProxy::OnDisconnect(const AppExecFwk::ElementName &ele
         EDMLOGE("OnDisconnect send request failed ret=%{public}d", ret);
     }
 }
-
-void EdmConnectionCallbackProxy::OnFailed(int32_t code)
-{
-    MessageParcel data;
-    MessageParcel reply;
-    MessageOption option(MessageOption::TF_ASYNC);
-    if (!data.WriteInterfaceToken(IEdmConnectionCallback::GetDescriptor())) {
-        EDMLOGE("OnFailed write interface token failed");
-        return;
-    }
-    if (!data.WriteInt32(code)) {
-        EDMLOGE("OnFailed write code failed");
-        return;
-    }
-    int32_t ret = Remote()->SendRequest(static_cast<uint32_t>(EdmConnectionCallbackCode::ON_FAILED),
-        data, reply, option);
-    if (ret != ERR_OK) {
-        EDMLOGE("OnFailed send request failed ret=%{public}d", ret);
-    }
-}
 } // namespace EDM
 } // namespace OHOS

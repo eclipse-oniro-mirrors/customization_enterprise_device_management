@@ -69,11 +69,9 @@ std::shared_ptr<AbilityController> AbilityControllerFactory::CreateAbilityContro
         return std::make_shared<UIAbilityController>(info);
     }
 
-#ifdef FEATURE_PC_ONLY
     if (info.type == AbilityType::APP_SERVICE) {
         return std::make_shared<AppServiceExtensionController>(info);
     }
-#endif
 
     return std::make_shared<AbilityController>(info);
 }

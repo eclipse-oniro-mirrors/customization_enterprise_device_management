@@ -449,19 +449,18 @@ HWTEST_F(SetSwitchStatusPluginTest, TestOnGetWifiStatusForceOn, TestSize.Level1)
 }
 
 /**
- * @tc.name: TestOnGetNFCStatusUnsupported
- * @tc.desc: Test OnGetNFCStatus when NFC is not supported.
+ * @tc.name: TestOnGetNFCStatusDefaultOff
+ * @tc.desc: Test OnGetNFCStatus returns ERR_OK, and OFF when NFC is not enabled.
  * @tc.type: FUNC
  */
-HWTEST_F(SetSwitchStatusPluginTest, TestOnGetNFCStatusUnsupported, TestSize.Level1)
+HWTEST_F(SetSwitchStatusPluginTest, TestOnGetNFCStatusDefaultOff, TestSize.Level1)
 {
     SetSwitchStatusPlugin plugin;
     SwitchStatus status = SwitchStatus::UNKNOWN;
     ErrCode ret = plugin.OnGetNFCStatus(status);
-#ifdef NFC_EDM_ENABLE
     EXPECT_EQ(ret, ERR_OK);
-#else
-    EXPECT_EQ(ret, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
+#ifndef NFC_EDM_ENABLE
+    EXPECT_EQ(status, SwitchStatus::OFF);
 #endif
 }
 

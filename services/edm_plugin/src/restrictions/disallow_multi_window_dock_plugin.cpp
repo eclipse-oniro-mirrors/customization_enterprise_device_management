@@ -17,7 +17,9 @@
 
 #include "edm_constants.h"
 #include "edm_ipc_interface_code.h"
+#include "gesture_policy_utils.h"
 #include "iplugin_manager.h"
+#include "parameters.h"
 
 namespace OHOS {
 namespace EDM {
@@ -34,6 +36,29 @@ DisallowMultiWindowDockPlugin::DisallowMultiWindowDockPlugin()
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_RESTRICTIONS);
     permissionConfig_ = IPlugin::PolicyPermissionConfig(typePermissions, IPlugin::ApiType::PUBLIC);
     persistParam_ = "persist.edm.multi_window_dock_disable";
+}
+
+void DisallowMultiWindowDockPlugin::OnHandlePolicyDone(std::uint32_t funcCode, const std::string &adminName,
+    bool isGlobalChanged, int32_t userId)
+{
+    EDMLOGI("DisallowMultiWindowDockPlugin OnHandlePolicyDone isGlobalChanged:%{public}d", isGlobalChanged);
+    if (isGlobalChanged) {
+        GesturePolicyUtils::NotifyGesturePolicyChanged();
+    }
+}
+
+ErrCode DisallowMultiWindowDockPlugin::OnAdminRemove(const std::string &adminName, bool &data, bool &mergeData,
+    int32_t userId)
+{
+    EDMLOGI("DisallowMultiWindowDockPlugin OnAdminRemove adminName : %{public}s, data : %{public}d",
+        adminName.c_str(), data);
+    if (!mergeData && data) {
+        if (!system::SetParameter(persistParam_, EdmConstants::CONST_FALSE)) {
+            return EdmReturnErrCode::EXECUTE_TIME_OUT;
+        }
+        GesturePolicyUtils::NotifyGesturePolicyChanged();
+    }
+    return ERR_OK;
 }
 } // namespace EDM
 } // namespace OHOS

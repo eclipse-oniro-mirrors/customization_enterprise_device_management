@@ -152,3 +152,103 @@ if (direction == Direction::OUTPUT || direction == Direction::INPUT ||
 - [ ] switch/if 分支必须覆盖所有枚举值，或使用 default 分支
 - [ ] 特别注意 `INVALID`/`NONE`/`UNKNOWN` 等特殊枚举值的处理
 - [ ] 参数可选（可能不传）时，确认默认值（通常映射为 INVALID）的处理逻辑
+
+---
+
+## 规则 6.6：所有配置/策略文件读取必须设大小上限且用 `std::streamsize` 接收 `tellg()`
+
+**错误根因**:
+1. 配置文件读取无大小上限，恶意构造的大文件可能导致后续缓冲区溢出或内存耗尽。
+2. `tellg()` 返回 `std::streamsize`（有符号），用 `size_t`（无符号）接收时，`-1` 被转换为巨大的正数。
+
+**来源**: `781c5783` — `PasswordPolicyUtils::LoadConfig`、`DisallowedBluetoothProtocolsPlugin::ReadMergeDataFromFile`、`NearlinkConfigUtils::LoadConfig` 三处均存在此问题。
+
+**错误写法**:
+```cpp
+inFile.seekg(0, std::ios::end);
+size_t size = static_cast<size_t>(inFile.tellg());  // -1 → 巨大正数
+if (size == 0) {
+    return false;
+}
+std::string jsonStr(size, ' ');  // 可能分配巨大内存
+inFile.read(&jsonStr[0], size);
+```
+
+**正确写法**:
+```cpp
+constexpr size_t MAX_POLICY_FILE_SIZE = 10 * 1024;  // 10KB
+
+inFile.seekg(0, std::ios::end);
+std::streamsize size = inFile.tellg();               // 有符号接收
+if (size <= 0 || static_cast<size_t>(size) > MAX_POLICY_FILE_SIZE) {
+    EDMLOGW("config is empty or oversized, size %{public}d", static_cast<int>(size));
+    inFile.close();
+    return false;
+}
+inFile.seekg(0, std::ios::beg);
+std::string jsonStr(static_cast<size_t>(size), ' ');
+inFile.read(&jsonStr[0], size);
+```
+
+**检查清单**:
+- [ ] 搜索所有 `tellg()` 调用，确认返回值用 `std::streamsize`（有符号）接收，禁止 `size_t`/`uint32_t`
+- [ ] 所有配置/策略文件读取必须设大小上限（建议 `MAX_POLICY_FILE_SIZE`，按业务定义 1KB~10KB）
+- [ ] 校验条件为 `size <= 0 || static_cast<size_t>(size) > MAX_XXX`
+- [ ] 上限常量定义在文件级 `constexpr` 或 `EdmConstants`，不要分散多处
+
+---
+
+## 规则 6.7：Serializer 空数据必须清空输出；Deserialize 必须在开头清空输出对象
+
+**错误根因**:
+1. `Serialize` 在数据为空时返回 `true` 但未清空 `policy` 输出参数，调用方将残留的旧策略字符串写回存储，导致已删除的策略"复活"。
+2. `Deserialize` 未在开头清空 `dataObj`，如果 `policy` 为空或解析部分失败，`dataObj` 中残留上次调用的旧数据。
+
+**来源**: `6993c2b9` — `ManageAppsSerializer`、`ManageAutoStartAppsSerializer`、`AllowedPermissionBundleSerializer`、`ClipboardSerializer`、`ManageKeepAliveAppsSerializer` 共 5 个序列化器均存在此问题。卸载最后一个应用时策略未清除。
+
+**错误写法**:
+```cpp
+bool XxxSerializer::Deserialize(const std::string &policy, DataObj &dataObj)
+{
+    // 未清空 dataObj
+    if (policy.empty()) {
+        return true;  // dataObj 残留旧数据
+    }
+    // ... 解析 ...
+}
+
+bool XxxSerializer::Serialize(const DataObj &dataObj, std::string &policy)
+{
+    if (dataObj.empty()) {
+        return true;  // policy 未清空，残留旧字符串
+    }
+    // ... 序列化 ...
+}
+```
+
+**正确写法**:
+```cpp
+bool XxxSerializer::Deserialize(const std::string &policy, DataObj &dataObj)
+{
+    dataObj.clear();           // 开头清空
+    if (policy.empty()) {
+        return true;
+    }
+    // ... 解析 ...
+}
+
+bool XxxSerializer::Serialize(const DataObj &dataObj, std::string &policy)
+{
+    if (dataObj.empty()) {
+        policy = "";           // 显式清空
+        return true;
+    }
+    // ... 序列化 ...
+}
+```
+
+**检查清单**:
+- [ ] 搜索所有 `Serializer::Deserialize`，确认开头有 `dataObj.clear()`
+- [ ] 搜索所有 `Serializer::Serialize`，确认 `dataObj.empty()` 分支有 `policy = ""`
+- [ ] 测试用例覆盖"删除最后一个元素→Serialize→验证 policy 为空"场景
+- [ ] 测试用例覆盖"Deserialize 空字符串→验证 dataObj 为空"场景
