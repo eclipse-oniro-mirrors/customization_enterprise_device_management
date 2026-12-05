@@ -139,14 +139,7 @@ ErrCode TelephonyCallPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Messag
     policyData.isChanged = true;
     policyData.policyData = afterHandle;
     policyData.mergePolicyData = afterMerge;
-    DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->Init(TELEPHONY_CALL_MANAGER_SYS_ABILITY_ID);
-    DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->SetCallPolicyInfo(
-        mergePolicies[EdmConstants::CallPolicy::OUTGOING].policyFlag == static_cast<int32_t>(PolicyFlag::TRUST_LIST),
-        mergePolicies[EdmConstants::CallPolicy::OUTGOING].numberList,
-        mergePolicies[EdmConstants::CallPolicy::INCOMING].policyFlag == static_cast<int32_t>(PolicyFlag::TRUST_LIST),
-        mergePolicies[EdmConstants::CallPolicy::INCOMING].numberList);
-    DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->UnInit();
-    UpdateCallPolicyNumbersEnableParam(mergePolicies);
+    NotifyCallPolicyToCallManager(mergePolicies);
 
     return ERR_OK;
 }
@@ -162,6 +155,19 @@ void TelephonyCallPolicyPlugin::UpdateCallPolicyNumbersEnableParam(
         }
     }
     system::SetParameter(PARAM_CALL_POLICY_NUMBERS_ENABLE, hasCallPolicyNumbers ? "true" : "false");
+}
+
+void TelephonyCallPolicyPlugin::NotifyCallPolicyToCallManager(
+    const std::map<std::string, TelephonyCallPolicyType> &mergePolicies)
+{
+    DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->Init(TELEPHONY_CALL_MANAGER_SYS_ABILITY_ID);
+    DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->SetCallPolicyInfo(
+        mergePolicies[EdmConstants::CallPolicy::OUTGOING].policyFlag == static_cast<int32_t>(PolicyFlag::TRUST_LIST),
+        mergePolicies[EdmConstants::CallPolicy::OUTGOING].numberList,
+        mergePolicies[EdmConstants::CallPolicy::INCOMING].policyFlag == static_cast<int32_t>(PolicyFlag::TRUST_LIST),
+        mergePolicies[EdmConstants::CallPolicy::INCOMING].numberList);
+    DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->UnInit();
+    UpdateCallPolicyNumbersEnableParam(mergePolicies);
 }
 
 std::vector<std::string> TelephonyCallPolicyPlugin::MergeAndRemoveDuplicates(const std::vector<std::string> &v1,
@@ -309,14 +315,7 @@ ErrCode TelephonyCallPolicyPlugin::OnAdminRemove(const std::string &adminName,
         EDMLOGE("OnHandlePolicy Deserialize current policy and merge policy failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
-    DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->Init(TELEPHONY_CALL_MANAGER_SYS_ABILITY_ID);
-    DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->SetCallPolicyInfo(
-        mergePolicies[EdmConstants::CallPolicy::OUTGOING].policyFlag == static_cast<int32_t>(PolicyFlag::TRUST_LIST),
-        mergePolicies[EdmConstants::CallPolicy::OUTGOING].numberList,
-        mergePolicies[EdmConstants::CallPolicy::INCOMING].policyFlag == static_cast<int32_t>(PolicyFlag::TRUST_LIST),
-        mergePolicies[EdmConstants::CallPolicy::INCOMING].numberList);
-    DelayedSingleton<Telephony::CallManagerClient>::GetInstance()->UnInit();
-    UpdateCallPolicyNumbersEnableParam(mergePolicies);
+    NotifyCallPolicyToCallManager(mergePolicies);
     return ERR_OK;
 }
 
