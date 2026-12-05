@@ -1498,7 +1498,8 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInvalidAccountTest, TestSiz
     MessageParcel setData;
     setData.WriteStringVector(std::vector<std::string>{RUNNING_APP_X});
     EXPECT_EQ(edmMgr_->HandleDevicePolicyNew(POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::SET),
-        EdmInterfaceCode::DISALLOWED_RUNNING_APPS), setData, reply, RUNNING_INVALID_USER), EdmReturnErrCode::UID_INVALID);
+        EdmInterfaceCode::DISALLOWED_RUNNING_APPS), setData, reply, RUNNING_INVALID_USER),
+        EdmReturnErrCode::UID_INVALID);
     MessageParcel removeData;
     removeData.WriteStringVector(std::vector<std::string>{RUNNING_APP_X});
     EXPECT_EQ(edmMgr_->HandleDevicePolicyNew(POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::REMOVE),
