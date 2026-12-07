@@ -364,8 +364,8 @@ constexpr int32_t RUNNING_APPS_USER_ID = 100;
 
 /**
  * @tc.name: DisallowedRunningAppsSetRemoveParcelOrderTest
- * @tc.desc: Verify AddOrRemoveDisallowedRunningApps assembles funccode 1253 with SET/REMOVE and
- *           forwards the parcel packed in the 1249 precedent field order (InterfaceToken,
+ * @tc.desc: Verify AddOrRemoveDisallowedRunningApps assembles a NEW funcCode carrying policy code 1253
+ *           with SET/REMOVE and forwards the parcel packed in the 1249 precedent field order (InterfaceToken,
  *           Int32 userId, StringVector apps) unchanged to SendRequest.
  * @tc.type: FUNC
  */
@@ -397,6 +397,7 @@ HWTEST_F(VirtualManagerProxyTest, DisallowedRunningAppsSetRemoveParcelOrderTest,
     ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::SET),
         EdmInterfaceCode::DISALLOWED_RUNNING_APPS));
     ASSERT_EQ(FUNC_TO_NEW_FLAG(capturedCode), 1U);
+    ASSERT_TRUE(POLICY_FLAG(capturedCode));
     ASSERT_EQ(FUNC_TO_OPERATE(capturedCode), static_cast<uint32_t>(FuncOperateType::SET));
     ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_RUNNING_APPS));
     ASSERT_EQ(static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_RUNNING_APPS), 1253U);
@@ -423,7 +424,7 @@ HWTEST_F(VirtualManagerProxyTest, DisallowedRunningAppsSetRemoveParcelOrderTest,
 
 /**
  * @tc.name: DisallowedRunningAppsGetParcelReplyTest
- * @tc.desc: Verify GetDisallowedRunningApps(MessageParcel&) sends GET funccode 1253 and parses
+ * @tc.desc: Verify GetDisallowedRunningApps(MessageParcel&) sends a GET funcCode carrying policy code 1253 and parses
  *           the reply (Int32 errcode + StringVector) symmetric to the 1249 precedent.
  * @tc.type: FUNC
  */
@@ -448,6 +449,7 @@ HWTEST_F(VirtualManagerProxyTest, DisallowedRunningAppsGetParcelReplyTest, TestS
     ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::GET),
         EdmInterfaceCode::DISALLOWED_RUNNING_APPS));
     ASSERT_EQ(FUNC_TO_NEW_FLAG(capturedCode), 1U);
+    ASSERT_TRUE(POLICY_FLAG(capturedCode));
     ASSERT_EQ(FUNC_TO_OPERATE(capturedCode), static_cast<uint32_t>(FuncOperateType::GET));
     ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_RUNNING_APPS));
     ASSERT_EQ(apps.size(), 2U);
@@ -489,6 +491,7 @@ HWTEST_F(VirtualManagerProxyTest, DisallowedRunningAppsGetExplicitOverloadTest, 
     ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::GET),
         EdmInterfaceCode::DISALLOWED_RUNNING_APPS));
     ASSERT_EQ(FUNC_TO_NEW_FLAG(capturedCode), 1U);
+    ASSERT_TRUE(POLICY_FLAG(capturedCode));
     ASSERT_EQ(FUNC_TO_OPERATE(capturedCode), static_cast<uint32_t>(FuncOperateType::GET));
     ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::DISALLOWED_RUNNING_APPS));
     ASSERT_EQ(capturedToken, RUNNING_APPS_DESCRIPTOR);
@@ -545,6 +548,57 @@ HWTEST_F(VirtualManagerProxyTest, DisallowedRunningAppsGetIpcFailTest, TestSize.
     ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
     ASSERT_EQ(ret, 9200016);
     ASSERT_TRUE(apps.empty());
+}
+
+/**
+ * @tc.name: DisallowedRunningAppsSetBusinessErrorReplyTest
+ * @tc.desc: Successful IPC preserves business errors and normalizes SYSTEM_ABNORMALLY to EXECUTE_TIME_OUT.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, DisallowedRunningAppsSetBusinessErrorReplyTest, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(2)
+        .WillOnce(Invoke([](uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {
+            reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
+            return 0;
+        }))
+        .WillOnce(Invoke([](uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {
+            reply.WriteInt32(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+            return 0;
+        }));
+    MessageParcel setData;
+    EXPECT_EQ(virtualManagerProxy_->AddOrRemoveDisallowedRunningApps(setData, FuncOperateType::SET),
+        EdmReturnErrCode::EXECUTE_TIME_OUT);
+    MessageParcel removeData;
+    EXPECT_EQ(virtualManagerProxy_->AddOrRemoveDisallowedRunningApps(removeData, FuncOperateType::REMOVE),
+        EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: DisallowedRunningAppsGetBusinessErrorReplyTest
+ * @tc.desc: Successful IPC returns reply business errors without parsing a string vector.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, DisallowedRunningAppsGetBusinessErrorReplyTest, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(2)
+        .WillOnce(Invoke([](uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {
+            reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
+            return 0;
+        }))
+        .WillOnce(Invoke([](uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {
+            reply.WriteInt32(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+            return 0;
+        }));
+    std::vector<std::string> apps;
+    EXPECT_EQ(virtualManagerProxy_->GetDisallowedRunningApps(RUNNING_APPS_USER_ID, QueryPolicy::SELF, apps),
+        EdmReturnErrCode::EXECUTE_TIME_OUT);
+    EXPECT_TRUE(apps.empty());
+    EXPECT_EQ(virtualManagerProxy_->GetDisallowedRunningApps(RUNNING_APPS_USER_ID, QueryPolicy::ALL, apps),
+        EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    EXPECT_TRUE(apps.empty());
 }
 
 } // namespace TEST

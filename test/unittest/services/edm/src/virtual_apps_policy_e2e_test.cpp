@@ -308,7 +308,10 @@ std::shared_ptr<Admin> VirtualAppsPolicyE2ETest::MakeByodAdmin(const std::string
     adminInfo.permission_ = {E2E_VIRTUAL_PERMISSION};
     adminInfo.accessiblePolicies_ = accessiblePolicies;
     adminInfo.adminType_ = AdminType::BYOD;
-    return std::make_shared<ByodAdmin>(adminInfo);
+    auto admin = std::make_shared<ByodAdmin>(adminInfo);
+    /* ByodAdmin currently installs its default policy list in the constructor; restore the test input. */
+    admin->adminInfo_.accessiblePolicies_ = accessiblePolicies;
+    return admin;
 }
 
 void VirtualAppsPolicyE2ETest::InsertAdmins(const std::vector<std::shared_ptr<Admin>> &admins)
@@ -336,7 +339,10 @@ ErrCode VirtualAppsPolicyE2ETest::QueryViaService(uint32_t policyCode, int32_t q
     if (FAILED(innerRet)) {
         return static_cast<ErrCode>(innerRet);
     }
-    reply.ReadStringVector(&apps);
+    if (!reply.ReadStringVector(&apps)) {
+        apps.clear();
+        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+    }
     return ERR_OK;
 }
 
@@ -1351,7 +1357,7 @@ class VirtualRunningAppsPolicyE2ETest : public VirtualAppsPolicyE2ETest {
 public:
     static void TearDownTestSuite()
     {
-        DisallowedRunningAppsPlugin::DestroyPlugin();
+        /* Keep the once-initialized plugin alive for gtest_repeat and subsequent suites. */
         VirtualAppsPolicyE2ETest::TearDownTestSuite();
     }
 
@@ -1360,16 +1366,75 @@ protected:
     {
         VirtualAppsPolicyE2ETest::SetUp();
         ClearRunningPolicies();
-        ASSERT_TRUE(PluginManager::GetInstance()->AddPlugin(DisallowedRunningAppsPlugin::GetPlugin()));
+        auto pluginManager = PluginManager::GetInstance();
+        auto codeIt = pluginManager->pluginsCode_.find(EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
+        if (codeIt != pluginManager->pluginsCode_.end()) {
+            previousPluginByCode_ = codeIt->second;
+        }
+        auto nameIt = pluginManager->pluginsName_.find(RUNNING_POLICY);
+        if (nameIt != pluginManager->pluginsName_.end()) {
+            previousPluginByName_ = nameIt->second;
+        }
+        auto extensionIt = pluginManager->extensionPluginMap_.find(EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
+        hadExtensionMapEntry_ = extensionIt != pluginManager->extensionPluginMap_.end();
+        if (hadExtensionMapEntry_) {
+            previousExtensionCode_ = extensionIt->second;
+        }
+        auto strategyIt = pluginManager->executeStrategyMap_.find(EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
+        hadStrategyMapEntry_ = strategyIt != pluginManager->executeStrategyMap_.end();
+        if (hadStrategyMapEntry_) {
+            previousStrategyType_ = strategyIt->second;
+        }
+
+        activePlugin_ = previousPluginByCode_ != nullptr ? previousPluginByCode_ :
+            DisallowedRunningAppsPlugin::GetPlugin();
+        ASSERT_NE(activePlugin_, nullptr);
+        previousExtension_ = activePlugin_->GetExtensionPlugin();
+        previousStrategy_ = activePlugin_->GetExecuteStrategy();
+        activePlugin_->ResetExtensionPlugin();
+        activePlugin_->SetExecuteStrategy(std::make_shared<SingleExecuteStrategy>());
+        pluginManager->extensionPluginMap_.erase(EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
+        pluginManager->executeStrategyMap_.erase(EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
+        ASSERT_TRUE(pluginManager->AddPlugin(activePlugin_));
+        ASSERT_EQ(pluginManager->pluginsCode_[EdmInterfaceCode::DISALLOWED_RUNNING_APPS], activePlugin_);
+        ASSERT_EQ(pluginManager->pluginsName_[RUNNING_POLICY], activePlugin_);
     }
 
     void TearDown() override
     {
         ClearRunningPolicies();
         auto pluginManager = PluginManager::GetInstance();
-        pluginManager->pluginsCode_.erase(EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
-        pluginManager->pluginsName_.erase(RUNNING_POLICY);
+        if (activePlugin_ != nullptr) {
+            activePlugin_->SetExtensionPlugin(previousExtension_);
+            activePlugin_->SetExecuteStrategy(previousStrategy_);
+        }
+        RestorePluginRegistry(pluginManager);
         VirtualAppsPolicyE2ETest::TearDown();
+    }
+
+    void RestorePluginRegistry(const std::shared_ptr<PluginManager> &pluginManager)
+    {
+        uint32_t code = EdmInterfaceCode::DISALLOWED_RUNNING_APPS;
+        if (previousPluginByCode_ == nullptr) {
+            pluginManager->pluginsCode_.erase(code);
+        } else {
+            pluginManager->pluginsCode_[code] = previousPluginByCode_;
+        }
+        if (previousPluginByName_ == nullptr) {
+            pluginManager->pluginsName_.erase(RUNNING_POLICY);
+        } else {
+            pluginManager->pluginsName_[RUNNING_POLICY] = previousPluginByName_;
+        }
+        if (hadExtensionMapEntry_) {
+            pluginManager->extensionPluginMap_[code] = previousExtensionCode_;
+        } else {
+            pluginManager->extensionPluginMap_.erase(code);
+        }
+        if (hadStrategyMapEntry_) {
+            pluginManager->executeStrategyMap_[code] = previousStrategyType_;
+        } else {
+            pluginManager->executeStrategyMap_.erase(code);
+        }
     }
 
     void ClearRunningPolicies()
@@ -1379,26 +1444,26 @@ protected:
         }
         for (int32_t userId : {RUNNING_USER_100, RUNNING_USER_101}) {
             for (const auto &admin : {E2E_ADMIN_A, E2E_ADMIN_B}) {
-                policyMgr_->SetPolicy(admin, RUNNING_POLICY, "", "", userId);
+                EXPECT_EQ(policyMgr_->SetPolicy(admin, RUNNING_POLICY, "", "", userId), ERR_OK);
             }
-            policyMgr_->SetPolicy("", RUNNING_POLICY, "", "", userId);
+            EXPECT_EQ(policyMgr_->SetPolicy("", RUNNING_POLICY, "", "", userId), ERR_OK);
         }
     }
 
-    ErrCode RemoveRunningApps(const std::string &admin, std::vector<std::string> input, int32_t userId)
+    void ExpectAdminPolicyAbsent(const std::string &admin, int32_t userId)
     {
-        std::vector<std::string> currentData = ReadApps(admin, RUNNING_POLICY, userId);
-        std::vector<std::string> mergeData;
-        std::string othersMerge = OthersMergePolicyData(admin, RUNNING_POLICY, userId);
-        if (!othersMerge.empty()) {
-            ArrayStringSerializer::GetInstance()->Deserialize(othersMerge, mergeData);
-        }
-        VirtualAppsListSimulator simulator;
-        ErrCode ret = simulator.OnBasicRemovePolicy(input, currentData, mergeData, userId);
-        if (FAILED(ret)) {
-            return ret;
-        }
-        return StoreApps(admin, RUNNING_POLICY, currentData, mergeData, userId);
+        std::string policyValue;
+        EXPECT_EQ(policyMgr_->GetPolicy(admin, RUNNING_POLICY, policyValue, userId), ERR_EDM_POLICY_NOT_FIND);
+    }
+
+    ErrCode ChangeRunningAppsViaService(FuncOperateType operateType, const std::vector<std::string> &input,
+        int32_t userId)
+    {
+        MessageParcel data;
+        MessageParcel reply;
+        data.WriteStringVector(input);
+        return edmMgr_->HandleDevicePolicyNew(POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(operateType),
+            EdmInterfaceCode::DISALLOWED_RUNNING_APPS), data, reply, userId);
     }
 
     void RemoveRunningAdmin(const std::string &admin, int32_t userId)
@@ -1406,6 +1471,17 @@ protected:
         std::string policyValue = SerializeApps(ReadApps(admin, RUNNING_POLICY, userId));
         ASSERT_EQ(PluginManager::GetInstance()->RemoveAdminItem(admin, RUNNING_POLICY, policyValue, userId), ERR_OK);
     }
+
+private:
+    std::shared_ptr<IPlugin> previousPluginByCode_;
+    std::shared_ptr<IPlugin> previousPluginByName_;
+    std::shared_ptr<IPlugin> activePlugin_;
+    std::shared_ptr<IPlugin> previousExtension_;
+    std::shared_ptr<IPluginExecuteStrategy> previousStrategy_;
+    uint32_t previousExtensionCode_ = 0;
+    ExecuteStrategy previousStrategyType_ = ExecuteStrategy::SINGLE;
+    bool hadExtensionMapEntry_ = false;
+    bool hadStrategyMapEntry_ = false;
 };
 
 /**
@@ -1420,9 +1496,13 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsEmptyAndUnionQueryTest, Tes
         static_cast<int32_t>(QueryPolicy::ALL), true, apps, RUNNING_USER_100), ERR_OK);
     EXPECT_TRUE(apps.empty());
 
-    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
-    ASSERT_EQ(StoreApps(E2E_ADMIN_B, RUNNING_POLICY, {RUNNING_APP_X, RUNNING_APP_Y},
-        {RUNNING_APP_X, RUNNING_APP_Y}, RUNNING_USER_100), ERR_OK);
+    EXPECT_CALL(*bundleMgrMock_, GetNameForUid)
+        .WillOnce(DoAll(SetArgReferee<1>(E2E_ADMIN_A), Return(ERR_OK)))
+        .WillOnce(DoAll(SetArgReferee<1>(E2E_ADMIN_B), Return(ERR_OK)))
+        .WillRepeatedly(DoAll(SetArgReferee<1>(E2E_ADMIN_A), Return(ERR_OK)));
+    ASSERT_EQ(ChangeRunningAppsViaService(FuncOperateType::SET, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(ChangeRunningAppsViaService(FuncOperateType::SET, {RUNNING_APP_X, RUNNING_APP_Y},
+        RUNNING_USER_100), ERR_OK);
     apps.clear();
     ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
         static_cast<int32_t>(QueryPolicy::ALL), true, apps, RUNNING_USER_100), ERR_OK);
@@ -1440,8 +1520,8 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsEmptyAndUnionQueryTest, Tes
  */
 HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsMultiAccountIsolationTest, TestSize.Level1)
 {
-    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
-    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_Y}, {RUNNING_APP_Y}, RUNNING_USER_101), ERR_OK);
+    ASSERT_EQ(ChangeRunningAppsViaService(FuncOperateType::SET, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(ChangeRunningAppsViaService(FuncOperateType::SET, {RUNNING_APP_Y}, RUNNING_USER_101), ERR_OK);
     std::vector<std::string> apps100;
     std::vector<std::string> apps101;
     ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
@@ -1451,7 +1531,8 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsMultiAccountIsolationTest, 
     EXPECT_EQ(apps100, std::vector<std::string>{RUNNING_APP_X});
     EXPECT_EQ(apps101, std::vector<std::string>{RUNNING_APP_Y});
 
-    ASSERT_EQ(RemoveRunningApps(E2E_ADMIN_A, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(ChangeRunningAppsViaService(FuncOperateType::REMOVE, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    ExpectAdminPolicyAbsent(E2E_ADMIN_A, RUNNING_USER_100);
     apps100.clear();
     apps101.clear();
     ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
@@ -1474,7 +1555,7 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsAdminRemoveConvergenceTest,
     ASSERT_EQ(StoreApps(E2E_ADMIN_B, RUNNING_POLICY, {RUNNING_APP_X, RUNNING_APP_Y},
         {RUNNING_APP_X, RUNNING_APP_Y, RUNNING_APP_Z}, RUNNING_USER_100), ERR_OK);
     RemoveRunningAdmin(E2E_ADMIN_A, RUNNING_USER_100);
-    EXPECT_TRUE(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100).empty());
+    ExpectAdminPolicyAbsent(E2E_ADMIN_A, RUNNING_USER_100);
     std::vector<std::string> apps;
     ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
         static_cast<int32_t>(QueryPolicy::ALL), true, apps, RUNNING_USER_100), ERR_OK);
@@ -1546,9 +1627,12 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsPermissionAndPolicyAuthoriz
 
     EXPECT_CALL(*accessTokenMgrMock_, VerifyCallingPermission(_, StrEq(E2E_VIRTUAL_PERMISSION)))
         .WillRepeatedly(Return(true));
-    auto byodAdmin = MakeByodAdmin(E2E_ADMIN_BYOD, {PolicyName::POLICY_ALLOWED_INSTALL_APPS});
     EXPECT_CALL(*bundleMgrMock_, GetNameForUid).WillRepeatedly(DoAll(SetArgReferee<1>(E2E_ADMIN_BYOD),
         Return(ERR_OK)));
+    auto allowedByodAdmin = MakeByodAdmin(E2E_ADMIN_BYOD, {RUNNING_POLICY});
+    EXPECT_EQ(permissionCheckerMock_->CheckHandlePolicyPermission(FuncOperateType::SET, allowedByodAdmin,
+        RUNNING_POLICY, E2E_VIRTUAL_PERMISSION, RUNNING_USER_100), ERR_OK);
+    auto byodAdmin = MakeByodAdmin(E2E_ADMIN_BYOD, {PolicyName::POLICY_ALLOWED_INSTALL_APPS});
     EXPECT_EQ(permissionCheckerMock_->CheckHandlePolicyPermission(FuncOperateType::SET, byodAdmin, RUNNING_POLICY,
         E2E_VIRTUAL_PERMISSION, RUNNING_USER_100), EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED);
 }

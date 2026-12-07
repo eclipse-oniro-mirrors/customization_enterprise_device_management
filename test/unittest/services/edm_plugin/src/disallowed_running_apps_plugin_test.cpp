@@ -71,22 +71,34 @@ public:
     ErrCode SetOtherModulePolicy(const std::vector<std::string> &data, int32_t userId,
         std::vector<std::string> &failedData) override
     {
+        ++setCallCount_;
         lastSetData_ = data;
+        lastSetUserId_ = userId;
         externalData_ = data;
+        failedData = failedSetData_;
         return setRet_;
     }
 
     ErrCode RemoveOtherModulePolicy(const std::vector<std::string> &data, int32_t userId,
         std::vector<std::string> &failedData) override
     {
+        ++removeCallCount_;
         lastRemoveData_ = data;
+        lastRemoveUserId_ = userId;
         externalData_ = data;
+        failedData = failedRemoveData_;
         return removeRet_;
     }
 
     std::vector<std::string> lastSetData_;
     std::vector<std::string> lastRemoveData_;
     std::vector<std::string> externalData_;
+    std::vector<std::string> failedSetData_;
+    std::vector<std::string> failedRemoveData_;
+    int32_t lastSetUserId_ = -1;
+    int32_t lastRemoveUserId_ = -1;
+    uint32_t setCallCount_ = 0;
+    uint32_t removeCallCount_ = 0;
     ErrCode setRet_ = ERR_OK;
     ErrCode removeRet_ = ERR_OK;
 };
@@ -101,18 +113,19 @@ class DisallowedRunningAppsPluginTest : public testing::Test {};
  */
 HWTEST_F(DisallowedRunningAppsPluginTest, InitPluginAttributeTest, TestSize.Level1)
 {
-    DisallowedRunningAppsPlugin plugin;
+    auto plugin = std::make_shared<DisallowedRunningAppsPlugin>();
     auto pluginTemplate = std::make_shared<IPluginTemplate<DisallowedRunningAppsPlugin,
         std::vector<std::string>>>();
-    plugin.InitPlugin(pluginTemplate);
+    pluginTemplate->SetInstance(plugin);
+    plugin->InitPlugin(pluginTemplate);
     EXPECT_EQ(pluginTemplate->GetCode(), EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
     EXPECT_EQ(EdmConstants::PolicyCode::DISALLOWED_RUNNING_APPS, 45U);
     EXPECT_EQ(pluginTemplate->GetPolicyName(), PolicyName::POLICY_DISALLOWED_RUNNING_APPS);
     EXPECT_TRUE(pluginTemplate->NeedSavePolicy());
     EXPECT_EQ(pluginTemplate->GetPermission(FuncOperateType::SET, IPlugin::PermissionType::SUPER_DEVICE_ADMIN,
         EdmConstants::PERMISSION_TAG_VERSION_12), EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL);
-    EXPECT_EQ(plugin.maxListSize_, EdmConstants::APPID_MAX_SIZE);
-    EXPECT_EQ(plugin.overMaxReturnErrCode_, EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
+    EXPECT_EQ(plugin->maxListSize_, EdmConstants::APPID_MAX_SIZE);
+    EXPECT_EQ(plugin->overMaxReturnErrCode_, EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
 }
 
 /**
@@ -137,6 +150,8 @@ HWTEST_F(DisallowedRunningAppsPluginTest, SetDeduplicateTest, TestSize.Level1)
     EXPECT_EQ(currentData, Sorted({APP_A, APP_B}));
     EXPECT_EQ(mergeData, Sorted({APP_A, APP_B}));
     EXPECT_EQ(plugin.lastSetData_, Sorted({APP_A, APP_B}));
+    EXPECT_EQ(plugin.setCallCount_, 1U);
+    EXPECT_EQ(plugin.lastSetUserId_, 100);
 }
 
 /**
@@ -153,6 +168,8 @@ HWTEST_F(DisallowedRunningAppsPluginTest, SetMultiAdminUnionTest, TestSize.Level
     std::vector<std::string> input = {APP_A, APP_B};
     EXPECT_EQ(plugin.OnBasicSetPolicy(input, currentData, otherAdmins, 100), ERR_OK);
     EXPECT_EQ(plugin.lastSetData_, std::vector<std::string>{APP_B});
+    EXPECT_EQ(plugin.setCallCount_, 1U);
+    EXPECT_EQ(plugin.lastSetUserId_, 100);
     EXPECT_EQ(currentData, Sorted({APP_A, APP_B}));
     EXPECT_EQ(otherAdmins, Sorted({APP_A, APP_B}));
 }
@@ -173,6 +190,7 @@ HWTEST_F(DisallowedRunningAppsPluginTest, SetInputOverLimitTest, TestSize.Level1
         EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
     EXPECT_EQ(currentData, std::vector<std::string>{APP_A});
     EXPECT_EQ(mergeData, std::vector<std::string>{APP_A});
+    EXPECT_EQ(plugin.setCallCount_, 0U);
 }
 
 /**
@@ -196,6 +214,9 @@ HWTEST_F(DisallowedRunningAppsPluginTest, SetDuplicateInputAfterParserTest, Test
     EXPECT_EQ(plugin.OnBasicSetPolicy(input, currentData, mergeData, 100), ERR_OK);
     EXPECT_EQ(currentData, std::vector<std::string>{APP_A});
     EXPECT_EQ(mergeData, std::vector<std::string>{APP_A});
+    EXPECT_EQ(plugin.setCallCount_, 1U);
+    EXPECT_EQ(plugin.lastSetData_, std::vector<std::string>{APP_A});
+    EXPECT_EQ(plugin.lastSetUserId_, 100);
 }
 
 /**
@@ -215,6 +236,7 @@ HWTEST_F(DisallowedRunningAppsPluginTest, SetMergedOverLimitTest, TestSize.Level
         EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
     EXPECT_TRUE(currentData.empty());
     EXPECT_EQ(mergeData, originalMerge);
+    EXPECT_EQ(plugin.setCallCount_, 0U);
 }
 
 /**
@@ -233,6 +255,7 @@ HWTEST_F(DisallowedRunningAppsPluginTest, SetEmptyNoopTest, TestSize.Level1)
     EXPECT_EQ(currentData, std::vector<std::string>{APP_A});
     EXPECT_EQ(mergeData, std::vector<std::string>{APP_A});
     EXPECT_TRUE(plugin.lastSetData_.empty());
+    EXPECT_EQ(plugin.setCallCount_, 0U);
 }
 
 /**
@@ -252,6 +275,9 @@ HWTEST_F(DisallowedRunningAppsPluginTest, SetBusinessParameterFailureTest, TestS
         EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
     EXPECT_TRUE(currentData.empty());
     EXPECT_TRUE(mergeData.empty());
+    EXPECT_EQ(plugin.setCallCount_, 1U);
+    EXPECT_EQ(plugin.lastSetData_, std::vector<std::string>{APP_A});
+    EXPECT_EQ(plugin.lastSetUserId_, 100);
 }
 
 /**
@@ -270,6 +296,8 @@ HWTEST_F(DisallowedRunningAppsPluginTest, SetExecuteFailureAtomicTest, TestSize.
     EXPECT_EQ(plugin.OnBasicSetPolicy(input, currentData, mergeData, 100),
         EdmReturnErrCode::EXECUTE_TIME_OUT);
     EXPECT_EQ(plugin.externalData_, std::vector<std::string>{APP_A});
+    EXPECT_EQ(plugin.setCallCount_, 1U);
+    EXPECT_EQ(plugin.lastSetUserId_, 100);
     EXPECT_EQ(currentData, std::vector<std::string>{APP_B});
     EXPECT_EQ(mergeData, std::vector<std::string>{APP_B});
 }
@@ -290,6 +318,8 @@ HWTEST_F(DisallowedRunningAppsPluginTest, RemoveSingleEntryTest, TestSize.Level1
     EXPECT_EQ(currentData, std::vector<std::string>{APP_B});
     EXPECT_EQ(otherAdmins, std::vector<std::string>{APP_B});
     EXPECT_EQ(plugin.lastRemoveData_, std::vector<std::string>{APP_A});
+    EXPECT_EQ(plugin.removeCallCount_, 1U);
+    EXPECT_EQ(plugin.lastRemoveUserId_, 100);
 }
 
 /**
@@ -308,6 +338,7 @@ HWTEST_F(DisallowedRunningAppsPluginTest, RemoveKeptByOtherAdminTest, TestSize.L
     EXPECT_TRUE(currentData.empty());
     EXPECT_EQ(otherAdmins, std::vector<std::string>{APP_A});
     EXPECT_TRUE(plugin.lastRemoveData_.empty());
+    EXPECT_EQ(plugin.removeCallCount_, 0U);
 }
 
 /**
@@ -328,6 +359,7 @@ HWTEST_F(DisallowedRunningAppsPluginTest, RemoveAbsentAndEmptyTest, TestSize.Lev
     EXPECT_EQ(currentData, std::vector<std::string>{APP_A});
     EXPECT_EQ(mergeData, std::vector<std::string>{APP_A});
     EXPECT_TRUE(plugin.lastRemoveData_.empty());
+    EXPECT_EQ(plugin.removeCallCount_, 0U);
 }
 
 /**
@@ -346,6 +378,7 @@ HWTEST_F(DisallowedRunningAppsPluginTest, RemoveInputOverLimitTest, TestSize.Lev
         EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
     EXPECT_EQ(currentData, std::vector<std::string>{APP_A});
     EXPECT_EQ(mergeData, std::vector<std::string>{APP_A});
+    EXPECT_EQ(plugin.removeCallCount_, 0U);
 }
 
 /**
@@ -359,13 +392,15 @@ HWTEST_F(DisallowedRunningAppsPluginTest, RemoveFailureAtomicTest, TestSize.Leve
     InitStorageAttributes(plugin);
     plugin.removeRet_ = EdmReturnErrCode::EXECUTE_TIME_OUT;
     std::vector<std::string> currentData = {APP_A};
-    std::vector<std::string> mergeData = {APP_A};
+    std::vector<std::string> mergeData;
     std::vector<std::string> input = {APP_A};
     EXPECT_EQ(plugin.OnBasicRemovePolicy(input, currentData, mergeData, 100),
         EdmReturnErrCode::EXECUTE_TIME_OUT);
     EXPECT_EQ(plugin.externalData_, std::vector<std::string>{APP_A});
+    EXPECT_EQ(plugin.removeCallCount_, 1U);
+    EXPECT_EQ(plugin.lastRemoveUserId_, 100);
     EXPECT_EQ(currentData, std::vector<std::string>{APP_A});
-    EXPECT_EQ(mergeData, std::vector<std::string>{APP_A});
+    EXPECT_TRUE(mergeData.empty());
 }
 
 /**
@@ -381,7 +416,147 @@ HWTEST_F(DisallowedRunningAppsPluginTest, AdminRemoveDifferenceTest, TestSize.Le
     std::vector<std::string> remainingData = {APP_B, APP_C};
     EXPECT_EQ(plugin.OnBasicAdminRemove(ADMIN_A, removedData, remainingData, 100), ERR_OK);
     EXPECT_EQ(plugin.lastRemoveData_, std::vector<std::string>{APP_A});
+    EXPECT_EQ(plugin.removeCallCount_, 1U);
+    EXPECT_EQ(plugin.lastRemoveUserId_, 100);
     EXPECT_EQ(remainingData, Sorted({APP_B, APP_C}));
+}
+
+/**
+ * @tc.name: SetNoGlobalDeltaTest
+ * @tc.desc: An app already owned by another admin updates only the current admin and is not delivered again.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedRunningAppsPluginTest, SetNoGlobalDeltaTest, TestSize.Level1)
+{
+    RunningAppsHookRecorder plugin;
+    InitStorageAttributes(plugin);
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData = {APP_A};
+    std::vector<std::string> input = {APP_A};
+    EXPECT_EQ(plugin.OnBasicSetPolicy(input, currentData, mergeData, 100), ERR_OK);
+    EXPECT_EQ(currentData, std::vector<std::string>{APP_A});
+    EXPECT_EQ(mergeData, std::vector<std::string>{APP_A});
+    EXPECT_EQ(plugin.setCallCount_, 0U);
+}
+
+/**
+ * @tc.name: SetPartialFailureTest
+ * @tc.desc: Successfully delivered additions are saved while failed additions are excluded.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedRunningAppsPluginTest, SetPartialFailureTest, TestSize.Level1)
+{
+    RunningAppsHookRecorder plugin;
+    InitStorageAttributes(plugin);
+    plugin.failedSetData_ = {APP_A};
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    std::vector<std::string> input = {APP_A, APP_B};
+    EXPECT_EQ(plugin.OnBasicSetPolicy(input, currentData, mergeData, 100), ERR_OK);
+    EXPECT_EQ(currentData, std::vector<std::string>{APP_B});
+    EXPECT_EQ(mergeData, std::vector<std::string>{APP_B});
+    EXPECT_EQ(plugin.setCallCount_, 1U);
+    EXPECT_EQ(plugin.lastSetData_, Sorted({APP_A, APP_B}));
+    EXPECT_EQ(plugin.lastSetUserId_, 100);
+}
+
+/**
+ * @tc.name: RemovePartialFailureTest
+ * @tc.desc: Failed removals remain in the current and merged lists without other admins.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedRunningAppsPluginTest, RemovePartialFailureTest, TestSize.Level1)
+{
+    RunningAppsHookRecorder plugin;
+    InitStorageAttributes(plugin);
+    plugin.failedRemoveData_ = {APP_A};
+    std::vector<std::string> currentData = {APP_A, APP_B};
+    std::vector<std::string> mergeData;
+    std::vector<std::string> input = {APP_A, APP_B};
+    EXPECT_EQ(plugin.OnBasicRemovePolicy(input, currentData, mergeData, 100), ERR_OK);
+    EXPECT_EQ(currentData, std::vector<std::string>{APP_A});
+    EXPECT_EQ(mergeData, std::vector<std::string>{APP_A});
+    EXPECT_EQ(plugin.removeCallCount_, 1U);
+    EXPECT_EQ(plugin.lastRemoveData_, Sorted({APP_A, APP_B}));
+    EXPECT_EQ(plugin.lastRemoveUserId_, 100);
+}
+
+/**
+ * @tc.name: AdminRemoveFailureTest
+ * @tc.desc: Admin removal propagates the downstream error, payload and account ID.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedRunningAppsPluginTest, AdminRemoveFailureTest, TestSize.Level1)
+{
+    RunningAppsHookRecorder plugin;
+    InitStorageAttributes(plugin);
+    plugin.removeRet_ = EdmReturnErrCode::EXECUTE_TIME_OUT;
+    std::vector<std::string> removedData = {APP_A};
+    std::vector<std::string> remainingData;
+    EXPECT_EQ(plugin.OnBasicAdminRemove(ADMIN_A, removedData, remainingData, 100),
+        EdmReturnErrCode::EXECUTE_TIME_OUT);
+    EXPECT_EQ(plugin.removeCallCount_, 1U);
+    EXPECT_EQ(plugin.lastRemoveData_, std::vector<std::string>{APP_A});
+    EXPECT_EQ(plugin.lastRemoveUserId_, 100);
+}
+
+/**
+ * @tc.name: SetInputExactLimitTest
+ * @tc.desc: Exactly 200 input entries are accepted and delivered once.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedRunningAppsPluginTest, SetInputExactLimitTest, TestSize.Level1)
+{
+    RunningAppsHookRecorder plugin;
+    InitStorageAttributes(plugin);
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    std::vector<std::string> input = MakeApps(EdmConstants::APPID_MAX_SIZE, FILL_PREFIX);
+    EXPECT_EQ(plugin.OnBasicSetPolicy(input, currentData, mergeData, 100), ERR_OK);
+    EXPECT_EQ(currentData.size(), EdmConstants::APPID_MAX_SIZE);
+    EXPECT_EQ(mergeData.size(), EdmConstants::APPID_MAX_SIZE);
+    EXPECT_EQ(plugin.setCallCount_, 1U);
+    EXPECT_EQ(plugin.lastSetData_, input);
+    EXPECT_EQ(plugin.lastSetUserId_, 100);
+}
+
+/**
+ * @tc.name: SetMergedExactLimitTest
+ * @tc.desc: A merged list containing exactly 200 entries is accepted.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedRunningAppsPluginTest, SetMergedExactLimitTest, TestSize.Level1)
+{
+    RunningAppsHookRecorder plugin;
+    InitStorageAttributes(plugin);
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData = MakeApps(EdmConstants::APPID_MAX_SIZE - 1, FILL_PREFIX);
+    std::vector<std::string> input = {APP_A};
+    EXPECT_EQ(plugin.OnBasicSetPolicy(input, currentData, mergeData, 100), ERR_OK);
+    EXPECT_EQ(currentData, std::vector<std::string>{APP_A});
+    EXPECT_EQ(mergeData.size(), EdmConstants::APPID_MAX_SIZE);
+    EXPECT_EQ(plugin.setCallCount_, 1U);
+    EXPECT_EQ(plugin.lastSetData_, std::vector<std::string>{APP_A});
+}
+
+/**
+ * @tc.name: RemoveInputExactLimitTest
+ * @tc.desc: Exactly 200 remove entries are accepted and delivered once.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedRunningAppsPluginTest, RemoveInputExactLimitTest, TestSize.Level1)
+{
+    RunningAppsHookRecorder plugin;
+    InitStorageAttributes(plugin);
+    std::vector<std::string> input = MakeApps(EdmConstants::APPID_MAX_SIZE, FILL_PREFIX);
+    std::vector<std::string> currentData = input;
+    std::vector<std::string> mergeData;
+    EXPECT_EQ(plugin.OnBasicRemovePolicy(input, currentData, mergeData, 100), ERR_OK);
+    EXPECT_TRUE(currentData.empty());
+    EXPECT_TRUE(mergeData.empty());
+    EXPECT_EQ(plugin.removeCallCount_, 1U);
+    EXPECT_EQ(plugin.lastRemoveData_.size(), EdmConstants::APPID_MAX_SIZE);
+    EXPECT_EQ(plugin.lastRemoveUserId_, 100);
 }
 
 /**
