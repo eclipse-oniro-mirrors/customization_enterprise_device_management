@@ -270,9 +270,12 @@ HWTEST_F(TelephonyManagerProxyTest, TestGetCallPolicyNumbersSuc, TestSize.Level1
     std::vector<std::string> numbers;
     EXPECT_CALL(*object_, SendRequest(_, _, _, _))
     .Times(1)
-    .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestSetPolicy));
+    .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestGetCallPolicyNumbers));
     int32_t ret = telephonyManagerProxy->GetCallPolicyNumbers(data, numbers);
     ASSERT_TRUE(ret == ERR_OK);
+    ASSERT_EQ(numbers.size(), static_cast<size_t>(2));
+    ASSERT_EQ(numbers[0], "1111111");
+    ASSERT_EQ(numbers[1], "2222222");
 }
 
 /**
