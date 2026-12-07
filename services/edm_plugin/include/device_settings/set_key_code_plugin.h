@@ -16,6 +16,10 @@
 #ifndef ENTERPRISE_DEVICE_MANAGEMENT_SET_KEY_CODE_PLUGIN_H
 #define ENTERPRISE_DEVICE_MANAGEMENT_SET_KEY_CODE_PLUGIN_H
 
+#include <string>
+#include <unordered_map>
+#include <vector>
+
 #include "iplugin.h"
 #include "iplugin_event_subscribe_manager.h"
 #include "key_code.h"
@@ -39,10 +43,23 @@ public:
         const std::string &mergeJsonData, int32_t userId) override;
     void OnAdminRemoveDone(const std::string &adminName, const std::string &currentJsonData,
         int32_t userId) override {};
+    ErrCode GetOthersMergePolicyData(const std::string &adminName, int32_t userId,
+        std::string &othersMergePolicyData) override;
     ErrCode SetOtherModulePolicy(std::vector<KeyCustomization> &keyCustomization);
     void OnOtherServiceStartForAdmin(const std::string &adminName, int32_t userId) override;
     bool SubscribeEvent() override;
     bool UnsubscribeEvent() override;
+
+private:
+    static constexpr const char *KEY_CODE_JSON_KEY = "keyCode";
+    static constexpr const char *KEY_POLICY_JSON_KEY = "keyPolicy";
+
+    bool DeserializeKeyCustomizations(const std::string &jsonString, std::vector<KeyCustomization> &out);
+    bool SerializeKeyCustomizations(const std::vector<KeyCustomization> &in, std::string &jsonString);
+    bool MergeKeyCustomizations(const std::vector<std::vector<KeyCustomization>> &data,
+        std::vector<KeyCustomization> &result);
+    ErrCode MergeAdminKeyPolicies(std::unordered_map<std::string, std::string> adminValues,
+        const std::string &excludeAdmin, std::string &outPolicy);
 };
 } // namespace EDM
 } // namespace OHOS

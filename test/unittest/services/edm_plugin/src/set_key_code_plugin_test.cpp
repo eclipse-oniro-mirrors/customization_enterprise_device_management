@@ -206,6 +206,20 @@ HWTEST_F(SetKeyCodePluginTest, TestOnRemovePolicyWithExtendedKeyCode, TestSize.L
     EXPECT_EQ(ret, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
 }
 
+/**
+ * @tc.name: TestGetOthersMergePolicyData
+ * @tc.desc: GetOthersMergePolicyData with no other admin data returns OK and empty string.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetKeyCodePluginTest, TestGetOthersMergePolicyData, TestSize.Level1)
+{
+    SetKeyCodePlugin plugin;
+    std::string othersMergePolicyData;
+    ErrCode ret = plugin.GetOthersMergePolicyData("testAdmin", DEFAULT_USER_ID, othersMergePolicyData);
+    EXPECT_EQ(ret, ERR_OK);
+    EXPECT_TRUE(othersMergePolicyData.empty());
+}
+
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS
