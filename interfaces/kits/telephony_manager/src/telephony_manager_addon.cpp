@@ -371,19 +371,19 @@ napi_value TelephonyManagerAddon::AddSendSmsPolicyNumbers(napi_env env, napi_cal
     napi_value thisArg = nullptr;
     void *data = nullptr;
     NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisArg, &data));
-    ASSERT_AND_THROW_PARAM_ERROR(env, argc >= ARGS_SIZE_TWO, "parameter count error");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, argc >= ARGS_SIZE_TWO, "parameter count error");
     bool hasPolicy = MatchValueType(env, argv[ARR_INDEX_ZERO], napi_number);
-    ASSERT_AND_THROW_PARAM_ERROR(env, hasPolicy, "The first parameter must be Policy.");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, hasPolicy, "The first parameter must be Policy.");
     bool hasNumbers = MatchValueType(env, argv[ARR_INDEX_ONE], napi_object);
-    ASSERT_AND_THROW_PARAM_ERROR(env, hasNumbers, "The second parameter must be numbers.");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, hasNumbers, "The second parameter must be numbers.");
 
     int32_t policy = -1;
-    ASSERT_AND_THROW_PARAM_ERROR(env, ParseInt(env, policy, argv[ARR_INDEX_ZERO]),
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, ParseInt(env, policy, argv[ARR_INDEX_ZERO]),
         "policy param error");
     std::vector<std::string> numbers;
-    ASSERT_AND_THROW_PARAM_ERROR(env, ParseStringArray(env, numbers, argv[ARR_INDEX_ONE]),
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, ParseStringArray(env, numbers, argv[ARR_INDEX_ONE]),
         "numbers param error");
-    ASSERT_AND_THROW_PARAM_ERROR(env, CheckVectorStringLength(numbers), "string length is limit");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, CheckVectorStringLength(numbers), "string length is limit");
 
     int32_t ret = TelephonyManagerProxy::GetTelephonyManagerProxy()->AddSmsPolicyNumbers(
         EdmConstants::SmsPolicy::OUTGOING, policy, numbers);
@@ -407,19 +407,19 @@ napi_value TelephonyManagerAddon::RemoveSendSmsPolicyNumbers(napi_env env, napi_
     napi_value thisArg = nullptr;
     void *data = nullptr;
     NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisArg, &data));
-    ASSERT_AND_THROW_PARAM_ERROR(env, argc >= ARGS_SIZE_TWO, "parameter count error");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, argc >= ARGS_SIZE_TWO, "parameter count error");
     bool hasPolicy = MatchValueType(env, argv[ARR_INDEX_ZERO], napi_number);
-    ASSERT_AND_THROW_PARAM_ERROR(env, hasPolicy, "The first parameter must be Policy.");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, hasPolicy, "The first parameter must be Policy.");
     bool hasNumbers = MatchValueType(env, argv[ARR_INDEX_ONE], napi_object);
-    ASSERT_AND_THROW_PARAM_ERROR(env, hasNumbers, "The second parameter must be numbers.");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, hasNumbers, "The second parameter must be numbers.");
 
     int32_t policy = -1;
-    ASSERT_AND_THROW_PARAM_ERROR(env, ParseInt(env, policy, argv[ARR_INDEX_ZERO]),
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, ParseInt(env, policy, argv[ARR_INDEX_ZERO]),
         "policy param error");
     std::vector<std::string> numbers;
-    ASSERT_AND_THROW_PARAM_ERROR(env, ParseStringArray(env, numbers, argv[ARR_INDEX_ONE]),
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, ParseStringArray(env, numbers, argv[ARR_INDEX_ONE]),
         "numbers param error");
-    ASSERT_AND_THROW_PARAM_ERROR(env, CheckVectorStringLength(numbers), "string length is limit");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, CheckVectorStringLength(numbers), "string length is limit");
 
     int32_t ret = TelephonyManagerProxy::GetTelephonyManagerProxy()->RemoveSmsPolicyNumbers(
         EdmConstants::SmsPolicy::OUTGOING, policy, numbers);
@@ -494,19 +494,19 @@ napi_value TelephonyManagerAddon::AddReceiveSmsPolicyNumbers(napi_env env, napi_
     napi_value thisArg = nullptr;
     void *data = nullptr;
     NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisArg, &data));
-    ASSERT_AND_THROW_PARAM_ERROR(env, argc >= ARGS_SIZE_TWO, "parameter count error");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, argc >= ARGS_SIZE_TWO, "parameter count error");
     bool hasPolicy = MatchValueType(env, argv[ARR_INDEX_ZERO], napi_number);
-    ASSERT_AND_THROW_PARAM_ERROR(env, hasPolicy, "The first parameter must be Policy.");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, hasPolicy, "The first parameter must be Policy.");
     bool hasNumbers = MatchValueType(env, argv[ARR_INDEX_ONE], napi_object);
-    ASSERT_AND_THROW_PARAM_ERROR(env, hasNumbers, "The second parameter must be numbers.");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, hasNumbers, "The second parameter must be numbers.");
 
     int32_t policy = -1;
-    ASSERT_AND_THROW_PARAM_ERROR(env, ParseInt(env, policy, argv[ARR_INDEX_ZERO]),
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, ParseInt(env, policy, argv[ARR_INDEX_ZERO]),
         "policy param error");
     std::vector<std::string> numbers;
-    ASSERT_AND_THROW_PARAM_ERROR(env, ParseStringArray(env, numbers, argv[ARR_INDEX_ONE]),
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, ParseStringArray(env, numbers, argv[ARR_INDEX_ONE]),
         "numbers param error");
-    ASSERT_AND_THROW_PARAM_ERROR(env, CheckVectorStringLength(numbers), "string length is limit");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, CheckVectorStringLength(numbers), "string length is limit");
 
     int32_t ret = TelephonyManagerProxy::GetTelephonyManagerProxy()->AddSmsPolicyNumbers(
         EdmConstants::SmsPolicy::INCOMING, policy, numbers);
@@ -530,19 +530,19 @@ napi_value TelephonyManagerAddon::RemoveReceiveSmsPolicyNumbers(napi_env env, na
     napi_value thisArg = nullptr;
     void *data = nullptr;
     NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisArg, &data));
-    ASSERT_AND_THROW_PARAM_ERROR(env, argc >= ARGS_SIZE_TWO, "parameter count error");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, argc >= ARGS_SIZE_TWO, "parameter count error");
     bool hasPolicy = MatchValueType(env, argv[ARR_INDEX_ZERO], napi_number);
-    ASSERT_AND_THROW_PARAM_ERROR(env, hasPolicy, "The first parameter must be Policy.");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, hasPolicy, "The first parameter must be Policy.");
     bool hasNumbers = MatchValueType(env, argv[ARR_INDEX_ONE], napi_object);
-    ASSERT_AND_THROW_PARAM_ERROR(env, hasNumbers, "The second parameter must be numbers.");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, hasNumbers, "The second parameter must be numbers.");
 
     int32_t policy = -1;
-    ASSERT_AND_THROW_PARAM_ERROR(env, ParseInt(env, policy, argv[ARR_INDEX_ZERO]),
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, ParseInt(env, policy, argv[ARR_INDEX_ZERO]),
         "policy param error");
     std::vector<std::string> numbers;
-    ASSERT_AND_THROW_PARAM_ERROR(env, ParseStringArray(env, numbers, argv[ARR_INDEX_ONE]),
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, ParseStringArray(env, numbers, argv[ARR_INDEX_ONE]),
         "numbers param error");
-    ASSERT_AND_THROW_PARAM_ERROR(env, CheckVectorStringLength(numbers), "string length is limit");
+    ASSERT_AND_THROW_PARAM_ERROR_AFTER_API24(env, CheckVectorStringLength(numbers), "string length is limit");
 
     int32_t ret = TelephonyManagerProxy::GetTelephonyManagerProxy()->RemoveSmsPolicyNumbers(
         EdmConstants::SmsPolicy::INCOMING, policy, numbers);
