@@ -20,7 +20,6 @@
 #include <string>
 
 #include "application_instance.h"
-#include "ashmem.h"
 #include "array_odd_burn_usb_device_serializer.h"
 #include "bundle_storage_info.h"
 #include "domain_filter_rule.h"
@@ -179,38 +178,6 @@ int EnterpriseDeviceMgrStubMock::InvokeSendRequestSetPolicy(uint32_t code, Messa
     GTEST_LOG_(INFO) << "mock EnterpriseDeviceMgrStubMock InvokeSendRequestGetPolicy code :" << code;
     code_ = code;
     reply.WriteInt32(ERR_OK);
-    return 0;
-}
-
-int EnterpriseDeviceMgrStubMock::InvokeSendRequestGetCallPolicyNumbers(uint32_t code, MessageParcel &data,
-    MessageParcel &reply, MessageOption &option)
-{
-    GTEST_LOG_(INFO) << "mock EnterpriseDeviceMgrStubMock InvokeSendRequestGetCallPolicyNumbers code :" << code;
-    code_ = code;
-    std::vector<std::string> numbers = {"1111111", "2222222"};
-    MessageParcel tempParcel;
-    (void)tempParcel.SetMaxCapacity(EdmConstants::MAX_PARCEL_CAPACITY_OF_ASHMEM);
-    if (!tempParcel.WriteStringVector(numbers)) {
-        reply.WriteInt32(ERR_OK);
-        reply.WriteInt32(0);
-        return 0;
-    }
-    size_t dataSize = tempParcel.GetDataSize();
-    sptr<Ashmem> ashmem = Ashmem::CreateAshmem("TestCallPolicyNumberList", dataSize);
-    if (ashmem == nullptr || !ashmem->MapReadAndWriteAshmem()) {
-        reply.WriteInt32(ERR_OK);
-        reply.WriteInt32(0);
-        return 0;
-    }
-    int32_t offset = 0;
-    if (!ashmem->WriteToAshmem(reinterpret_cast<uint8_t *>(tempParcel.GetData()), dataSize, offset)) {
-        reply.WriteInt32(ERR_OK);
-        reply.WriteInt32(0);
-        return 0;
-    }
-    reply.WriteInt32(ERR_OK);
-    reply.WriteInt32(static_cast<int32_t>(dataSize));
-    reply.WriteAshmem(ashmem);
     return 0;
 }
 

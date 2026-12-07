@@ -286,9 +286,6 @@ public:
     int InvokeSendRequestGetCallLogsInvalidSize(uint32_t code, MessageParcel &data,
         MessageParcel &reply, MessageOption &option);
 
-    int InvokeSendRequestGetCallPolicyNumbers(uint32_t code, MessageParcel &data,
-        MessageParcel &reply, MessageOption &option);
-
     int InvokeSendRequestGetBundleStatsInfos(uint32_t code, MessageParcel &data,
         MessageParcel &reply, MessageOption &option);
 
