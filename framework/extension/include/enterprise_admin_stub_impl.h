@@ -63,6 +63,7 @@ public:
     bool OnUnmountExternalStorageDevice(const ExternalStorageDeviceInfo &deviceInfo) override;
     bool OnPasswordFailed(int32_t cumulativeFailedCount, int32_t userId) override;
     bool OnNotificationReceived(const NotificationReceivedInfo &info) override;
+    bool OnNetworkInterfaceStateChange(const std::string &interfaceName, int32_t state) override;
 
     bool OnSmsReceived(const SmsReceiveInfo &smsInfo) override;
 

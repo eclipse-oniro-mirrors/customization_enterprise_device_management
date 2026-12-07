@@ -77,6 +77,8 @@ public:
 #endif
     int32_t GetSharedPathList(std::vector<PathSharedData> &sharedList);
     int32_t ClearDnsCache(MessageParcel &data);
+    int32_t SetNetworkInterfaceState(MessageParcel &data);
+    int32_t GetNetworkInterfaceState(MessageParcel &data, MessageParcel &reply, int32_t &state);
 private:
     static std::shared_ptr<NetworkManagerProxy> instance_;
     static std::once_flag flag_;

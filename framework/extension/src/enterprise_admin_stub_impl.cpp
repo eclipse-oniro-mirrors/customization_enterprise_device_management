@@ -139,6 +139,17 @@ bool EnterpriseAdminStubImpl::OnDeviceBootCompleted()
     return true;
 }
 
+bool EnterpriseAdminStubImpl::OnNetworkInterfaceStateChange(const std::string &interfaceName, int32_t state)
+{
+    EDMLOGI("EnterpriseAdminStubImpl::OnNetworkInterfaceStateChange");
+    auto extension = extension_.lock();
+    if (extension == nullptr) {
+        return false;
+    }
+    extension->OnNetworkInterfaceStateChange(interfaceName, state);
+    return true;
+}
+
 bool EnterpriseAdminStubImpl::OnAdminPolicyChanged(const PolicyChangedEvent &policyChangedEvent)
 {
     auto extension = extension_.lock();

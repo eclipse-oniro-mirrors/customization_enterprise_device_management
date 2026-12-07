@@ -45,6 +45,8 @@ private:
     void InitAccountHandleFuncs();
     void InitKioskHandleFuncs();
     void InitOtherHandleFuncs();
+    void InitSystemEventHandleFuncs();
+    void InitNotifyEventHandleFuncs();
 
     bool OnAdminInner(uint32_t code, MessageParcel& data, MessageParcel& reply);
     bool OnBundleInner(uint32_t code, MessageParcel& data, MessageParcel& reply);
@@ -63,6 +65,7 @@ private:
     bool OnUsbDeviceAddedInner(uint32_t code, MessageParcel& data, MessageParcel& reply);
     bool OnPasswordFailedInner(uint32_t code, MessageParcel& data, MessageParcel& reply);
     bool OnNotificationReceivedInner(uint32_t code, MessageParcel& data, MessageParcel& reply);
+    bool OnNetworkInterfaceStateChangeInner(uint32_t code, MessageParcel& data, MessageParcel& reply);
     bool OnSmsReceivedInner(uint32_t code, MessageParcel& data, MessageParcel& reply);
 
     std::unordered_map<uint32_t, HandleFunc> handleFuncMap_;

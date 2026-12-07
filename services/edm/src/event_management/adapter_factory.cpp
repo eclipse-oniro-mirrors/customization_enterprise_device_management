@@ -20,6 +20,9 @@
 #include "edm_log.h"
 #include "notification_event_source_adapter.h"
 #include "null_event_adapter.h"
+#ifdef NET_MANAGER_BASE_EDM_ENABLE
+#include "network_interface_event_adapter.h"
+#endif
 #ifdef USB_SERVICE_EDM_ENABLE
 #include "usb_device_control_event_adapter.h"
 #endif
@@ -68,6 +71,9 @@ bool AdapterFactory::CreateManagedEventAdapter(EventSubscriptionManager &manager
         out = CreateCommonEventAdapter(manager, groupId, "", "");
         return true;
     }
+    if (CreateConditionalEventAdapter(manager, groupId, out)) {
+        return true;
+    }
     switch (static_cast<ManagedEvent>(groupId.code)) {
         case ManagedEvent::SMS_RECEIVED:
             out = CreateCommonEventAdapter(manager, groupId,
@@ -87,6 +93,15 @@ bool AdapterFactory::CreateManagedEventAdapter(EventSubscriptionManager &manager
         case ManagedEvent::UNMOUNT_EXTERNAL_STORAGE_DEVICE:
             out = std::make_shared<NullEventAdapter>();
             return true;
+        default:
+            return false;
+    }
+}
+
+bool AdapterFactory::CreateConditionalEventAdapter(EventSubscriptionManager &manager, EventId groupId,
+    std::shared_ptr<IEventSourceAdapter> &out)
+{
+    switch (static_cast<ManagedEvent>(groupId.code)) {
         case ManagedEvent::USB_DEVICE_ADDED:
 #ifdef USB_SERVICE_EDM_ENABLE
             out = std::make_shared<UsbDeviceControlEventAdapter>(manager);
@@ -104,6 +119,13 @@ bool AdapterFactory::CreateManagedEventAdapter(EventSubscriptionManager &manager
             return true;
         case ManagedEvent::NOTIFICATION_RECEIVED:
             out = std::make_shared<NotificationEventSourceAdapter>(manager);
+            return true;
+        case ManagedEvent::INTERFACE_STATE_CHANGE:
+#ifdef NET_MANAGER_BASE_EDM_ENABLE
+            out = std::make_shared<NetworkInterfaceEventAdapter>(manager);
+#else
+            out = std::make_shared<NullEventAdapter>();
+#endif
             return true;
         default:
             return false;

@@ -374,6 +374,11 @@ ohos_unittest("EdmPluginTest") {
     ]
   }
 
+  if (netmanager_base_edm_enable && netmanager_ext_edm_enable &&
+      enterprise_device_management_feature_pc_only) {
+    sources += [ "./src/network_interface_state_plugin_test.cpp" ]
+  }
+
   if (drivers_interface_usb_edm_enable && usb_manager_edm_enable &&
       enterprise_device_management_feature_pc_only) {
     sources += [ "./src/allowed_odd_burn_usb_devices_plugin_test.cpp" ]
@@ -1073,6 +1078,13 @@ ohos_static_library("edm_all_plugin_static") {
       "../../../../services/edm_plugin/src/utils/array_usb_device_type_serializer.cpp",
       "../../../../services/edm_plugin/src/utils/array_usb_device_type_serializer_base.cpp",
       "../../../../services/edm_plugin/src/utils/usb_policy_utils.cpp",
+    ]
+  }
+
+  if (netmanager_base_edm_enable && netmanager_ext_edm_enable &&
+      enterprise_device_management_feature_pc_only) {
+    sources += [
+      "../../../../services/edm_plugin/src/network_manager/network_interface_state_plugin.cpp",
     ]
   }
 
