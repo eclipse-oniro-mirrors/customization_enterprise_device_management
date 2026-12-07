@@ -54,6 +54,8 @@ public:
     virtual ErrCode OnHandlePolicyPrepare(std::uint32_t funcCode, MessageParcel &data, MessageParcel &reply,
         HandlePolicyData &policyData, int32_t userId);
 
+    virtual bool OnInstallTaskFinished(const std::string &bundleName, int32_t status) { return false; }
+
     virtual bool SubscribeEvent() { return true; }
 
     virtual bool UnsubscribeEvent() { return true; }

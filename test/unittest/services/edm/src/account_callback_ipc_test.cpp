@@ -37,6 +37,9 @@ namespace TEST {
 namespace {
 constexpr int32_t TEST_SWITCHED_IN_ACCOUNT_ID = 102;
 constexpr int32_t TEST_SWITCHED_OUT_ACCOUNT_ID = 100;
+constexpr int32_t TEST_INHOUSE_ACCOUNT_ID = 7;
+constexpr int32_t TEST_INHOUSE_STATUS = -3;
+constexpr const char *TEST_INHOUSE_BUNDLE = "com.test.inhouse";
 } // namespace
 
 /* 记录 OnAccount 回调参数的最小 Stub 子类，用于验证 OnAccountInner 的 parcel 解析 */
@@ -61,6 +64,16 @@ public:
     bool OnKioskMode(uint32_t code, const std::string &bundleName, int32_t accountId) override { return true; }
 
     bool OnMarketAppsInstallStatusChanged(const std::string &bundleName, int32_t status) override { return true; }
+
+    /* 记录静默安装结果回调参数，用于验证 OnInhouseAppsInstallStatusChangedInner 的 parcel 解析 */
+    bool OnInhouseAppsInstallStatusChanged(const std::string &bundleName, int32_t accountId,
+        int32_t status) override
+    {
+        lastInhouseBundleName_ = bundleName;
+        lastInhouseAccountId_ = accountId;
+        lastInhouseStatus_ = status;
+        return true;
+    }
 
     bool OnDeviceAdmin(uint32_t code, const std::string &bundleName) override { return true; }
 
@@ -89,6 +102,9 @@ public:
     uint32_t lastCode_ = 0;
     int32_t lastAccountId_ = 0;
     int32_t lastOldAccountId_ = 0;
+    std::string lastInhouseBundleName_;
+    int32_t lastInhouseAccountId_ = 0;
+    int32_t lastInhouseStatus_ = 0;
 };
 
 class AccountCallbackIpcTest : public testing::Test {
@@ -168,6 +184,62 @@ HWTEST_F(AccountCallbackIpcTest, ProxyOnAccount_WritesBothAccountIds, TestSize.L
     EXPECT_EQ(sentCode, static_cast<uint32_t>(IEnterpriseAdmin::COMMAND_ON_ACCOUNT_SWITCHED));
     EXPECT_EQ(readAccountId, TEST_SWITCHED_IN_ACCOUNT_ID);
     EXPECT_EQ(readOldAccountId, TEST_SWITCHED_OUT_ACCOUNT_ID);
+}
+
+/**
+ * @tc.name: Test_OnInhouseInner_ReadsBundleAccountAndStatus
+ * @tc.desc: Test the inhouse install-result parcel: OnInhouseAppsInstallStatusChangedInner must
+ *           read bundleName, accountId and status in the order the Proxy writes them.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AccountCallbackIpcTest, OnInhouseInner_ReadsBundleAccountAndStatus, TestSize.Level1)
+{
+    AccountRecordStub stub;
+    MessageParcel data;
+    data.WriteString(TEST_INHOUSE_BUNDLE);
+    data.WriteInt32(TEST_INHOUSE_ACCOUNT_ID);
+    data.WriteInt32(TEST_INHOUSE_STATUS);
+    MessageParcel reply;
+    ASSERT_TRUE(stub.OnInhouseAppsInstallStatusChangedInner(
+        IEnterpriseAdmin::COMMAND_ON_INHOUSE_INSTALL_STATUS_CHANGED, data, reply));
+    EXPECT_EQ(stub.lastInhouseBundleName_, TEST_INHOUSE_BUNDLE);
+    EXPECT_EQ(stub.lastInhouseAccountId_, TEST_INHOUSE_ACCOUNT_ID);
+    EXPECT_EQ(stub.lastInhouseStatus_, TEST_INHOUSE_STATUS);
+}
+
+/**
+ * @tc.name: Test_ProxyInhouseStrategy_WritesBundleAccountStatusInOrder
+ * @tc.desc: Test Proxy serialization path via InhouseAppsInstallStatusChangedStrategy: parcel must
+ *           contain bundleName, then accountId, then status, with the inhouse command code.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AccountCallbackIpcTest, ProxyInhouseStrategy_WritesBundleAccountStatusInOrder, TestSize.Level1)
+{
+    auto strategy = std::make_shared<InhouseAppsInstallStatusChangedStrategy>(
+        TEST_INHOUSE_BUNDLE, TEST_INHOUSE_ACCOUNT_ID, TEST_INHOUSE_STATUS);
+    ASSERT_NE(strategy, nullptr);
+    sptr<EnterpriseAdminStubMock> stubMock = new EnterpriseAdminStubMock();
+    ASSERT_NE(stubMock, nullptr);
+    uint32_t sentCode = 0;
+    std::string readBundleName;
+    int32_t readAccountId = 0;
+    int32_t readStatus = 0;
+    EXPECT_CALL(*stubMock, SendRequest).WillOnce(Invoke(
+        [&](uint32_t code, MessageParcel &parcel, MessageParcel &, MessageOption &) -> int {
+            sentCode = code;
+            parcel.ReadInterfaceToken();
+            readBundleName = parcel.ReadString();
+            readAccountId = parcel.ReadInt32();
+            readStatus = parcel.ReadInt32();
+            return 0;
+        }));
+    sptr<EnterpriseAdminProxy> proxy = new EnterpriseAdminProxy(stubMock);
+    ASSERT_NE(proxy, nullptr);
+    EXPECT_TRUE(strategy->Execute(proxy));
+    EXPECT_EQ(sentCode, static_cast<uint32_t>(IEnterpriseAdmin::COMMAND_ON_INHOUSE_INSTALL_STATUS_CHANGED));
+    EXPECT_EQ(readBundleName, TEST_INHOUSE_BUNDLE);
+    EXPECT_EQ(readAccountId, TEST_INHOUSE_ACCOUNT_ID);
+    EXPECT_EQ(readStatus, TEST_INHOUSE_STATUS);
 }
 
 } // namespace TEST

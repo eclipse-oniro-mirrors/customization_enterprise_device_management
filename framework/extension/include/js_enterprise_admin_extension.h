@@ -74,6 +74,8 @@ public:
 
     void OnMarketAppsInstallStatusChanged(const std::string &bundleName, int32_t status);
 
+    void OnInhouseAppsInstallStatusChanged(const std::string &bundleName, int32_t accountId, int32_t status);
+
     void OnDeviceAdmin(uint32_t code, const std::string &bundleName);
 
     void OnLogCollected(bool isSuccess);

@@ -150,6 +150,19 @@ public:
     virtual void OnPluginEvent(const std::string &adminName, HandlePolicyData &policyData,
         const EdmEventData &data, int32_t userId) {}
 
+    /*
+     * Tells a plugin that an asynchronous task it handed to a downstream component has reported
+     * its result, so resources held for that task can be released. status is that result as the
+     * downstream component defined it, 0 meaning success. The callback that carries the result
+     * lands in the service, but plugins live in another shared library, so this is the only
+     * channel that may reach them. Returns whether the task belonged to this plugin, which lets
+     * the service pick the matching app-level callback. Default implementation does nothing.
+     */
+    virtual bool OnInstallTaskFinished(const std::string &bundleName, int32_t status)
+    {
+        return false;
+    }
+
     virtual ~IPlugin();
 
 protected:

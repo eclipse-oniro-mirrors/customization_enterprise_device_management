@@ -2421,6 +2421,14 @@ ErrCode EnterpriseDeviceMgrAbility::ReportAgInstallStatus(const std::string &bun
         return EdmReturnErrCode::PERMISSION_DENIED;
     }
 #endif
+    /*
+     * Both a market install and an inhouse task report their result here, and the plugin is asked
+     * first: it holds the package handles an inhouse task kept alive, and only it knows whether
+     * this bundle was one of its tasks. That answer picks the app-level callback, the two being
+     * deliberately separate so an app can tell the two kinds of install apart.
+     */
+    bool inhouseTask = PluginManager::GetInstance()->NotifyInstallTaskFinished(
+        PolicyName::POLICY_INSTALL_INHOUSE_APPS, bundleName, status);
     std::vector<std::shared_ptr<Admin>> admins;
     int32_t currentUserId = GetCurrentUserId();
     if (currentUserId < 0) {
@@ -2433,7 +2441,13 @@ ErrCode EnterpriseDeviceMgrAbility::ReportAgInstallStatus(const std::string &bun
             continue;
         }
         EDMLOGI("ReportAgInstallStatus packageName:%{public}s", admin->adminInfo_.packageName_.c_str());
-        auto strategy = std::make_shared<MarketAppsInstallStatusChangedStrategy>(bundleName, status);
+        std::shared_ptr<ICallbackStrategy> strategy;
+        if (inhouseTask) {
+            // names the user the install was for, the same value bundle events report as accountId
+            strategy = std::make_shared<InhouseAppsInstallStatusChangedStrategy>(bundleName, currentUserId, status);
+        } else {
+            strategy = std::make_shared<MarketAppsInstallStatusChangedStrategy>(bundleName, status);
+        }
         bool ret = manager->ExecuteCallback(admin->adminInfo_.packageName_, admin->adminInfo_.className_, currentUserId,
             strategy);
         if (!ret) {

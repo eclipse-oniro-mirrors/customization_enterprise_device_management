@@ -36,6 +36,7 @@ std::unordered_map<uint32_t, std::string> HistogramsReport::setCodeReportNameMap
     {EdmInterfaceCode::MANAGE_USER_NON_STOP_APPS, "MdmKit.applicationManager.addUserNonStopApps.ApiCall"},
     {EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS, "MdmKit.applicationManager.addFreezeExemptedApps.ApiCall"},
     {EdmInterfaceCode::SET_ABILITY_ENABLED, "MdmKit.applicationManager.setAbilityDisabled.ApiCall"},
+    {EdmInterfaceCode::INSTALL_INHOUSE_APPS, "MdmKit.applicationManager.installInhouseApps.ApiCall"},
     {EdmInterfaceCode::SET_BROWSER_POLICIES, "MdmKit.browser.setPolicySync.ApiCall"},
     {EdmInterfaceCode::MANAGED_BROWSER_POLICY, "MdmKit.browser.setManagedBrowserPolicy.ApiCall"},
     {EdmInterfaceCode::INSTALL, "MdmKit.bundleManager.install.ApiCall"},

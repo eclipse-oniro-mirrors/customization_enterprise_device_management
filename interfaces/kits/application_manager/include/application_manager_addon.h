@@ -16,6 +16,9 @@
 #ifndef INTERFACES_KITS_APPLICATION_MANAGER_INCLUDE_APPLICATION__MANAGER_ADDON_H
 #define INTERFACES_KITS_APPLICATION_MANAGER_INCLUDE_APPLICATION__MANAGER_ADDON_H
 
+#include <utility>
+#include <vector>
+
 #include "application_manager_proxy.h"
 #include "edm_errors.h"
 #include "napi_edm_error.h"

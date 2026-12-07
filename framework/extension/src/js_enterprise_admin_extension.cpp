@@ -34,6 +34,7 @@ namespace EDM {
 constexpr size_t JS_NAPI_ARGC_ZERO = 0;
 constexpr size_t JS_NAPI_ARGC_ONE = 1;
 constexpr size_t JS_NAPI_ARGC_TWO = 2;
+constexpr size_t JS_NAPI_ARGC_THREE = 3;
 
 napi_value AttachEnterpriseAdminExtensionContext(napi_env env, void* value, void*)
 {
@@ -400,6 +401,27 @@ void JsEnterpriseAdminExtension::OnMarketAppsInstallStatusChanged(const std::str
         napi_value argv[] = { AbilityRuntime::CreateJsValue(env, bundleName),
                               CreateInstallationResultObject(env, bundleName, status) };
         CallObjectMethod("onMarketAppInstallResult", argv, JS_NAPI_ARGC_TWO);
+        napi_close_handle_scope(env, scope);
+    };
+    handler_->PostTask(task);
+}
+
+void JsEnterpriseAdminExtension::OnInhouseAppsInstallStatusChanged(
+    const std::string &bundleName, int32_t accountId, int32_t status)
+{
+    EDMLOGI("JsEnterpriseAdminExtension::OnInhouseAppsInstallStatusChanged");
+    auto task = [bundleName, accountId, status, this]() {
+        auto env = jsRuntime_.GetNapiEnv();
+        napi_handle_scope scope = nullptr;
+        auto napiStatus = napi_open_handle_scope(env, &scope);
+        if (napiStatus != napi_ok || scope == nullptr) {
+            EDMLOGE("OnInhouseAppsInstallStatusChanged failed to open handle scope, status=%{public}d", napiStatus);
+            return;
+        }
+        napi_value argv[] = { AbilityRuntime::CreateJsValue(env, bundleName),
+                              AbilityRuntime::CreateJsValue(env, accountId),
+                              CreateInstallationResultObject(env, bundleName, status) };
+        CallObjectMethod("onInhouseAppInstallResult", argv, JS_NAPI_ARGC_THREE);
         napi_close_handle_scope(env, scope);
     };
     handler_->PostTask(task);

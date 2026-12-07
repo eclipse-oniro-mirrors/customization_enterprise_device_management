@@ -62,6 +62,8 @@ public:
     int32_t HandleDevicePolicy(int32_t policyCode, MessageParcel &data, MessageParcel &reply);
     int32_t HandleDevicePolicyNew(int32_t policyCode, MessageParcel &data);
     int32_t HandleDevicePolicyNew(int32_t policyCode, MessageParcel &data, MessageParcel &reply);
+    int32_t HandleDevicePolicyNew(int32_t policyCode, MessageParcel &data, MessageParcel &reply,
+        int32_t timeoutMs);
     ErrCode AuthorizeAdmin(AppExecFwk::ElementName &admin, std::string &bundleName);
     ErrCode GetSuperAdmin(std::string &bundleName, std::string &abilityName);
     ErrCode GetEnterpriseManagedTips(std::string &tips);

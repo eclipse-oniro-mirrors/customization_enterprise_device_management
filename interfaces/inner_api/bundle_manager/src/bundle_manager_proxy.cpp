@@ -209,6 +209,20 @@ int32_t BundleManagerProxy::InstallMarketApps(MessageParcel &data, std::vector<s
     return ret;
 }
 
+int32_t BundleManagerProxy::InstallInhouseApps(MessageParcel &data, std::string &errMessage)
+{
+    EDMLOGD("BundleManagerProxy::InstallInhouseApps");
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::SET),
+        EdmInterfaceCode::INSTALL_INHOUSE_APPS);
+    MessageParcel reply;
+    int32_t ret = EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicyNew(funcCode, data, reply,
+        EdmConstants::INHOUSE_REQUEST_TIMEOUT_MS);
+    if (FAILED(ret)) {
+        errMessage = reply.ReadString();
+    }
+    return ret;
+}
+
 ErrCode BundleManagerProxy::OpenHapFile(const std::string &hapFilePath, int32_t &fd, std::string &errMessage)
 {
     std::string realPath;
