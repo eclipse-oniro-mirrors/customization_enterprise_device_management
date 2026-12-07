@@ -44,10 +44,9 @@ napi_value AccountManagerAddon::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("createNormalOsAccount", CreateNormalOsAccount),
         DECLARE_NAPI_FUNCTION("removeOsAccount", RemoveOsAccount),
         DECLARE_NAPI_FUNCTION("activateOsAccount", ActivateOsAccount),
-        DECLARE_NAPI_FUNCTION("connectionAppServiceExtensionAbilityByOsAccount",
+        DECLARE_NAPI_FUNCTION("connectAppServiceExtensionAbilityByOsAccount",
             ConnectionAppServiceExtensionAbilityByOsAccount),
-        DECLARE_NAPI_FUNCTION("disconnectionAppServiceExtensionAbility",
-            DisconnectionAppServiceExtensionAbility),
+        DECLARE_NAPI_FUNCTION("disconnectAppServiceExtensionAbility", DisconnectionAppServiceExtensionAbility),
     };
     NAPI_CALL(env, napi_define_properties(env, exports, sizeof(property) / sizeof(property[0]), property));
     return exports;
@@ -798,7 +797,8 @@ napi_value AccountManagerAddon::ConnectionAppServiceExtensionAbilityByOsAccount(
     ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, AppExecFwk::UnwrapWant(env, argv[ARR_INDEX_ZERO], want),
         "parameter want parse error", ErrcodeType::NUMBER);
     int32_t accountId = 0;
-    ASSERT_AND_THROW_PARAM_ERROR(env, ParseInt(env, accountId, argv[ARR_INDEX_TWO]), "parameter accountId parse error");
+    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, ParseInt(env, accountId, argv[ARR_INDEX_TWO]),
+        "parameter accountId parse error", ErrcodeType::NUMBER);
     sptr<EdmConnectionCallbackStub> callbackStub = new (std::nothrow) EdmConnectionCallbackStub(env,
         argv[ARR_INDEX_ONE]);
     if (callbackStub == nullptr) {

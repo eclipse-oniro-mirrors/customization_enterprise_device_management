@@ -41,7 +41,7 @@ CreateAbilityController(want, userId)
   → 其他 → AbilityController（基类）
 ```
 
-**注意**: 工厂层不再受 `FEATURE_PC_ONLY` 宏守卫，APP_SERVICE 类型始终创建 `AppServiceExtensionController`。连接/断开能力由 controller 内部方法通过 `FEATURE_PHONE_ONLY` 宏守卫。
+**注意**: 工厂层不再受 `FEATURE_PC_ONLY` 宏守卫，APP_SERVICE 类型始终创建 `AppServiceExtensionController`。连接/断开能力由 controller 内部方法通过 `FEATURE_PHONE_PAD_ONLY` 宏守卫。
 
 ## ConnectAbilityWithIndirectCallerInfo 错误码映射
 
@@ -86,15 +86,15 @@ CreateAbilityController(want, userId)
 | 非本应用、可见、无声明权限或权限通过 | ERR_OK |
 | 非 AppServiceExtension 组件（基类默认） | 9201070 (INVALID_TYPE) |
 
-## FEATURE_PHONE_ONLY 宏守卫
+## FEATURE_PHONE_PAD_ONLY 宏守卫
 
 | 位置 | 宏 | 行为 |
 |------|-----|------|
 | `AbilityControllerFactory` | 无（已移除 FEATURE_PC_ONLY） | APP_SERVICE 类型始终创建 controller |
-| `AppServiceExtensionController::ConnectAbility` | `FEATURE_PHONE_ONLY` | 非 phone 设备返回 INTERFACE_UNSUPPORTED (801) |
-| `AppServiceExtensionController::DisconnectAbility` | `FEATURE_PHONE_ONLY` | 非 phone 设备返回 INTERFACE_UNSUPPORTED (801) |
-| `services/edm/BUILD.gn:204` | `enterprise_device_management_feature_phone_only` | 控制是否定义 FEATURE_PHONE_ONLY |
-| `common/config/common.gni:21` | `enterprise_device_management_feature_phone_only = true` | 默认开启 |
+| `AppServiceExtensionController::ConnectAbility` | `FEATURE_PHONE_PAD_ONLY` | 非 phone或pad 设备返回 INTERFACE_UNSUPPORTED (801) |
+| `AppServiceExtensionController::DisconnectAbility` | `FEATURE_PHONE_PAD_ONLY` | 非 phone或pad 设备返回 INTERFACE_UNSUPPORTED (801) |
+| `services/edm/BUILD.gn:204` | `enterprise_device_management_feature_phone_pad_only` | 控制是否定义 FEATURE_PHONE_PAD_ONLY |
+| `common/config/common.gni:21` | `enterprise_device_management_feature_phone_pad_only = true` | 默认开启 |
 
 ## DisconnectAbility (AAFwk) 可能返回的错误码
 
