@@ -1579,7 +1579,7 @@ napi_value SystemManagerAddon::GetVolumeDegree(napi_env env, napi_callback_info 
 
 napi_value SystemManagerAddon::CreateTimer(napi_env env, napi_callback_info info)
 {
-#ifndef FEATURE_PHONE_ONLY
+#ifndef FEATURE_PHONE_PAD_ONLY
     EDMLOGW("CreateTimer not supported");
     return NapiThrowErrorAsync(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
 #else
@@ -1608,7 +1608,7 @@ napi_value SystemManagerAddon::CreateTimer(napi_env env, napi_callback_info info
 #endif
 }
 
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
 bool SystemManagerAddon::ParseWakeupTimerOptions(napi_env env, napi_value options,
     AsyncCreateTimerCallbackInfo *info)
 {
@@ -1639,7 +1639,7 @@ bool SystemManagerAddon::ParseWakeupTimerOptions(napi_env env, napi_value option
 
 napi_value SystemManagerAddon::StartTimer(napi_env env, napi_callback_info info)
 {
-#ifndef FEATURE_PHONE_ONLY
+#ifndef FEATURE_PHONE_PAD_ONLY
     EDMLOGW("StartTimer not supported");
     return NapiThrowErrorAsync(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
 #else
@@ -1677,7 +1677,7 @@ napi_value SystemManagerAddon::StartTimer(napi_env env, napi_callback_info info)
 
 napi_value SystemManagerAddon::StopTimer(napi_env env, napi_callback_info info)
 {
-#ifndef FEATURE_PHONE_ONLY
+#ifndef FEATURE_PHONE_PAD_ONLY
     EDMLOGW("StopTimer not supported");
     return NapiThrowErrorAsync(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
 #else
@@ -1709,7 +1709,7 @@ napi_value SystemManagerAddon::StopTimer(napi_env env, napi_callback_info info)
 
 napi_value SystemManagerAddon::DestroyTimer(napi_env env, napi_callback_info info)
 {
-#ifndef FEATURE_PHONE_ONLY
+#ifndef FEATURE_PHONE_PAD_ONLY
     EDMLOGW("DestroyTimer not supported");
     return NapiThrowErrorAsync(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
 #else
@@ -1739,7 +1739,7 @@ napi_value SystemManagerAddon::DestroyTimer(napi_env env, napi_callback_info inf
 #endif
 }
 
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
 void SystemManagerAddon::NativeCreateTimer(napi_env env, void *data)
 {
     EDMLOGI("NAPI_NativeCreateTimer called");

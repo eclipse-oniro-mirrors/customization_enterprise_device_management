@@ -79,7 +79,7 @@
 #include "edm_timer_manager.h"
 #include "delay_unload_manager.h"
 #include "admin_manager.h"
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
 #include "system_timer_manager.h"
 #endif
 #include "adapter_factory.h"
@@ -98,7 +98,7 @@
 #include "managed_feature.h"
 #include "notification_manager.h"
 #include "plugin_policy_reader.h"
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
 #include "sensitive_api_whitelist.h"
 #include "sensitive_call_notify_manager.h"
 #endif
@@ -400,7 +400,7 @@ void EnterpriseDeviceMgrAbility::OnCommonEventPackageRemoved(const EventFwk::Com
         EDMLOGE("OnCommonEventPackageRemoved get INVALID_USERID");
         return;
     }
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     auto notifyManager = SensitiveCallNotifyManager::GetInstance();
     if (notifyManager != nullptr) {
         notifyManager->ClearByApp(bundleName, appIndex);
@@ -1517,7 +1517,7 @@ ErrCode EnterpriseDeviceMgrAbility::RemoveAdminAndAdminPolicy(const std::string 
     AdminType adminType)
 {
     EDMLOGD("RemoveAdminAndAdminPolicy:admin: %{public}s.", adminName.c_str());
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     SystemTimerManager::GetInstance()->OnAdminRemove(adminName);
 #endif
     ErrCode removeAdminPolicyRet = RemoveAdminPolicy(adminName, userId);
@@ -1531,7 +1531,7 @@ ErrCode EnterpriseDeviceMgrAbility::RemoveAdminAndAdminPolicy(const std::string 
         EDMLOGE("Remove admin %{public}s fail.", adminName.c_str());
         return removeAdminRet;
     }
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     auto notifyManager = SensitiveCallNotifyManager::GetInstance();
     if (notifyManager != nullptr) {
         notifyManager->ClearByAdmin(adminName, userId);
@@ -1948,7 +1948,7 @@ ErrCode EnterpriseDeviceMgrAbility::HandleDevicePolicy(uint32_t code, AppExecFwk
 ErrCode EnterpriseDeviceMgrAbility::HandleDevicePolicyNew(uint32_t code, MessageParcel &data,
     MessageParcel &reply, int32_t userId)
 {
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     if (IsSystemTimerFuncCode(code)) {
         return HandleSystemTimerPolicyNew(code, data, reply, userId);
     }
@@ -2092,7 +2092,7 @@ ErrCode EnterpriseDeviceMgrAbility::GetDevicePolicyNew(uint32_t code, MessagePar
     if (errCode == ERR_CANNOT_FIND_QUERY_FAILED) {
         errCode = GetDevicePolicyFromPluginNew(code, data, reply, userId, queryPolicy);
     }
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     if (errCode == ERR_OK) {
         NotifySensitivePolicyQuery(code);
     }
@@ -2566,7 +2566,7 @@ ErrCode EnterpriseDeviceMgrAbility::SubscribeManagedEvent(const AppExecFwk::Elem
                 static_cast<ManagedEvent>(event));
         }
     }
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     auto notifyManager = SensitiveCallNotifyManager::GetInstance();
     if (notifyManager == nullptr) {
         EDMLOGE("SubscribeManagedEvent: SensitiveCallNotifyManager instance is null, skip notify.");
@@ -3498,7 +3498,7 @@ ErrCode EnterpriseDeviceMgrAbility::EnableAdminPreCheck(AdminType type, EnableSo
         enableSource > EnableSource::INTRANET_DEPLOY) {
         return EdmReturnErrCode::PARAM_ERROR;
     }
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     if (enableSource != EnableSource::DEPLOY &&
         enableSource != EnableSource::INTRANET_DEPLOY) {
         return EdmReturnErrCode::PARAM_ERROR;
@@ -3516,7 +3516,7 @@ void EnterpriseDeviceMgrAbility::CheckAndReportInstalledBundleInfoOnStart()
     InstalledBundleInfoUtil::GetInstance()->ReportAndClear();
 }
 
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
 bool EnterpriseDeviceMgrAbility::IsSystemTimerFuncCode(uint32_t code)
 {
     uint32_t policyCode = FUNC_TO_POLICY(code);

@@ -20,7 +20,7 @@
 
 #include "enterprise_device_mgr_proxy.h"
 
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
 #include "edm_client_timer_callback.h"
 #endif
 #include "func_code.h"
@@ -36,7 +36,7 @@ class SystemManagerProxy {
 public:
     SystemManagerProxy();
     static std::shared_ptr<SystemManagerProxy> GetSystemManagerProxy();
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     int32_t CreateTimer(bool repeat, uint64_t interval, const std::string &name, uint64_t &timerId);
     int32_t StartTimer(uint64_t timerId, uint64_t triggerTime);
     int32_t StopTimer(uint64_t timerId);
@@ -90,7 +90,7 @@ public:
     int32_t UninstallFont(const std::string &fontName, int32_t userId);
 private:
     static ErrCode OpenFontFile(const std::string &fontPath, int32_t &fd);
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     void EnsureEdmSaDeathRecipient();
     bool SubscribeEdmSa();
     int32_t ResyncTimer(uint64_t timerId, bool repeat, uint64_t interval,
@@ -98,7 +98,7 @@ private:
 #endif
     static std::shared_ptr<SystemManagerProxy> instance_;
     static std::once_flag flag_;
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     sptr<EdmClientTimerCallback> clientCallback_;
     std::mutex drMutex_;
     sptr<IRemoteObject::DeathRecipient> edmDeathRecipient_;

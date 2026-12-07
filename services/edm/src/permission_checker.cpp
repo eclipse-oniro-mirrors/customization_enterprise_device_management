@@ -495,7 +495,7 @@ std::string PermissionChecker::GetHapTokenBundleName(Security::AccessToken::Acce
     return GetExternalManagerFactory()->CreateAccessTokenManager()->GetHapTokenBundleName(tokenId);
 }
 
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
 ErrCode PermissionChecker::CheckSystemTimerPermission(const std::string &bundleName, int32_t userId)
 {
     std::shared_ptr<Admin> deviceAdmin =

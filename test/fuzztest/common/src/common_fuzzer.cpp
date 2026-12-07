@@ -38,7 +38,7 @@
 #include "disallow_add_local_account_plugin.h"
 #include "disallow_add_os_account_by_user_plugin.h"
 #endif
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
 #include "disallow_free_window_plugin.h"
 #endif
 #include "disallow_app_lock_plugin.h"
@@ -128,7 +128,7 @@ const bool REGISTER_DISALLOW_ADD_OS_ACCOUNT_BY_USER_PLUGIN =
 #endif
 const bool REGISTER_DISALLOW_APP_LOCK_PLUGIN =
     PluginManager::GetInstance()->AddPlugin(std::make_shared<DisallowAppLockPlugin>());
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
 const bool REGISTER_DISALLOW_FREE_WINDOW_PLUGIN =
     PluginManager::GetInstance()->AddPlugin(std::make_shared<DisallowFreeWindowPlugin>());
 #endif
