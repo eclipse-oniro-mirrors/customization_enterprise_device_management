@@ -32,6 +32,8 @@ const bool REGISTER_RESULT = IPluginManager::GetInstance()->AddPlugin(std::make_
 constexpr int32_t ERR_BUNDLE_MANAGER_BUNDLE_NOT_EXIST = 8521220;
 constexpr int32_t ERR_BUNDLE_MANAGER_INVALID_USER_ID = 8521219;
 constexpr int32_t ERR_BUNDLE_MANAGER_APP_CONTROL_DISALLOWED_INSTALL = 8520965;
+constexpr int32_t ERR_APPEXECFWK_PERMISSION_DENIED = 8519925;
+constexpr int32_t ERR_APPEXECFWK_INSTALL_FAILED_ACCOUNT_CONSTRAINT = 8519786;
 
 InstallExistedPlugin::InstallExistedPlugin()
 {
@@ -67,6 +69,10 @@ ErrCode InstallExistedPlugin::OnHandlePolicy(std::uint32_t func_code, MessagePar
             return EdmReturnErrCode::DOCK_APP_NOT_INSTALLED;
         case ERR_BUNDLE_MANAGER_APP_CONTROL_DISALLOWED_INSTALL:
             return EdmReturnErrCode::INSTALL_APP_ENTERPRISE_DISALLOWED;
+        case ERR_APPEXECFWK_PERMISSION_DENIED:
+            return EdmReturnErrCode::INSTALL_APP_DISTRIBUTION_TYPE_INCORRECT;
+        case ERR_APPEXECFWK_INSTALL_FAILED_ACCOUNT_CONSTRAINT:
+            return EdmReturnErrCode::INSTALL_APP_ACCOUNT_CONSTRAINT;
         case ERR_BUNDLE_MANAGER_INVALID_USER_ID:
             return EdmReturnErrCode::UID_INVALID;
         default:
