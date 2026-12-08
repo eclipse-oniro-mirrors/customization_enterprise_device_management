@@ -158,6 +158,8 @@ namespace EdmReturnErrCode {
     constexpr uint32_t NOTIFICATION_USER_DELETABLE_ONLY = 9201067;
     constexpr uint32_t NOTIFICATION_NOT_EXIST = 9201068;
     constexpr uint32_t NETWORK_INTERFACE_NOT_EXIST = 9201080;
+    constexpr uint32_t INSTALL_APP_DISTRIBUTION_TYPE_INCORRECT = 9201083;
+    constexpr uint32_t INSTALL_APP_ACCOUNT_CONSTRAINT = 9201085;
 };
 
 // Error code for SERVICE: 0x2000000,value:33554432
