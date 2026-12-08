@@ -31,6 +31,8 @@ namespace OHOS {
 namespace EDM {
 namespace TEST {
 
+static int32_t utAccountId = -1;
+
 class ActivateNormalOsAccountPluginTest : public testing::Test {
 public:
     static void SetUpTestSuite(void);
@@ -73,27 +75,54 @@ HWTEST_F(ActivateNormalOsAccountPluginTest, TestOnSetPolicyActivateAccountFail, 
     int32_t id = -1;
     ErrCode ret = plugin.OnSetPolicy(id);
     EXPECT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
 
+/**
+ * @tc.name: TestOnSetPolicyCreateOsAccount
+ * @tc.desc: Test AddOsAccountPlugin::OnSetPolicy function create normalOsAccount for activate.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ActivateNormalOsAccountPluginTest, TestOnSetPolicyCreateOsAccount, TestSize.Level1)
+{
     AddOsAccountPlugin pluginAddOs;
     MessageParcel reply;
     std::map<std::string, std::string> policies;
     policies.insert(std::make_pair("ut_test_user_name", "2"));
-    ret = pluginAddOs.OnSetPolicy(policies, reply);
+    ErrCode ret = pluginAddOs.OnSetPolicy(policies, reply);
     EXPECT_EQ(ret, ERR_OK);
     reply.ReadInt32();
     OHOS::AccountSA::OsAccountInfo *result = OHOS::AccountSA::OsAccountInfo::Unmarshalling(reply);
-    id = result->GetLocalId();
-    ret = plugin.OnSetPolicy(id);
-    EXPECT_EQ(ret, EdmReturnErrCode::ACCOUNT_RESTRICTED);
+    utAccountId = result->GetLocalId();
+}
 
+/**
+ * @tc.name: TestOnSetPolicyActivateAccountRestricted
+ * @tc.desc: Test ActivateNormalOsAccountPlugin::OnSetPolicy function activate normalOsAccount restricted.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ActivateNormalOsAccountPluginTest, TestOnSetPolicyActivateAccountRestricted, TestSize.Level1)
+{
+    ActivateNormalOsAccountPlugin plugin;
+    int32_t id = utAccountId;
+    ErrCode ret = plugin.OnSetPolicy(id);
+    EXPECT_EQ(ret, EdmReturnErrCode::ACCOUNT_RESTRICTED);
+}
+
+/**
+ * @tc.name: TestOnSetPolicyRemoveOsAccount
+ * @tc.desc: Test ManageNormalOsAccountPlugin::OnHandlePolicy function remove normalOsAccount.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ActivateNormalOsAccountPluginTest, TestOnSetPolicyRemoveOsAccount, TestSize.Level1)
+{
     std::shared_ptr<ManageNormalOsAccountPlugin> pluginRemove = std::make_shared<ManageNormalOsAccountPlugin>();
     uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE,
         EdmInterfaceCode::MANAGE_NORMAL_OS_ACCOUNT);
     HandlePolicyData handlePolicyData{"", "", true};
     MessageParcel data;
-    data.WriteInt32(id);
+    data.WriteInt32(utAccountId);
     MessageParcel replyRemove;
-    ret = pluginRemove->OnHandlePolicy(code, data, replyRemove, handlePolicyData, DEFAULT_USER_ID);
+    ErrCode ret = pluginRemove->OnHandlePolicy(code, data, replyRemove, handlePolicyData, DEFAULT_USER_ID);
     EXPECT_EQ(ret, ERR_OK);
 }
 } // namespace TEST

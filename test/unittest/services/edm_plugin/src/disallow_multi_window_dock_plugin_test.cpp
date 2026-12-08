@@ -78,20 +78,6 @@ HWTEST_F(DisallowMultiWindowDockPluginTest, TestOnSetPolicy, TestSize.Level1)
 }
 
 /**
- * @tc.name: TestOnHandlePolicyDone
- * @tc.desc: Test DisallowMultiWindowDockPlugin::OnHandlePolicyDone function.
- * @tc.type: FUNC
- */
-HWTEST_F(DisallowMultiWindowDockPluginTest, TestOnHandlePolicyDone, TestSize.Level1)
-{
-    auto plugin = std::make_shared<DisallowMultiWindowDockPlugin>();
-    std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
-        EdmInterfaceCode::DISALLOW_MULTI_WINDOW_DOCK);
-    plugin->OnHandlePolicyDone(funcCode, "testAdmin", true, DEFAULT_USER_ID);
-    plugin->OnHandlePolicyDone(funcCode, "testAdmin", false, DEFAULT_USER_ID);
-}
-
-/**
  * @tc.name: TestOnAdminRemove
  * @tc.desc: Test DisallowMultiWindowDockPlugin::OnAdminRemove function.
  * @tc.type: FUNC
@@ -99,6 +85,10 @@ HWTEST_F(DisallowMultiWindowDockPluginTest, TestOnHandlePolicyDone, TestSize.Lev
 HWTEST_F(DisallowMultiWindowDockPluginTest, TestOnAdminRemove, TestSize.Level1)
 {
     auto plugin = std::make_shared<DisallowMultiWindowDockPlugin>();
+    std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::DISALLOW_MULTI_WINDOW_DOCK);
+    plugin->OnHandlePolicyDone(funcCode, "testAdmin", true, DEFAULT_USER_ID);
+    plugin->OnHandlePolicyDone(funcCode, "testAdmin", false, DEFAULT_USER_ID);
     bool data = true;
     bool mergeData = false;
     system::SetParameter(PARAM_MULTI_WINDOW_DOCK_DISABLE, "true");
