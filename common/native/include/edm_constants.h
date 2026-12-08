@@ -611,6 +611,7 @@ namespace PolicyName {
     const char* const POLICY_MANAGE_USER_NON_STOP_APPS = "manage_user_non_stop_apps";
     const char* const POLICY_SET_EYE_COMFORT_MODE = "set_eye_comfort_mode";
     const char* const POLICY_SET_DEFAULT_INPUT_METHOD = "set_default_input_method";
+    const char* const POLICY_EXTENDED_SCREEN_DISPLAY_MODE = "extended_screen_display_mode";
     const char* const POLICY_SET_KEY_CODE = "set_key_code";
     const char* const POLICY_INSTALL_ENTERPRISE_RE_SIGNATURE_CERTIFICATE =
         "install_enterprise_re_signature_certificate";

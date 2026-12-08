@@ -288,6 +288,19 @@ void DeviceSettingsAddon::CreateSettingsItemObject(napi_env env, napi_value valu
     NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "POWER_POLICY_AC", nPowerPolicyAc));
 }
 
+void DeviceSettingsAddon::CreateExtendPolicyObject(napi_env env, napi_value value)
+{
+    napi_value nMirror;
+    NAPI_CALL_RETURN_VOID(env,
+        napi_create_uint32(env, static_cast<uint32_t>(ExtendPolicy::MIRROR), &nMirror));
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "MIRROR", nMirror));
+
+    napi_value nExtend;
+    NAPI_CALL_RETURN_VOID(env,
+        napi_create_uint32(env, static_cast<uint32_t>(ExtendPolicy::EXTEND), &nExtend));
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "EXTEND", nExtend));
+}
+
 void DeviceSettingsAddon::CreatePowerPolicyActionObject(napi_env env, napi_value value)
 {
     napi_value nActionNone;
@@ -465,6 +478,9 @@ napi_value DeviceSettingsAddon::Init(napi_env env, napi_value exports)
     napi_value nSettingsItem = nullptr;
     NAPI_CALL(env, napi_create_object(env, &nSettingsItem));
     CreateSettingsItemObject(env, nSettingsItem);
+    napi_value nExtendPolicy = nullptr;
+    NAPI_CALL(env, napi_create_object(env, &nExtendPolicy));
+    CreateExtendPolicyObject(env, nExtendPolicy);
     napi_value nPolicySettingsMenu = nullptr;
     NAPI_CALL(env, napi_create_object(env, &nPolicySettingsMenu));
     CreateSettingsMenuObject(env, nPolicySettingsMenu);
@@ -493,6 +509,8 @@ napi_value DeviceSettingsAddon::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION(OverrideInterfaceName::DeviceSettings::SET_VALUE, SetValue),
         DECLARE_NAPI_FUNCTION("getValue", GetValue),
         DECLARE_NAPI_PROPERTY("SettingsItem", nSettingsItem),
+        DECLARE_NAPI_FUNCTION("setScreenExtendPolicy", SetScreenExtendPolicy),
+        DECLARE_NAPI_PROPERTY("ExtendPolicy", nExtendPolicy),
         DECLARE_NAPI_FUNCTION("setValueForAccount", setValueForAccount),
         DECLARE_NAPI_FUNCTION("getValueForAccount", getValueForAccount),
         DECLARE_NAPI_FUNCTION(OverrideInterfaceName::DeviceSettings::SET_HOME_WALLPAPER, SetHomeWallPaper),
@@ -804,6 +822,49 @@ napi_value DeviceSettingsAddon::SetValue(napi_env env, napi_callback_info info)
         EDMLOGE("SetValue failed! item is %{public}s", item.c_str());
     }
     return nullptr;
+}
+
+napi_value DeviceSettingsAddon::SetScreenExtendPolicy(napi_env env, napi_callback_info info)
+{
+    EDMLOGI("NAPI_SetScreenExtendPolicy called");
+#ifdef FEATURE_PC_ONLY
+    size_t argc = ARGS_SIZE_TWO;
+    napi_value argv[ARGS_SIZE_TWO] = {nullptr};
+    napi_value thisArg = nullptr;
+    void *data = nullptr;
+    NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisArg, &data));
+    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, argc >= ARGS_SIZE_TWO, "parameter count error",
+        ErrcodeType::NUMBER);
+
+    int64_t screenId = 0;
+    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, ParseLong(env, screenId, argv[ARR_INDEX_ZERO]),
+        "param 'screenId' error", ErrcodeType::NUMBER);
+    if (screenId < 0) {
+        napi_throw(env, CreateError(env, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED, ErrcodeType::NUMBER));
+        return nullptr;
+    }
+    int32_t extendPolicy = -1;
+    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, ParseInt(env, extendPolicy, argv[ARR_INDEX_ONE]),
+        "param 'extendPolicy' error", ErrcodeType::NUMBER);
+    if (extendPolicy != static_cast<int32_t>(ExtendPolicy::MIRROR) &&
+        extendPolicy != static_cast<int32_t>(ExtendPolicy::EXTEND)) {
+        napi_throw(env, CreateError(env, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED, ErrcodeType::NUMBER));
+        return nullptr;
+    }
+
+    int32_t ret = DeviceSettingsProxy::GetDeviceSettingsProxy()->SetScreenExtendPolicy(
+        static_cast<std::uint64_t>(screenId), static_cast<ExtendPolicy>(extendPolicy));
+    if (FAILED(ret)) {
+        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
+        EDMLOGE("SetScreenExtendPolicy failed! ret=%{public}d", ret);
+    }
+    return nullptr;
+#else
+    (void)info;
+    napi_throw(env, CreateError(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED, ErrcodeType::NUMBER));
+    EDMLOGW("SetScreenExtendPolicy is not supported on this device form");
+    return nullptr;
+#endif
 }
 
 napi_value DeviceSettingsAddon::GetValue(napi_env env, napi_callback_info info)
