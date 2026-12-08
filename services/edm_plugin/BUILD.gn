@@ -503,6 +503,9 @@ ohos_shared_library("communication_plugin") {
         "./src/utils/firewall_rule_serializer.cpp",
         "./src/utils/http_proxy_serializer.cpp",
       ]
+      if (enterprise_device_management_feature_pc_only) {
+        sources += [ "./src/network_manager/network_interface_state_plugin.cpp" ]
+      }
     }
 
     if (netmanager_ext_edm_enable) {

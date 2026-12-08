@@ -213,6 +213,21 @@ bool EnterpriseAdminProxy::OnUsbDeviceAdded(const UsbDeviceInfo &usbDeviceInfo)
     return SendRequest(COMMAND_ON_USB_DEVICE_ADDED, data);
 }
 
+bool EnterpriseAdminProxy::OnNetworkInterfaceStateChange(const std::string &interfaceName, int32_t state)
+{
+    EDMLOGI("EnterpriseAdminProxy::OnNetworkInterfaceStateChange");
+    MessageParcel data;
+    if (!data.WriteInterfaceToken(GetDescriptor())) {
+        EDMLOGE("EnterpriseAdminProxy::OnNetworkInterfaceStateChange write descriptor failed!");
+        return false;
+    }
+    if (!data.WriteString(interfaceName) || !data.WriteInt32(state)) {
+        EDMLOGE("EnterpriseAdminProxy::OnNetworkInterfaceStateChange write params failed!");
+        return false;
+    }
+    return SendRequest(COMMAND_ON_NETWORK_INTERFACE_STATE_CHANGED, data);
+}
+
 bool EnterpriseAdminProxy::OnPasswordFailed(int32_t cumulativeFailedCount, int32_t userId)
 {
     EDMLOGI("EnterpriseAdminProxy::OnPasswordFailed count=%{public}d userId=%{public}d",

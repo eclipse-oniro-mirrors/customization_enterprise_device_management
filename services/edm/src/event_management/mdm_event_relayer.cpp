@@ -249,6 +249,15 @@ void MdmEventRelayer::ParseSmsContent(const EventFwk::Want &want, std::string &c
 #endif
 }
 
+void MdmEventRelayer::RegisterNetworkInterfaceStateChangedStrategies()
+{
+    strategyFactories_[ManagedEvent::INTERFACE_STATE_CHANGE] =
+        [](const EdmEventData &data) -> std::shared_ptr<ICallbackStrategy> {
+        return std::make_shared<NetworkInterfaceStateChangedStrategy>(data.commonEventData.GetData(),
+            data.commonEventData.GetCode());
+    };
+}
+
 void MdmEventRelayer::RegisterStrategyFactories()
 {
     RegisterAppLifecycleStrategies();
@@ -260,6 +269,7 @@ void MdmEventRelayer::RegisterStrategyFactories()
     RegisterPasswordFailedStrategies();
     RegisterNotificationReceivedStrategies();
     RegisterSmsReceivedStrategies();
+    RegisterNetworkInterfaceStateChangedStrategies();
 }
 
 void MdmEventRelayer::OnAdminSubscribe(const std::string &adminName, int32_t userId, ManagedEvent event)

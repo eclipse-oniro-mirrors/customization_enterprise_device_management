@@ -55,6 +55,7 @@ private:
     void RegisterPasswordFailedStrategies();
     void RegisterNotificationReceivedStrategies();
     void RegisterSmsReceivedStrategies();
+    void RegisterNetworkInterfaceStateChangedStrategies();
     void ParseSmsContent(const EventFwk::Want &want, std::string &content);
     void RestoreSubscriptions(bool appLifecycleOnly);
     void RestoreAdminEvents(const std::string &adminName, int32_t userId, bool appLifecycleOnly);

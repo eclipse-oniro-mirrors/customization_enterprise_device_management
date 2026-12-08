@@ -74,6 +74,8 @@ public:
 
     bool OnUsbDeviceAdded(const UsbDeviceInfo &usbDeviceInfo) override { return true; }
 
+    bool OnNetworkInterfaceStateChange(const std::string &interfaceName, int32_t state) override { return true; }
+
     uint32_t code_ = 0;
 };
 } // namespace EDM

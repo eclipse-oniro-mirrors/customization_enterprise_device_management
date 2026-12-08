@@ -160,6 +160,7 @@ std::vector<uint32_t> PluginManager::communicationSoCodes_ = {
     EdmInterfaceCode::USB_INTERCEPT_ENABLE,
     EdmInterfaceCode::GET_USB_DEVICE_INFOS,
     EdmInterfaceCode::SET_USB_DEVICE_STATES,
+    EdmInterfaceCode::NETWORK_INTERFACE_STATE,
 };
 
 std::vector<uint32_t> PluginManager::sysServiceSoCodes_ = {
@@ -228,7 +229,7 @@ std::shared_ptr<PluginManager> PluginManager::GetInstance()
 
 std::shared_ptr<IPlugin> PluginManager::GetPluginByFuncCode(std::uint32_t funcCode)
 {
-    EDMLOGD("PluginManager::GetPluginByFuncCode %{public}u", funcCode);
+    EDMLOGI("PluginManager::GetPluginByFuncCode %{public}u", funcCode);
     auto loadRet = LoadPluginByFuncCode(funcCode);
     if (loadRet != ERR_OK) {
         return nullptr;
@@ -237,13 +238,13 @@ std::shared_ptr<IPlugin> PluginManager::GetPluginByFuncCode(std::uint32_t funcCo
     FuncFlag flag = FuncCodeUtils::GetSystemFlag(funcCode);
     if (flag == FuncFlag::POLICY_FLAG) {
         std::uint32_t code = FuncCodeUtils::GetPolicyCode(funcCode);
-        EDMLOGD("PluginManager::code %{public}u", code);
+        EDMLOGI("PluginManager::code %{public}u", code);
         auto it = pluginsCode_.find(code);
         if (it != pluginsCode_.end()) {
             return it->second;
         }
     }
-    EDMLOGD("GetPluginByFuncCode::return nullptr");
+    EDMLOGI("GetPluginByFuncCode::return nullptr");
     return nullptr;
 }
 
@@ -258,7 +259,7 @@ std::shared_ptr<IPlugin> PluginManager::GetPluginByPolicyName(const std::string 
 
 std::shared_ptr<IPlugin> PluginManager::GetPluginByCode(std::uint32_t code)
 {
-    EDMLOGD("PluginManager::code %{public}u", code);
+    EDMLOGI("PluginManager::code %{public}u", code);
     auto it = pluginsCode_.find(code);
     if (it != pluginsCode_.end()) {
         return it->second;
@@ -283,7 +284,7 @@ bool PluginManager::AddPlugin(std::shared_ptr<IPlugin> plugin)
     if (plugin == nullptr) {
         return false;
     }
-    EDMLOGD("AddPlugin %{public}d", plugin->GetCode());
+    EDMLOGI("AddPlugin %{public}d", plugin->GetCode());
     std::vector<IPlugin::PolicyPermissionConfig> configs = plugin->GetAllPermission();
     if (configs.empty()) {
         return false;
@@ -291,7 +292,7 @@ bool PluginManager::AddPlugin(std::shared_ptr<IPlugin> plugin)
     pluginsCode_.insert(std::make_pair(plugin->GetCode(), plugin));
     pluginsName_.insert(std::make_pair(plugin->GetPolicyName(), plugin));
     if (extensionPluginMap_.find(plugin->GetCode()) != extensionPluginMap_.end()) {
-        EDMLOGD("PluginManager::AddPlugin %{public}d add extension plugin %{public}d", plugin->GetCode(),
+        EDMLOGI("PluginManager::AddPlugin %{public}d add extension plugin %{public}d", plugin->GetCode(),
             extensionPluginMap_[plugin->GetCode()]);
         plugin->SetExtensionPlugin(GetPluginByCode(extensionPluginMap_[plugin->GetCode()]));
     }
@@ -309,7 +310,7 @@ bool PluginManager::AddExtensionPlugin(std::shared_ptr<IPlugin> extensionPlugin,
     if (AddPlugin(extensionPlugin)) {
         auto basicPlugin = GetPluginByCode(basicPluginCode);
         if (basicPlugin != nullptr) {
-            EDMLOGD("PluginManager::AddExtensionPlugin %{public}d add extension plugin %{public}d", basicPluginCode,
+            EDMLOGI("PluginManager::AddExtensionPlugin %{public}d add extension plugin %{public}d", basicPluginCode,
                 extensionPlugin->GetCode());
             basicPlugin->SetExtensionPlugin(extensionPlugin);
             basicPlugin->SetExecuteStrategy(CreateExecuteStrategy(strategy));
@@ -666,7 +667,7 @@ void PluginManager::DumpPluginConfig(IPlugin::PolicyPermissionConfig config)
             permissionStr.append(tag.second);
         }
     }
-    EDMLOGD("Config permission:%{public}s", permissionStr.c_str());
+    EDMLOGI("Config permission:%{public}s", permissionStr.c_str());
 }
 
 void PluginManager::DumpPlugin()
@@ -679,7 +680,7 @@ void PluginManager::DumpPluginInner(std::map<std::uint32_t, std::shared_ptr<IPlu
 {
     for (auto it = pluginsCode.begin(); it != pluginsCode.end(); it++) {
         std::vector<IPlugin::PolicyPermissionConfig> configs = it->second->GetAllPermission();
-        EDMLOGD("PluginManager::Dump plugins_code.code:%{public}u,name:%{public}s", it->first,
+        EDMLOGI("PluginManager::Dump plugins_code.code:%{public}u,name:%{public}s", it->first,
             it->second->GetPolicyName().c_str());
         for (auto &config : configs) {
             DumpPluginConfig(config);
@@ -687,7 +688,7 @@ void PluginManager::DumpPluginInner(std::map<std::uint32_t, std::shared_ptr<IPlu
     }
     for (auto it = pluginsName.begin(); it != pluginsName.end(); it++) {
         std::vector<IPlugin::PolicyPermissionConfig> configs = it->second->GetAllPermission();
-        EDMLOGD("PluginManager::Dump plugins_name.name:%{public}s,code:%{public}u", it->first.c_str(),
+        EDMLOGI("PluginManager::Dump plugins_name.name:%{public}s,code:%{public}u", it->first.c_str(),
             it->second->GetCode());
         for (auto &config : configs) {
             DumpPluginConfig(config);
@@ -724,7 +725,7 @@ ErrCode PluginManager::UpdateDevicePolicy(uint32_t code, const std::string &bund
         EDMLOGW("UpdateDevicePolicy: OnHandlePolicy failed");
         return ret;
     }
-    EDMLOGD("UpdateDevicePolicy: isChanged:%{public}d, needSave:%{public}d", handlePolicyData.isChanged,
+    EDMLOGI("UpdateDevicePolicy: isChanged:%{public}d, needSave:%{public}d", handlePolicyData.isChanged,
         plugin->NeedSavePolicy());
     bool isGlobalChanged = false;
     if (plugin->NeedSavePolicy() && handlePolicyData.isChanged) {
@@ -1048,7 +1049,7 @@ std::string PluginManager::GetPluginPermissionByPolicyName(const std::string &po
         permission = plugin->GetPermission(FuncOperateType::SET, permissionType,
             EdmConstants::PERMISSION_TAG_VERSION_12);
     }
-    EDMLOGD("GetPluginPermissionByPolicyName get permission %{public}s success", permission.c_str());
+    EDMLOGI("GetPluginPermissionByPolicyName get permission %{public}s success", permission.c_str());
     return permission;
 }
 // LCOV_EXCL_STOP

@@ -83,7 +83,7 @@ JsEnterpriseAdminExtension* JsEnterpriseAdminExtension::Create(const std::unique
 JsEnterpriseAdminExtension::JsEnterpriseAdminExtension(AbilityRuntime::JsRuntime& jsRuntime) : jsRuntime_(jsRuntime) {}
 JsEnterpriseAdminExtension::~JsEnterpriseAdminExtension()
 {
-    EDMLOGD("Js enterprise admin extension destructor.");
+    EDMLOGI("Js enterprise admin extension destructor.");
     jsRuntime_.FreeNativeReference(std::move(jsObj_));
     jsRuntime_.FreeNativeReference(std::move(shellContextRef_));
 }
@@ -103,7 +103,7 @@ void JsEnterpriseAdminExtension::Init(const std::shared_ptr<AppExecFwk::AbilityL
 
     std::string moduleName(Extension::abilityInfo_->moduleName);
     moduleName.append("::").append(abilityInfo_->name);
-    EDMLOGD("JsEnterpriseAdminExtension::Init moduleName:%{public}s,srcPath:%{public}s.",
+    EDMLOGI("JsEnterpriseAdminExtension::Init moduleName:%{public}s,srcPath:%{public}s.",
         moduleName.c_str(), srcPath.c_str());
     AbilityRuntime::HandleScope handleScope(jsRuntime_);
     auto env = jsRuntime_.GetNapiEnv();
@@ -667,6 +667,18 @@ void JsEnterpriseAdminExtension::OnSmsReceived(const SmsReceiveInfo &smsInfo)
         auto env = jsRuntime_.GetNapiEnv();
         napi_value argv[] = { CreateSmsReceiveInfoObject(env, smsInfo) };
         CallObjectMethod("onSmsReceived", argv, JS_NAPI_ARGC_ONE);
+    };
+    handler_->PostTask(task);
+}
+
+void JsEnterpriseAdminExtension::OnNetworkInterfaceStateChange(const std::string &interfaceName, int32_t state)
+{
+    EDMLOGI("JsEnterpriseAdminExtension::OnNetworkInterfaceStateChange");
+    auto task = [interfaceName, state, this]() {
+        auto env = jsRuntime_.GetNapiEnv();
+        napi_value argv[] = { AbilityRuntime::CreateJsValue(env, interfaceName),
+            AbilityRuntime::CreateJsValue(env, state) };
+        CallObjectMethod("onNetworkInterfaceStateChange", argv, JS_NAPI_ARGC_TWO);
     };
     handler_->PostTask(task);
 }

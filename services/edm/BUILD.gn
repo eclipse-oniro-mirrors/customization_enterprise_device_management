@@ -302,6 +302,14 @@ ohos_shared_library("edmservice") {
 
   if (netmanager_base_edm_enable) {
     defines += [ "NET_MANAGER_BASE_EDM_ENABLE" ]
+    external_deps += [
+      "netmanager_base:net_native_manager_if",
+      "netmanager_base:netsys_controller",
+    ]
+    sources += [
+      "./src/event_management/network_interface_callback_impl.cpp",
+      "./src/event_management/network_interface_event_adapter.cpp",
+    ]
   }
 
   external_deps += [ "common_event_service:cesfwk_innerkits" ]

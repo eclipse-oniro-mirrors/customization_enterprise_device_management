@@ -260,6 +260,10 @@ ohos_static_library("edmservice_static") {
 
   if (netmanager_base_edm_enable) {
     defines += [ "NET_MANAGER_BASE_EDM_ENABLE" ]
+    sources += [
+      "../../../../services/edm/src/event_management/network_interface_callback_impl.cpp",
+      "../../../../services/edm/src/event_management/network_interface_event_adapter.cpp",
+    ]
   }
 
   if (enterprise_device_management_feature_phone_pad_only) {
@@ -317,7 +321,9 @@ ohos_static_library("edmservice_static") {
     "image_framework:image_native",
     "init:libbegetutil",
     "ipc:ipc_core",
+    "netmanager_base:net_native_manager_if",
     "netmanager_base:net_policy_manager_if",
+    "netmanager_base:netsys_controller",
     "pasteboard:pasteboard_client",
     "relational_store:native_rdb",
     "resource_management:global_resmgr",
@@ -474,6 +480,8 @@ ohos_unittest("EnterpriseDeviceMgrAbilityUnitTest") {
     "i18n:intl_util",
     "image_framework:image_native",
     "ipc:ipc_core",
+    "netmanager_base:net_native_manager_if",
+    "netmanager_base:netsys_controller",
     "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
     "window_manager:sms",
@@ -551,6 +559,8 @@ ohos_unittest("PluginManagerUnitTest") {
     "hilog:libhilog",
     "i18n:intl_util",
     "ipc:ipc_core",
+    "netmanager_base:net_native_manager_if",
+    "netmanager_base:netsys_controller",
     "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
     "window_manager:sms",
@@ -792,6 +802,8 @@ ohos_unittest("EdmServicesUnitTest") {
     "i18n:intl_util",
     "image_framework:image_native",
     "ipc:ipc_core",
+    "netmanager_base:net_native_manager_if",
+    "netmanager_base:netsys_controller",
     "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
     "time_service:time_client",

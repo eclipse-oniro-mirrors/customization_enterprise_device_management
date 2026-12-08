@@ -33,13 +33,13 @@ constexpr const int EDM_UID = 3057;
 
 EnterpriseAdminStub::EnterpriseAdminStub()
 {
-    EDMLOGD("EnterpriseAdminStub()");
+    EDMLOGI("EnterpriseAdminStub()");
     InitHandleFuncMap();
 }
 
 EnterpriseAdminStub::~EnterpriseAdminStub()
 {
-    EDMLOGD("~EnterpriseAdminStub()");
+    EDMLOGI("~EnterpriseAdminStub()");
 }
 
 void EnterpriseAdminStub::InitHandleFuncMap()
@@ -110,6 +110,12 @@ void EnterpriseAdminStub::InitKioskHandleFuncs()
 
 void EnterpriseAdminStub::InitOtherHandleFuncs()
 {
+    InitSystemEventHandleFuncs();
+    InitNotifyEventHandleFuncs();
+}
+
+void EnterpriseAdminStub::InitSystemEventHandleFuncs()
+{
     handleFuncMap_[IEnterpriseAdmin::COMMAND_ON_SYSTEM_UPDATE] =
         [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
             return OnSystemUpdateInner(code, data, reply);
@@ -144,6 +150,10 @@ void EnterpriseAdminStub::InitOtherHandleFuncs()
         [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
             return OnPasswordFailedInner(code, data, reply);
         };
+}
+
+void EnterpriseAdminStub::InitNotifyEventHandleFuncs()
+{
     handleFuncMap_[IEnterpriseAdmin::COMMAND_ON_SMS_RECEIVED] =
         [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
             return OnSmsReceivedInner(code, data, reply);
@@ -155,6 +165,10 @@ void EnterpriseAdminStub::InitOtherHandleFuncs()
     handleFuncMap_[IEnterpriseAdmin::COMMAND_ON_NOTIFICATION_RECEIVED] =
         [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
             return OnNotificationReceivedInner(code, data, reply);
+        };
+    handleFuncMap_[IEnterpriseAdmin::COMMAND_ON_NETWORK_INTERFACE_STATE_CHANGED] =
+        [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
+            return OnNetworkInterfaceStateChangeInner(code, data, reply);
         };
 }
 
@@ -314,6 +328,23 @@ bool EnterpriseAdminStub::OnNotificationReceivedInner(uint32_t code, MessageParc
         return false;
     }
     return OnNotificationReceived(*info);
+}
+
+bool EnterpriseAdminStub::OnNetworkInterfaceStateChangeInner(uint32_t code, MessageParcel& data,
+    MessageParcel& reply)
+{
+    EDMLOGI("EnterpriseAdminStub::OnNetworkInterfaceStateChangeInner");
+    std::string interfaceName;
+    if (!data.ReadString(interfaceName)) {
+        EDMLOGE("OnNetworkInterfaceStateChangeInner read interface name failed");
+        return false;
+    }
+    int32_t state = 0;
+    if (!data.ReadInt32(state)) {
+        EDMLOGE("OnNetworkInterfaceStateChangeInner read state failed");
+        return false;
+    }
+    return OnNetworkInterfaceStateChange(interfaceName, state);
 }
 
 int32_t EnterpriseAdminStub::OnRemoteRequest(uint32_t code, MessageParcel& data, MessageParcel& reply,

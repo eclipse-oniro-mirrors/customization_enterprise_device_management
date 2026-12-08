@@ -206,6 +206,8 @@ std::vector<napi_property_descriptor> NetworkManagerAddon::InitOne()
         DECLARE_NAPI_FUNCTION(OverrideInterfaceName::NetworkManager::SET_ETHERNET_CONFIG, SetEthernetConfig),
         DECLARE_NAPI_FUNCTION("getSharedList", GetSharedPathList),
         DECLARE_NAPI_FUNCTION("clearDnsCache", ClearDnsCache),
+        DECLARE_NAPI_FUNCTION("setNetworkInterfaceState", SetNetworkInterfaceState),
+        DECLARE_NAPI_FUNCTION("getNetworkInterfaceState", GetNetworkInterfaceState),
     };
 
     return property;
@@ -908,9 +910,9 @@ bool NetworkManagerAddon::ParseHttpProxyParam(napi_env env, napi_value argv, Net
         return false;
     }
     if (!username.empty() && !password.empty()) {
-        EDMLOGD("NetworkManagerAddon username and password is not empty.");
+        EDMLOGI("NetworkManagerAddon username and password is not empty.");
     } else {
-        EDMLOGD("NetworkManagerAddon username or password is empty.");
+        EDMLOGI("NetworkManagerAddon username or password is empty.");
     }
     std::vector<std::string> exclusionList;
     if (!JsObjectToStringVector(env, argv, EXCLUSION_LIST_PROP_NAME, true, exclusionList)) {
@@ -1047,14 +1049,14 @@ napi_value NetworkManagerAddon::GetGlobalHttpProxy(napi_env env, napi_callback_i
     if (asyncCallbackInfo->hasAdmin) {
         ASSERT_AND_THROW_PARAM_ERROR(env, ParseElementName(env, asyncCallbackInfo->elementName, argv[ARR_INDEX_ZERO]),
             "element name param error");
-        EDMLOGD(
+        EDMLOGI(
             "GetGlobalHttpProxy: asyncCallbackInfo->elementName.bundlename %{public}s, "
             "asyncCallbackInfo->abilityname:%{public}s",
             asyncCallbackInfo->elementName.GetBundleName().c_str(),
             asyncCallbackInfo->elementName.GetAbilityName().c_str());
     }
     if (argc > ARGS_SIZE_ONE) {
-        EDMLOGD("NAPI_GetGlobalHttpProxy argc == ARGS_SIZE_TWO");
+        EDMLOGI("NAPI_GetGlobalHttpProxy argc == ARGS_SIZE_TWO");
         napi_create_reference(env, argv[ARGS_SIZE_ONE], NAPI_RETURN_ONE, &asyncCallbackInfo->callback);
     }
     napi_value asyncWorkReturn = HandleAsyncWork(env, asyncCallbackInfo, "NativeGetGlobalHttpProxy",
@@ -1090,14 +1092,14 @@ void NetworkManagerAddon::NativeGetGlobalHttpProxy(napi_env env, void *data)
 
 void NetworkManagerAddon::NativeHttpProxyCallbackComplete(napi_env env, napi_status status, void *data)
 {
-    EDMLOGD("NativeHttpProxyCallbackComplete start");
+    EDMLOGI("NativeHttpProxyCallbackComplete start");
     if (data == nullptr) {
         EDMLOGE("data is nullptr");
         return;
     }
     auto *asyncCallbackInfo = static_cast<AsyncHttpProxyCallbackInfo *>(data);
     if (asyncCallbackInfo->deferred != nullptr) {
-        EDMLOGD("asyncCallbackInfo->deferred != nullptr");
+        EDMLOGI("asyncCallbackInfo->deferred != nullptr");
         if (asyncCallbackInfo->ret == ERR_OK) {
             napi_value jsHttpProxy = ConvertHttpProxyToJS(env, asyncCallbackInfo->httpProxy);
             napi_resolve_deferred(env, asyncCallbackInfo->deferred, jsHttpProxy);
@@ -1350,10 +1352,10 @@ napi_value NetworkManagerAddon::GetGlobalHttpProxyCommon(
         "param admin need be null or want");
 
     if (hasAdmin) {
-        EDMLOGD("GetGlobalHttpProxySync: elementName.bundleName %{public}s, elementName.abilityName:%{public}s",
+        EDMLOGI("GetGlobalHttpProxySync: elementName.bundleName %{public}s, elementName.abilityName:%{public}s",
             elementName.GetBundleName().c_str(), elementName.GetAbilityName().c_str());
     } else {
-        EDMLOGD("GetGlobalHttpProxySync: elementName is null");
+        EDMLOGI("GetGlobalHttpProxySync: elementName is null");
     }
 
     auto networkManagerProxy = NetworkManagerProxy::GetNetworkManagerProxy();
@@ -2013,6 +2015,90 @@ napi_value NetworkManagerAddon::ClearDnsCache(napi_env env, napi_callback_info i
         napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
     }
     return nullptr;
+}
+
+napi_value NetworkManagerAddon::SetNetworkInterfaceState(napi_env env, napi_callback_info info)
+{
+    EDMLOGI("NetworkManagerAddon::SetNetworkInterfaceState called");
+    AddonMethodSign addonMethodSign;
+    addonMethodSign.name = "SetNetworkInterfaceState";
+    addonMethodSign.argsType = {EdmAddonCommonType::STRING, EdmAddonCommonType::INT32};
+    addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
+    addonMethodSign.errcodeType = ErrcodeType::NUMBER;
+    auto addonData = new (std::nothrow) AdapterAddonData();
+    if (addonData == nullptr) {
+        return nullptr;
+    }
+    addonData->errcodeType = ErrcodeType::NUMBER;
+    if (JsObjectToDataNew(env, info, addonMethodSign, addonData) == nullptr) {
+        delete addonData;
+        napi_value error = nullptr;
+        napi_get_and_clear_last_exception(env, &error);
+        napi_throw(env, CreateError(env, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED, ErrcodeType::NUMBER));
+        return nullptr;
+    }
+    return HandleAsyncWork(env, addonData, "SetNetworkInterfaceState",
+        NativeSetNetworkInterfaceState, NativeVoidCallbackComplete);
+}
+
+void NetworkManagerAddon::NativeSetNetworkInterfaceState(napi_env env, void *data)
+{
+    EDMLOGI("NAPI_NativeSetNetworkInterfaceState called");
+    if (data == nullptr) {
+        EDMLOGE("data is nullptr");
+        return;
+    }
+    AdapterAddonData *addonData = static_cast<AdapterAddonData *>(data);
+    auto proxy = NetworkManagerProxy::GetNetworkManagerProxy();
+    if (proxy == nullptr) {
+        EDMLOGE("can not get NetworkManagerProxy");
+        addonData->ret = EdmReturnErrCode::EXECUTE_TIME_OUT;
+        return;
+    }
+    addonData->ret = proxy->SetNetworkInterfaceState(addonData->data);
+}
+
+napi_value NetworkManagerAddon::GetNetworkInterfaceState(napi_env env, napi_callback_info info)
+{
+    EDMLOGI("NetworkManagerAddon::GetNetworkInterfaceState called");
+    AddonMethodSign addonMethodSign;
+    addonMethodSign.name = "GetNetworkInterfaceState";
+    addonMethodSign.argsType = {EdmAddonCommonType::STRING};
+    addonMethodSign.methodAttribute = MethodAttribute::GET;
+    addonMethodSign.errcodeType = ErrcodeType::NUMBER;
+    auto addonData = new (std::nothrow) AdapterAddonData();
+    if (addonData == nullptr) {
+        return nullptr;
+    }
+    addonData->errcodeType = ErrcodeType::NUMBER;
+    if (JsObjectToDataNew(env, info, addonMethodSign, addonData) == nullptr) {
+        delete addonData;
+        napi_value error = nullptr;
+        napi_get_and_clear_last_exception(env, &error);
+        napi_throw(env, CreateError(env, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED, ErrcodeType::NUMBER));
+        return nullptr;
+    }
+    return HandleAsyncWork(env, addonData, "GetNetworkInterfaceState",
+        NativeGetNetworkInterfaceState, NativeNumberCallbackComplete);
+}
+
+void NetworkManagerAddon::NativeGetNetworkInterfaceState(napi_env env, void *data)
+{
+    EDMLOGI("NAPI_NativeGetNetworkInterfaceState called");
+    if (data == nullptr) {
+        EDMLOGE("data is nullptr");
+        return;
+    }
+    AdapterAddonData *addonData = static_cast<AdapterAddonData *>(data);
+    auto proxy = NetworkManagerProxy::GetNetworkManagerProxy();
+    if (proxy == nullptr) {
+        EDMLOGE("can not get NetworkManagerProxy");
+        addonData->ret = EdmReturnErrCode::EXECUTE_TIME_OUT;
+        return;
+    }
+    int32_t state = 0;
+    addonData->ret = proxy->GetNetworkInterfaceState(addonData->data, addonData->reply, state);
+    addonData->intRet = state;
 }
 
 static napi_module g_networkManagerModule = {

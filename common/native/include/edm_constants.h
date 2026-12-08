@@ -695,6 +695,7 @@ const char* const POLICY_DISABLE_SWITCH_DATACARD = "disable_switch_datacard";
     const char* const POLICY_DISABLED_CAMERA_FOR_ACCOUNT = "disabled_camera_for_account";
     const char* const POLICY_INSTALL_EXISTED = "install_existed";
     const char* const POLICY_DISALLOW_SAFE_MODE = "disallow_safe_mode";
+    const char* const POLICY_NETWORK_INTERFACE_STATE = "network_interface_state";
 } // namespace PolicyName
 } // namespace EDM
 } // namespace OHOS
