@@ -109,6 +109,85 @@ ErrCode ReadSmsNumberListFromAshmem(MessageParcel &parcel, std::vector<std::stri
     }
     return ERR_OK;
 }
+
+bool WriteCallNumberListToAshmem(const std::vector<std::string> &numbers, MessageParcel &data)
+{
+    MessageParcel tempParcel;
+    (void)tempParcel.SetMaxCapacity(EdmConstants::MAX_PARCEL_CAPACITY_OF_ASHMEM);
+    if (!tempParcel.WriteStringVector(numbers)) {
+        EDMLOGE("WriteCallNumberListToAshmem: WriteStringVector failed.");
+        return false;
+    }
+    size_t dataSize = tempParcel.GetDataSize();
+    sptr<Ashmem> ashmem = Ashmem::CreateAshmem(EdmConstants::CallPolicy::NUMBER_LIST_ASHMEM_NAME.c_str(), dataSize);
+    if (ashmem == nullptr) {
+        EDMLOGE("WriteCallNumberListToAshmem: CreateAshmem failed.");
+        return false;
+    }
+    if (!ashmem->MapReadAndWriteAshmem()) {
+        EDMLOGE("WriteCallNumberListToAshmem: MapReadAndWriteAshmem failed.");
+        return false;
+    }
+    int32_t offset = 0;
+    if (!ashmem->WriteToAshmem(reinterpret_cast<uint8_t *>(tempParcel.GetData()), dataSize, offset)) {
+        EDMLOGE("WriteCallNumberListToAshmem: WriteToAshmem failed.");
+        return false;
+    }
+    if (!data.WriteInt32(static_cast<int32_t>(dataSize))) {
+        EDMLOGE("WriteCallNumberListToAshmem: WriteInt32 dataSize failed.");
+        return false;
+    }
+    if (!data.WriteAshmem(ashmem)) {
+        EDMLOGE("WriteCallNumberListToAshmem: WriteAshmem failed.");
+        return false;
+    }
+    return true;
+}
+
+ErrCode ReadCallNumberListFromAshmem(MessageParcel &parcel, std::vector<std::string> &numbers)
+{
+    int32_t dataSize = parcel.ReadInt32();
+    if (dataSize <= 0 || static_cast<size_t>(dataSize) > EdmConstants::MAX_PARCEL_CAPACITY_OF_ASHMEM) {
+        EDMLOGE("ReadCallNumberListFromAshmem: invalid dataSize %{public}d.", dataSize);
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    sptr<Ashmem> ashmem = parcel.ReadAshmem();
+    if (ashmem == nullptr) {
+        EDMLOGE("ReadCallNumberListFromAshmem: ReadAshmem failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    if (!ashmem->MapReadOnlyAshmem()) {
+        EDMLOGE("ReadCallNumberListFromAshmem: MapReadOnlyAshmem failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    int32_t offset = 0;
+    const void *ashDataPtr = ashmem->ReadFromAshmem(dataSize, offset);
+    if (ashDataPtr == nullptr) {
+        EDMLOGE("ReadCallNumberListFromAshmem: ReadFromAshmem failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    void *buffer = malloc(dataSize);
+    if (buffer == nullptr) {
+        EDMLOGE("ReadCallNumberListFromAshmem: malloc buffer failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    if (memcpy_s(buffer, dataSize, ashDataPtr, dataSize) != EOK) {
+        free(buffer);
+        EDMLOGE("ReadCallNumberListFromAshmem: memcpy_s failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    MessageParcel tempParcel;
+    if (!tempParcel.ParseFrom(reinterpret_cast<uintptr_t>(buffer), dataSize)) {
+        free(buffer);
+        EDMLOGE("ReadCallNumberListFromAshmem: ParseFrom failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    if (!tempParcel.ReadStringVector(&numbers)) {
+        EDMLOGE("ReadCallNumberListFromAshmem: ReadStringVector failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    return ERR_OK;
+}
 } // namespace
 
 TelephonyManagerProxy::TelephonyManagerProxy() {}
@@ -165,10 +244,10 @@ int32_t TelephonyManagerProxy::AddCallPolicyNumbers(const AppExecFwk::ElementNam
     data.WriteString(WITHOUT_PERMISSION_TAG);
     data.WriteString(callType);
     data.WriteInt32(policyFlag);
-    if (numbers.size() > EdmConstants::CallPolicy::NUMBER_LIST_MAX_SIZE) {
-        return ERR_INVALID_VALUE;
+    if (!WriteCallNumberListToAshmem(numbers, data)) {
+        EDMLOGE("TelephonyManagerProxy::AddCallPolicyNumbers WriteCallNumberListToAshmem failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
-    data.WriteStringVector(numbers);
     std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
         EdmInterfaceCode::TELEPHONY_CALL_POLICY);
     return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicy(funcCode, data);
@@ -185,10 +264,10 @@ int32_t TelephonyManagerProxy::RemoveCallPolicyNumbers(const AppExecFwk::Element
     data.WriteString(WITHOUT_PERMISSION_TAG);
     data.WriteString(callType);
     data.WriteInt32(policyFlag);
-    if (numbers.size() > EdmConstants::CallPolicy::NUMBER_LIST_MAX_SIZE) {
-        return ERR_INVALID_VALUE;
+    if (!WriteCallNumberListToAshmem(numbers, data)) {
+        EDMLOGE("TelephonyManagerProxy::RemoveCallPolicyNumbers WriteCallNumberListToAshmem failed.");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
-    data.WriteStringVector(numbers);
     std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE,
         EdmInterfaceCode::TELEPHONY_CALL_POLICY);
     return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicy(funcCode, data);
@@ -205,7 +284,11 @@ int32_t TelephonyManagerProxy::GetCallPolicyNumbers(MessageParcel &data, std::ve
         EDMLOGE("EnterpriseDeviceMgrProxy:GetCallPolicyNumbers fail. %{public}d", ret);
         return ret;
     }
-    reply.ReadStringVector(&numbers);
+    ret = ReadCallNumberListFromAshmem(reply, numbers);
+    if (ret != ERR_OK) {
+        EDMLOGE("EnterpriseDeviceMgrProxy:GetCallPolicyNumbers ReadCallNumberListFromAshmem fail. %{public}d", ret);
+        return ret;
+    }
     EDMLOGD("EnterpriseDeviceMgrProxy:GetCallPolicyNumbers success");
     return ERR_OK;
 }

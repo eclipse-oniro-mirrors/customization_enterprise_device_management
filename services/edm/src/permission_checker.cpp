@@ -459,6 +459,8 @@ bool PermissionChecker::CheckSpecialPolicyCallQuery(uint32_t code)
             return uid == EdmConstants::RESOURCE_SCHEDULE_UID;
         } else if (code == EdmInterfaceCode::IS_ALLOWED_TELEPHONY_SMS) {
             return uid == EdmConstants::SMS_SERVICE_UID;
+        } else if (code == EdmInterfaceCode::IS_ALLOWED_TELEPHONY_CALL) {
+            return uid == EdmConstants::COMMUNICATION_SERVICE_UID;
         }
     }
     return false;

@@ -32,6 +32,7 @@ namespace EdmConstants {
     constexpr int32_t DISK_MANAGER_UID = 1091;
     constexpr int32_t RESOURCE_SCHEDULE_UID = 1096;
     constexpr int32_t SAMGR_SERVICE_UID = 5555;
+    constexpr int32_t COMMUNICATION_SERVICE_UID = 5523;
     constexpr int32_t USB_ERRCODE_INTERFACE_NO_INIT = 88080389;
     constexpr uint32_t ALLOWED_USB_DEVICES_MAX_SIZE = 1000;
     constexpr uint32_t WIFI_LIST_MAX_SIZE = 200;
@@ -339,9 +340,9 @@ namespace EdmConstants {
     } // namespace MobileData
 
     namespace CallPolicy {
-        constexpr uint32_t NUMBER_LIST_MAX_SIZE = 10000;
         const std::string OUTGOING = "outgoing";
         const std::string INCOMING = "incoming";
+        const std::string NUMBER_LIST_ASHMEM_NAME = "EdmCallPolicyNumberList";
     }
 
     namespace SmsPolicy {

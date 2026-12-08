@@ -48,8 +48,10 @@ namespace OHOS {
             const std::vector<std::string> &v2);
         bool IsTrustBlockConflict(const std::string &policyTye, const int32_t flag,
             std::map<std::string, TelephonyCallPolicyType> &mergePolicies);
-        bool CheckIsLimit(const std::string &policyTye, const int32_t flag,
-            const std::vector<std::string> &addList, std::map<std::string, TelephonyCallPolicyType> &mergePolicies);
+        void UpdateCallPolicyNumbersEnableParam(
+            const std::map<std::string, TelephonyCallPolicyType> &mergePolicies);
+        void NotifyCallPolicyToCallManager(
+            const std::map<std::string, TelephonyCallPolicyType> &mergePolicies);
         ErrCode AddCurrentAndMergePolicy(std::map<std::string, TelephonyCallPolicyType> &policies,
             std::map<std::string, TelephonyCallPolicyType> &mergePolicies, const std::string &polictType,
             const int32_t flag, const std::vector<std::string> &policyName);
