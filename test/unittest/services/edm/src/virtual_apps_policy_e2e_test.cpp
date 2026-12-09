@@ -1497,8 +1497,10 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsEmptyAndUnionQueryTest, Tes
     EXPECT_TRUE(apps.empty());
 
     EXPECT_CALL(*bundleMgrMock_, GetNameForUid)
-        .WillOnce(DoAll(SetArgReferee<1>(E2E_ADMIN_A), Return(ERR_OK)))
-        .WillOnce(DoAll(SetArgReferee<1>(E2E_ADMIN_B), Return(ERR_OK)))
+        .WillOnce(DoAll(SetArgReferee<1>(E2E_ADMIN_A), Return(ERR_OK))) // First SET: resolve the caller.
+        .WillOnce(DoAll(SetArgReferee<1>(E2E_ADMIN_A), Return(ERR_OK))) // First SET: check the same caller UID.
+        .WillOnce(DoAll(SetArgReferee<1>(E2E_ADMIN_B), Return(ERR_OK))) // Second SET: resolve admin B.
+        .WillOnce(DoAll(SetArgReferee<1>(E2E_ADMIN_B), Return(ERR_OK))) // Second SET: check admin B's UID.
         .WillRepeatedly(DoAll(SetArgReferee<1>(E2E_ADMIN_A), Return(ERR_OK)));
     ASSERT_EQ(ChangeRunningAppsViaService(FuncOperateType::SET, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
     ASSERT_EQ(ChangeRunningAppsViaService(FuncOperateType::SET, {RUNNING_APP_X, RUNNING_APP_Y},
