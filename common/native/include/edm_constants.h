@@ -203,6 +203,7 @@ namespace EdmConstants {
         constexpr uint32_t DISALLOWED_SYSTEM_ROLLBACK = 42;
         constexpr uint32_t WEAK_PIN = 43;
         constexpr uint32_t DISABLE_SUPER_PRIVACY = 44;
+        constexpr uint32_t DISALLOWED_RUNNING_APPS = 45;
         constexpr uint32_t GET_PATCH_INFO = 46;
         constexpr uint32_t GET_SHARED_PATH_LIST = 47;
     }
@@ -510,6 +511,7 @@ namespace PolicyName {
     const char* const POLICY_DISALLOWED_INSTALL_APPS = "disallowed_install_apps";
     const char* const POLICY_ALLOWED_INSTALL_APPS = "allowed_install_apps";
     const char* const POLICY_DISALLOWED_UNINSTALL_APPS = "disallowed_uninstall_apps";
+    const char* const POLICY_DISALLOWED_RUNNING_APPS = "disallowed_running_apps";
     const char* const POLICY_DISALLOWED_USB_DEVICES = "disallowed_usb_devices";
     const char* const POLICY_DISALLOWED_PERMISSIVE_USB_DEVICES = "disallowed_permissive_usb_devices";
     const char* const POLICY_DISALLOWED_EXPORT_RECOVERY_KEY = "disallowed_export_recovery_key";

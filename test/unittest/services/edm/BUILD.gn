@@ -52,6 +52,7 @@ config("edm_config") {
     "../../../../services/edm_plugin/include/system_manager",
     "../../../../services/edm_plugin/include/telephony_manager",
     "../../../../services/edm_plugin/include/usb_manager",
+    "../../../../services/edm_plugin/include/virtual_manager",
     "../../../../services/edm_plugin/include/wifi_manager",
     "../../../../services/edm_plugin/include/utils",
     "../../../../framework/extension/include",
@@ -136,6 +137,7 @@ ohos_static_library("edmservice_static") {
     "../../../../services/edm/src/user_policy_manager.cpp",
     "../../../../services/edm_plugin/src/browser/set_browser_policies_plugin.cpp",
     "../../../../services/edm_plugin/src/utils/usb_policy_utils.cpp",
+    "../../../../services/edm_plugin/src/virtual_manager/disallowed_running_apps_plugin.cpp",
   ]
 
   public_configs = [
