@@ -213,6 +213,7 @@ namespace EdmConstants {
         constexpr uint32_t DISABLE_SUPER_PRIVACY = 44;
         constexpr uint32_t GET_PATCH_INFO = 46;
         constexpr uint32_t GET_SHARED_PATH_LIST = 47;
+        constexpr uint32_t INSTALL_INHOUSE_APPS = 48;
     }
 
     namespace KeepAlive {
