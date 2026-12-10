@@ -1036,6 +1036,19 @@ HWTEST_F(PluginManagerTest, TestSoCodeListsResolveConsistency, TestSize.Level1)
         }
     }
 }
+
+/**
+ * @tc.name: TestDisallowedRunningAppsNeedExtraSoRegistered
+ * @tc.desc: AC-1.9/AD-06: policy 1253 must resolve to the SO that registers its base plugin.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PluginManagerTest, TestDisallowedRunningAppsNeedExtraSoRegistered, TestSize.Level1)
+{
+    std::string soName;
+    ASSERT_TRUE(PluginManager::GetInstance()->GetSoNameByCode(
+        EdmInterfaceCode::DISALLOWED_RUNNING_APPS, soName));
+    EXPECT_EQ(soName, SONAME::NEED_EXTRA_PLUGIN_SO);
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

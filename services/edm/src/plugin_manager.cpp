@@ -197,8 +197,8 @@ std::vector<uint32_t> PluginManager::needExtraSoCodes_ = {
     EdmInterfaceCode::DISALLOWED_UINPUT, EdmInterfaceCode::LOCAL_HOTA_DOMAIN,
     EdmInterfaceCode::GET_PATCH_INFO, EdmInterfaceCode::DISALLOW_POWER_SAVING_MODE,
     EdmInterfaceCode::GET_SHARED_PATH_LIST, EdmInterfaceCode::DISALLOW_APP_LOCK,
-    EdmInterfaceCode::INSTALL_INHOUSE_APPS,
-    EdmInterfaceCode::DISALLOW_SAFE_MODE
+    EdmInterfaceCode::INSTALL_INHOUSE_APPS, EdmInterfaceCode::DISALLOW_SAFE_MODE,
+    EdmInterfaceCode::DISALLOWED_RUNNING_APPS
 };
 
 std::vector<uint32_t> PluginManager::watermarkSoCodes_ = {
