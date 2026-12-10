@@ -1134,6 +1134,20 @@ napi_value BundleManagerAddon::InstallInhouseApps(napi_env env, napi_callback_in
     asyncCallbackInfo->errcodeType = ErrcodeType::NUMBER;
     ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, ParseUint(env, asyncCallbackInfo->accountId, argv[ARR_INDEX_ONE]),
         "The 1th parameter must be number.", ErrcodeType::NUMBER);
+    int32_t currentUserId = 0;
+    if (FAILED(AccountSA::OsAccountManager::GetOsAccountLocalIdFromProcess(currentUserId))) {
+        EDMLOGE("InstallInhouseApps: GetOsAccountLocalIdFromProcess failed");
+        napi_throw(env, CreateError(env, EdmReturnErrCode::UID_INVALID, ErrcodeType::NUMBER));
+        return nullptr;
+    }
+    // The request never targets another user's space, so a mismatched accountId is rejected rather
+    // than quietly retargeted onto the caller's own user.
+    if (static_cast<int32_t>(asyncCallbackInfo->accountId) != currentUserId) {
+        EDMLOGE("InstallInhouseApps: accountId %{public}d is not the current user %{public}d",
+            static_cast<int32_t>(asyncCallbackInfo->accountId), currentUserId);
+        napi_throw(env, CreateError(env, EdmReturnErrCode::UID_INVALID, ErrcodeType::NUMBER));
+        return nullptr;
+    }
     ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, ParseInhouseAppInfo(env, argv[ARR_INDEX_ZERO], asyncCallbackInfo),
         "The 0th parameter must be object.", ErrcodeType::NUMBER);
     if (argc > ARGS_SIZE_TWO) {
