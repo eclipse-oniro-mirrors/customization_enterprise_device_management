@@ -66,11 +66,7 @@ HWTEST_F(AdminTest, TestByodAdmin, TestSize.Level1)
     EXPECT_TRUE(admin->GetParentAdminName().empty());
     EXPECT_EQ(admin->IsSuperAdmin(), false);
     EXPECT_EQ(admin->IsDisallowedUninstall(), true);
-#ifdef FEATURE_PC_ONLY
     EXPECT_EQ(admin->IsEnterpriseAdminKeepAlive(), false);
-#else
-    EXPECT_EQ(admin->IsEnterpriseAdminKeepAlive(), true);
-#endif
     EXPECT_EQ(admin->IsAllowedAcrossAccountSetPolicy(), false);
     EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::REMOVE_DEVICE_ADMIN), true);
     EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::SUBSCRIBE_MANAGED_EVENT), false);
@@ -79,6 +75,10 @@ HWTEST_F(AdminTest, TestByodAdmin, TestSize.Level1)
     EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::GET_ENTERPRISE_DISPLAY_INFO), false);
     EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::UNINSTALL_SELF), false);
     EXPECT_EQ(admin->HasPermissionToHandlePolicy(PolicyName::POLICY_DISABLED_BLUETOOTH, FuncOperateType::SET), true);
+    EXPECT_EQ(admin->HasPermissionToHandlePolicy(PolicyName::POLICY_MANAGE_FREEZE_EXEMPTED_APPS, FuncOperateType::SET),
+        true);
+    EXPECT_EQ(admin->HasPermissionToHandlePolicy(PolicyName::POLICY_MANAGE_USER_NON_STOP_APPS, FuncOperateType::SET),
+        true);
     EXPECT_EQ(admin->HasPermissionToHandlePolicy(PolicyName::POLICY_ADD_OS_ACCOUNT, FuncOperateType::SET), false);
     EXPECT_EQ(admin->GetDisableSelfPermission(), EdmPermission::PERMISSION_GET_ADMINPROVISION_INFO);
 }

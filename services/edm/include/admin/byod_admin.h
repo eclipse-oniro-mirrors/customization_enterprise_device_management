@@ -25,7 +25,7 @@ public:
     ByodAdmin(const AdminInfo& adminInfo);
     ~ByodAdmin() override = default;
     bool IsDisallowedUninstall() const override;
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     bool IsEnterpriseAdminKeepAlive() const override;
 #endif
     bool HasPermissionToCallServiceCode(uint32_t interfaceCode) const override;
