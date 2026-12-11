@@ -17,6 +17,7 @@
 
 #include <dirent.h>
 #include <dlfcn.h>
+#include <sys/stat.h>
 #include <string_ex.h>
 #include <unistd.h>
 
@@ -196,7 +197,8 @@ std::vector<uint32_t> PluginManager::needExtraSoCodes_ = {
     EdmInterfaceCode::DISALLOWED_UINPUT, EdmInterfaceCode::LOCAL_HOTA_DOMAIN,
     EdmInterfaceCode::GET_PATCH_INFO, EdmInterfaceCode::DISALLOW_POWER_SAVING_MODE,
     EdmInterfaceCode::GET_SHARED_PATH_LIST, EdmInterfaceCode::DISALLOW_APP_LOCK,
-    EdmInterfaceCode::DISALLOW_SAFE_MODE, EdmInterfaceCode::DISALLOWED_RUNNING_APPS
+    EdmInterfaceCode::INSTALL_INHOUSE_APPS, EdmInterfaceCode::DISALLOW_SAFE_MODE,
+    EdmInterfaceCode::DISALLOWED_RUNNING_APPS
 };
 
 std::vector<uint32_t> PluginManager::watermarkSoCodes_ = {
@@ -343,9 +345,17 @@ void PluginManager::LoadExtraPlugin()
     }
     struct dirent *entry;
     while ((entry = readdir(dir)) != nullptr) {
-        if (entry->d_type == DT_REG && IsExtraPlugin(entry->d_name)) {
-            LoadPlugin(entry->d_name);
+        const std::string soName = entry->d_name;
+        if (!IsExtraPlugin(soName)) {
+            continue;
         }
+        // d_type is DT_UNKNOWN on some image filesystems and DT_LNK for symlinked plugins;
+        // stat follows both, so a present plugin is never skipped because of dirent metadata.
+        struct stat fileStat;
+        if (stat((PLUGIN_DIR + soName).c_str(), &fileStat) != 0 || !S_ISREG(fileStat.st_mode)) {
+            continue;
+        }
+        LoadPlugin(soName);
     }
     closedir(dir);
 }
@@ -1019,6 +1029,26 @@ IPlugin::ApiType PluginManager::GetPluginType(uint32_t funcCode, FuncOperateType
         return IPlugin::ApiType::UNKNOWN;
     }
     return plugin->GetApiType(operateType);
+}
+
+bool PluginManager::NotifyInstallTaskFinished(const std::string &policyName, const std::string &bundleName,
+    int32_t status)
+{
+    std::shared_ptr<IPlugin> plugin;
+    {
+        std::unique_lock<std::shared_timed_mutex> lock(mutexLock_);
+        plugin = GetPluginByPolicyName(policyName);
+    }
+    if (plugin == nullptr) {
+        EDMLOGW("NotifyInstallTaskFinished: no plugin for %{public}s", policyName.c_str());
+        return false;
+    }
+    std::shared_lock<std::shared_timed_mutex> pinLock(soPinMutex_);
+    auto extensionPlugin = plugin->GetExtensionPlugin();
+    if (extensionPlugin != nullptr && extensionPlugin->GetPluginType() == IPlugin::PluginType::EXTENSION) {
+        return extensionPlugin->OnInstallTaskFinished(bundleName, status);
+    }
+    return plugin->OnInstallTaskFinished(bundleName, status);
 }
 
 std::string PluginManager::GetPolicyName(uint32_t funcCode)

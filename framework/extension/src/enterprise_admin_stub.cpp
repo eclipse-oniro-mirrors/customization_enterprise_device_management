@@ -49,7 +49,8 @@ void EnterpriseAdminStub::InitHandleFuncMap()
     InitAppHandleFuncs();
     InitAccountHandleFuncs();
     InitKioskHandleFuncs();
-    InitOtherHandleFuncs();
+    InitInstallHandleFuncs();
+    InitSystemEventHandleFuncs();
 }
 
 void EnterpriseAdminStub::InitAdminHandleFuncs()
@@ -108,13 +109,7 @@ void EnterpriseAdminStub::InitKioskHandleFuncs()
         };
 }
 
-void EnterpriseAdminStub::InitOtherHandleFuncs()
-{
-    InitSystemEventHandleFuncs();
-    InitNotifyEventHandleFuncs();
-}
-
-void EnterpriseAdminStub::InitSystemEventHandleFuncs()
+void EnterpriseAdminStub::InitInstallHandleFuncs()
 {
     handleFuncMap_[IEnterpriseAdmin::COMMAND_ON_SYSTEM_UPDATE] =
         [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
@@ -124,10 +119,18 @@ void EnterpriseAdminStub::InitSystemEventHandleFuncs()
         [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
             return OnMarketAppsInstallStatusChangedInner(code, data, reply);
         };
+    handleFuncMap_[IEnterpriseAdmin::COMMAND_ON_INHOUSE_INSTALL_STATUS_CHANGED] =
+        [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
+            return OnInhouseAppsInstallStatusChangedInner(code, data, reply);
+        };
     handleFuncMap_[IEnterpriseAdmin::COMMAND_ON_LOG_COLLECTED] =
         [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
             return OnLogCollectedInner(code, data, reply);
         };
+}
+
+void EnterpriseAdminStub::InitSystemEventHandleFuncs()
+{
     handleFuncMap_[IEnterpriseAdmin::COMMAND_ON_KEY_EVENT] =
         [this](uint32_t code, MessageParcel& data, MessageParcel& reply) { return OnKeyEventInner(code, data, reply); };
     handleFuncMap_[IEnterpriseAdmin::COMMAND_ON_STARTUP_GUIDE_COMPLETED] =
@@ -150,10 +153,6 @@ void EnterpriseAdminStub::InitSystemEventHandleFuncs()
         [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
             return OnPasswordFailedInner(code, data, reply);
         };
-}
-
-void EnterpriseAdminStub::InitNotifyEventHandleFuncs()
-{
     handleFuncMap_[IEnterpriseAdmin::COMMAND_ON_SMS_RECEIVED] =
         [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
             return OnSmsReceivedInner(code, data, reply);
@@ -261,6 +260,15 @@ bool EnterpriseAdminStub::OnMarketAppsInstallStatusChangedInner(uint32_t code, M
     std::string bundleName = data.ReadString();
     int32_t status = data.ReadInt32();
     return OnMarketAppsInstallStatusChanged(bundleName, status);
+}
+
+bool EnterpriseAdminStub::OnInhouseAppsInstallStatusChangedInner(uint32_t code, MessageParcel& data,
+    MessageParcel& reply)
+{
+    std::string bundleName = data.ReadString();
+    int32_t accountId = data.ReadInt32();
+    int32_t status = data.ReadInt32();
+    return OnInhouseAppsInstallStatusChanged(bundleName, accountId, status);
 }
 
 bool EnterpriseAdminStub::OnDeviceAdminInner(uint32_t code, MessageParcel& data, MessageParcel& reply)

@@ -115,6 +115,19 @@ private:
     int32_t status_;
 };
 
+class InhouseAppsInstallStatusChangedStrategy : public ICallbackStrategy {
+public:
+    InhouseAppsInstallStatusChangedStrategy(const std::string& bundleName, int32_t accountId, int32_t status)
+        : ICallbackStrategy(IEnterpriseAdmin::COMMAND_ON_INHOUSE_INSTALL_STATUS_CHANGED),
+          bundleName_(bundleName), accountId_(accountId), status_(status) {}
+
+private:
+    bool ExecuteImpl(const sptr<EnterpriseAdminProxy>& proxy) override;
+    std::string bundleName_;
+    int32_t accountId_;
+    int32_t status_;
+};
+
 class LogCollectedStrategy : public ICallbackStrategy {
 public:
     explicit LogCollectedStrategy(bool isSuccess)

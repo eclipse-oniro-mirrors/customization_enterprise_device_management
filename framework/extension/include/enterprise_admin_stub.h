@@ -45,6 +45,7 @@ private:
     void InitAccountHandleFuncs();
     void InitKioskHandleFuncs();
     void InitOtherHandleFuncs();
+    void InitInstallHandleFuncs();
     void InitSystemEventHandleFuncs();
     void InitNotifyEventHandleFuncs();
 
@@ -55,6 +56,7 @@ private:
     bool OnAccountInner(uint32_t code, MessageParcel& data, MessageParcel& reply);
     bool OnKioskModeInner(uint32_t code, MessageParcel& data, MessageParcel& reply);
     bool OnMarketAppsInstallStatusChangedInner(uint32_t code, MessageParcel& data, MessageParcel& reply);
+    bool OnInhouseAppsInstallStatusChangedInner(uint32_t code, MessageParcel& data, MessageParcel& reply);
     bool OnDeviceAdminInner(uint32_t code, MessageParcel& data, MessageParcel& reply);
     bool OnLogCollectedInner(uint32_t code, MessageParcel& data, MessageParcel& reply);
     bool OnKeyEventInner(uint32_t code, MessageParcel& data, MessageParcel& reply);

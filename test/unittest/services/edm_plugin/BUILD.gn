@@ -757,6 +757,7 @@ ohos_static_library("edm_all_plugin_static") {
     "../../../../services/edm_plugin/src/application_manager/enabled_notification_bundles_plugin.cpp",
     "../../../../services/edm_plugin/src/application_manager/get_all_main_window_states_plugin.cpp",
     "../../../../services/edm_plugin/src/application_manager/get_application_window_states_plugin.cpp",
+    "../../../../services/edm_plugin/src/bundle_manager/install_inhouse_apps_plugin.cpp",
     "../../../../services/edm_plugin/src/application_manager/kiosk_feature_plugin.cpp",
     "../../../../services/edm_plugin/src/application_manager/optimization_battery_exclusion_apps_plugin.cpp",
     "../../../../services/edm_plugin/src/application_manager/remove_all_notifications_plugin.cpp",

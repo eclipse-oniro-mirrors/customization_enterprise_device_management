@@ -63,6 +63,14 @@ namespace EdmConstants {
     constexpr uint32_t MENUS_TO_HIDDEN_LIST_MAX_SIZE = 200;
     constexpr int32_t ALLOWED_PRINTER_IP_ADDRESSES_MAX_SIZE = 100;
     constexpr int32_t OPTIMIZATION_BATTERY_EXCLUSION_APPS_MAX_SIZE = 10;
+    constexpr uint32_t INHOUSE_MANIFEST_MAX_BYTES = 1 * 1024 * 1024;
+    constexpr uint32_t INHOUSE_APP_MODULE_MAX_COUNT = 200;
+    constexpr int32_t INHOUSE_REQUEST_TIMEOUT_MS = 60000;
+    constexpr uint32_t INHOUSE_TASK_MAX_INFLIGHT_COUNT = 32;
+    constexpr int64_t INHOUSE_TASK_HOLD_SECONDS = 600;
+    // Acceptance answers of the app-market install task, mirrored from its own protocol.
+    constexpr int32_t INHOUSE_TASK_STATUS_DUPLICATE_TASK = -2;
+    constexpr int32_t INHOUSE_TASK_STATUS_VERSION_NOT_GREATER = -3;
 
     constexpr int32_t EDM_UID = 3057;
 
@@ -206,6 +214,7 @@ namespace EdmConstants {
         constexpr uint32_t DISALLOWED_RUNNING_APPS = 45;
         constexpr uint32_t GET_PATCH_INFO = 46;
         constexpr uint32_t GET_SHARED_PATH_LIST = 47;
+        constexpr uint32_t INSTALL_INHOUSE_APPS = 48;
     }
 
     namespace KeepAlive {
@@ -533,6 +542,7 @@ namespace PolicyName {
     const char* const POLICY_GLOBAL_PROXY = "global_proxy";
     const char* const POLICY_INACTIVE_USER_FREEZE = "inactive_user_freeze";
     const char* const POLICY_INSTALL = "install";
+    const char* const POLICY_INSTALL_INHOUSE_APPS = "install_inhouse_apps";
     const char* const POLICY_INSTALL_MARKET_APPS = "install_market_apps";
     const char* const POLICY_IPTABLES_RULE = "iptables_rule";
     const char* const POLICY_IS_WIFI_ACTIVE = "is_wifi_active";

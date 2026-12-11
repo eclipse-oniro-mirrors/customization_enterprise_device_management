@@ -172,6 +172,12 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::NOTIFICATION_USER_DELETABLE_ONLY,
         "Only the user can delete this notification."},
     {EdmReturnErrCode::NOTIFICATION_NOT_EXIST, "The notification does not exist."},
+    {EdmReturnErrCode::INHOUSE_APP_MANIFEST_INVALID,
+        "Manifest verification failed."},
+    {EdmReturnErrCode::INHOUSE_APP_PACKAGE_INVALID,
+        "Installation package verification failed."},
+    {EdmReturnErrCode::INHOUSE_APP_TASK_CONFLICT,
+        "The task already exists or the same or later application version exists on the local device."},
     {EdmReturnErrCode::NETWORK_INTERFACE_NOT_EXIST, "The network interface does not exist."},
 };
 
