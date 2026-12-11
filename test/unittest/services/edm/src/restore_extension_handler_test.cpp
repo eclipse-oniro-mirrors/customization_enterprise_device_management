@@ -23,6 +23,7 @@
 
 #include "admin.h"
 #include "admin_container.h"
+#include "admin_manager.h"
 #include "admin_type.h"
 #include "cJSON.h"
 #include "edm_constants.h"
@@ -151,6 +152,27 @@ HWTEST_F(RestoreExtensionHandlerTest, ReadAndVerify_InvalidFd_001, TestSize.Leve
 }
 
 /**
+ * @tc.name: ReadAndVerify_EmptyData_001
+ * @tc.desc: ReadAndVerify treats an empty backup file (0 bytes, e.g. legacy backup
+ *           written when no admin was activated) as "nothing to restore" instead of
+ *           failing with EXECUTE_TIME_OUT(9200016).
+ * @tc.type: FUNC
+ */
+HWTEST_F(RestoreExtensionHandlerTest, ReadAndVerify_EmptyData_001, TestSize.Level1)
+{
+    int32_t fds[2] = { -1, -1 };
+    ASSERT_EQ(pipe(fds), 0);
+    close(fds[1]); // no content: read end immediately hits EOF
+    std::vector<AdminBackupItem> admins;
+    RestoreSummary summary;
+    bool ok = RestoreExtensionHandler::GetInstance()->ReadAndVerify(fds[0], admins, summary);
+    close(fds[0]);
+    ASSERT_TRUE(ok);
+    ASSERT_TRUE(admins.empty());
+    ASSERT_EQ(summary.errorCode, 0);
+}
+
+/**
  * @tc.name: CheckExistingAdmin_NotExist_001
  * @tc.desc: CheckExistingAdmin returns false when the admin is not enabled yet,
  *           so the caller continues with capacity checks and enable flow.
@@ -262,6 +284,76 @@ HWTEST_F(RestoreExtensionHandlerTest, CheckExistingAdmin_SameTypeIdempotent_001,
     ASSERT_EQ(outResult.result, "SUCCESS");
     ASSERT_EQ(outResult.errorCode, 0);
     ASSERT_TRUE(outResult.idempotent);
+}
+
+/**
+ * @tc.name: CheckExistingAdmin_TypeMismatchSkipped_001
+ * @tc.desc: CheckExistingAdmin treats an enabled admin whose type differs from the backup
+ *           record as a non-blocking skip: it returns true with result SKIPPED and errorCode
+ *           BACKUP_ADMIN_STATE_INCONSISTENT(9200025), and leaves the current admin type
+ *           (NORMAL/DA) unchanged instead of re-activating it as ENT/SDA.
+ * @tc.type: FUNC
+ */
+HWTEST_F(RestoreExtensionHandlerTest, CheckExistingAdmin_TypeMismatchSkipped_001, TestSize.Level1)
+{
+    const std::string bundleName = "com.test.type.mismatch";
+    SeedAdmin(bundleName, EdmConstants::DEFAULT_USER_ID, static_cast<int32_t>(AdminType::NORMAL), false);
+
+    AdminBackupItem item;
+    item.bundleName = bundleName;
+    item.abilityName = "TestAdminAbility";
+    item.userId = EdmConstants::DEFAULT_USER_ID;
+    item.adminType = static_cast<int32_t>(AdminType::ENT); // 备份记录为 ENT(SDA)
+    item.isDebug = false;
+    RestoreItem outResult;
+    bool handled = RestoreExtensionHandler::GetInstance()->CheckExistingAdmin(item, outResult);
+
+    std::shared_ptr<Admin> exist = AdminManager::GetInstance()->GetAdminByPkgName(bundleName, item.userId);
+    bool stillNormal = (exist != nullptr) && (exist->GetAdminType() == AdminType::NORMAL);
+    AdminContainer::GetInstance()->DeleteAdmin(bundleName, EdmConstants::DEFAULT_USER_ID);
+
+    ASSERT_TRUE(handled);
+    ASSERT_EQ(outResult.result, "SKIPPED");
+    ASSERT_TRUE(outResult.skipped);
+    ASSERT_FALSE(outResult.idempotent);
+    ASSERT_EQ(outResult.errorCode,
+        static_cast<int32_t>(EdmReturnErrCode::BACKUP_ADMIN_STATE_INCONSISTENT));
+    ASSERT_TRUE(stillNormal); // 现有 admin 激活类型保持 DA 不变
+}
+
+/**
+ * @tc.name: CheckExistingAdmin_TypeMismatchKeepSda_001
+ * @tc.desc: CheckExistingAdmin treats an enabled admin whose type differs from the backup
+ *           record as a non-blocking skip: it returns true with result SKIPPED and errorCode
+ *           BACKUP_ADMIN_STATE_INCONSISTENT(9200025), and leaves the current admin type
+ *           (ENT/SDA) unchanged instead of re-activating it as NORMAL/DA.
+ * @tc.type: FUNC
+ */
+HWTEST_F(RestoreExtensionHandlerTest, CheckExistingAdmin_TypeMismatchKeepSda_001, TestSize.Level1)
+{
+    const std::string bundleName = "com.test.type.mismatch.keep.sda";
+    SeedAdmin(bundleName, EdmConstants::DEFAULT_USER_ID, static_cast<int32_t>(AdminType::ENT), false);
+
+    AdminBackupItem item;
+    item.bundleName = bundleName;
+    item.abilityName = "TestAdminAbility";
+    item.userId = EdmConstants::DEFAULT_USER_ID;
+    item.adminType = static_cast<int32_t>(AdminType::NORMAL); // 备份记录为 NORMAL(DA)
+    item.isDebug = false;
+    RestoreItem outResult;
+    bool handled = RestoreExtensionHandler::GetInstance()->CheckExistingAdmin(item, outResult);
+
+    std::shared_ptr<Admin> exist = AdminManager::GetInstance()->GetAdminByPkgName(bundleName, item.userId);
+    bool stillEnt = (exist != nullptr) && (exist->GetAdminType() == AdminType::ENT);
+    AdminContainer::GetInstance()->DeleteAdmin(bundleName, EdmConstants::DEFAULT_USER_ID);
+
+    ASSERT_TRUE(handled);
+    ASSERT_EQ(outResult.result, "SKIPPED");
+    ASSERT_TRUE(outResult.skipped);
+    ASSERT_FALSE(outResult.idempotent);
+    ASSERT_EQ(outResult.errorCode,
+        static_cast<int32_t>(EdmReturnErrCode::BACKUP_ADMIN_STATE_INCONSISTENT));
+    ASSERT_TRUE(stillEnt); // 现有 admin 激活类型保持 SDA 不变
 }
 
 } // namespace EDM

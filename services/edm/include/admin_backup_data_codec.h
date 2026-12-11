@@ -47,6 +47,7 @@ struct RestoreItem {
     int32_t errorCode = 0;
     std::string errorInfo;
     bool idempotent = false; // 幂等命中（已激活且与备份一致），计入 CountInfo.duplicateCount
+    bool skipped = false;
 };
 
 struct RestoreSummary {
@@ -54,6 +55,7 @@ struct RestoreSummary {
     std::string errorInfo;
     int32_t succeeded = 0;
     int32_t duplicateCount = 0; // 幂等命中数
+    int32_t skipped = 0;
     int32_t failed = 0;
     std::vector<RestoreItem> details;
 };
