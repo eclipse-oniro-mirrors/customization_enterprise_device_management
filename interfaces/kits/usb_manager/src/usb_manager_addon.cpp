@@ -1162,6 +1162,32 @@ OHOS::ErrCode UsbManagerAddon::ConvertOddBurnUsbDevicesForAccount2Data(napi_env 
 }
 #endif
 
+void UsbManagerAddon::NativeAddAllowedOddBurnUsbDevicesForAccount(napi_env env, void *data)
+{
+    EDMLOGI("NAPI_NativeAddAllowedOddBurnUsbDevicesForAccount called");
+    if (data == nullptr) {
+        EDMLOGE("data is nullptr");
+        return;
+    }
+    AdapterAddonData *asyncCallbackInfo = static_cast<AdapterAddonData *>(data);
+    asyncCallbackInfo->ret =
+        UsbManagerProxy::GetUsbManagerProxy()->AddOrRemoveAllowedOddBurnUsbDevicesForAccount(
+            asyncCallbackInfo->data, FuncOperateType::SET);
+}
+
+void UsbManagerAddon::NativeRemoveAllowedOddBurnUsbDevicesForAccount(napi_env env, void *data)
+{
+    EDMLOGI("NAPI_NativeRemoveAllowedOddBurnUsbDevicesForAccount called");
+    if (data == nullptr) {
+        EDMLOGE("data is nullptr");
+        return;
+    }
+    AdapterAddonData *asyncCallbackInfo = static_cast<AdapterAddonData *>(data);
+    asyncCallbackInfo->ret =
+        UsbManagerProxy::GetUsbManagerProxy()->AddOrRemoveAllowedOddBurnUsbDevicesForAccount(
+            asyncCallbackInfo->data, FuncOperateType::REMOVE);
+}
+
 napi_value UsbManagerAddon::AddOrRemoveAllowedOddBurnUsbDevicesForAccount(napi_env env, napi_callback_info info,
     FuncOperateType operateType)
 {
@@ -1174,22 +1200,69 @@ napi_value UsbManagerAddon::AddOrRemoveAllowedOddBurnUsbDevicesForAccount(napi_e
     addonMethodSign.argsConvert = {ConvertOddBurnUsbDevicesForAccount2Data, nullptr};
     addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
-    AdapterAddonData adapterAddonData{};
-    napi_value result = JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData);
-    if (result == nullptr) {
-        return nullptr;
+    addonMethodSign.isAsync = true;
+    if (operateType == FuncOperateType::SET) {
+        return AddonMethodAdapterNew(env, info, addonMethodSign,
+            NativeAddAllowedOddBurnUsbDevicesForAccount, NativeVoidCallbackComplete);
     }
-    int32_t ret = UsbManagerProxy::GetUsbManagerProxy()->AddOrRemoveAllowedOddBurnUsbDevicesForAccount(
-        adapterAddonData.data, operateType);
-    if (FAILED(ret)) {
-        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
-    }
-    return nullptr;
+    return AddonMethodAdapterNew(env, info, addonMethodSign,
+        NativeRemoveAllowedOddBurnUsbDevicesForAccount, NativeVoidCallbackComplete);
 #else
     EDMLOGW("UsbManagerAddon::AddOrRemoveAllowedOddBurnUsbDevicesForAccount Unsupported Capabilities");
-    napi_throw(env, CreateError(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED, ErrcodeType::NUMBER));
-    return nullptr;
+    return NapiThrowErrorAsync(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
 #endif
+}
+
+void UsbManagerAddon::NativeGetAllowedOddBurnUsbDevicesForAccount(napi_env env, void *data)
+{
+    EDMLOGI("NAPI_NativeGetAllowedOddBurnUsbDevicesForAccount called");
+    if (data == nullptr) {
+        EDMLOGE("data is nullptr");
+        return;
+    }
+    AdapterAddonData *asyncCallbackInfo = static_cast<AdapterAddonData *>(data);
+    asyncCallbackInfo->ret =
+        UsbManagerProxy::GetUsbManagerProxy()->GetAllowedOddBurnUsbDevicesForAccount(
+            asyncCallbackInfo->data, asyncCallbackInfo->reply);
+}
+
+void UsbManagerAddon::NativeGetAllowedOddBurnUsbDevicesForAccountComplete(napi_env env, napi_status status,
+    void *data)
+{
+    if (data == nullptr) {
+        EDMLOGE("data is nullptr");
+        return;
+    }
+    auto *asyncCallbackInfo = static_cast<AdapterAddonData *>(data);
+    if (asyncCallbackInfo->deferred == nullptr) {
+        napi_delete_async_work(env, asyncCallbackInfo->asyncWork);
+        delete asyncCallbackInfo;
+        return;
+    }
+    napi_value result = nullptr;
+    if (asyncCallbackInfo->ret == ERR_OK) {
+        std::vector<OddBurnUsbDevice> usbDevices;
+        if (ArrayOddBurnUsbDeviceSerializer::GetInstance()->ReadRawDataFromParcel(
+            asyncCallbackInfo->reply, usbDevices)) {
+            napi_create_array_with_length(env, usbDevices.size(), &result);
+            for (size_t i = 0; i < usbDevices.size(); i++) {
+                napi_value item = OddBurnUsbDeviceToJsObj(env, usbDevices[i]);
+                napi_set_element(env, result, i, item);
+            }
+        }
+        if (result != nullptr) {
+            napi_resolve_deferred(env, asyncCallbackInfo->deferred, result);
+        } else {
+            EDMLOGE("NativeGetAllowedOddBurnUsbDevicesForAccountComplete ReadRawDataFromParcel failed");
+            napi_reject_deferred(env, asyncCallbackInfo->deferred,
+                CreateError(env, EdmReturnErrCode::EXECUTE_TIME_OUT, asyncCallbackInfo->errcodeType));
+        }
+    } else {
+        napi_reject_deferred(env, asyncCallbackInfo->deferred,
+            CreateError(env, asyncCallbackInfo->ret, asyncCallbackInfo->errcodeType));
+    }
+    napi_delete_async_work(env, asyncCallbackInfo->asyncWork);
+    delete asyncCallbackInfo;
 }
 
 napi_value UsbManagerAddon::GetAllowedOpticalDiscDriveBurnUsbDevicesForAccount(napi_env env, napi_callback_info info)
@@ -1201,34 +1274,18 @@ napi_value UsbManagerAddon::GetAllowedOpticalDiscDriveBurnUsbDevicesForAccount(n
     addonMethodSign.methodAttribute = MethodAttribute::GET;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
     addonMethodSign.defaultArgSize = 1;
-    AdapterAddonData adapterAddonData{};
-    napi_value result = JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData);
-    if (result == nullptr) {
-        return nullptr;
-    }
-    MessageParcel reply;
-    int32_t ret = UsbManagerProxy::GetUsbManagerProxy()->GetAllowedOddBurnUsbDevicesForAccount(
-        adapterAddonData.data, reply);
-    if (FAILED(ret)) {
-        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
-        return nullptr;
-    }
-    std::vector<OddBurnUsbDevice> usbDevices;
-    if (!ArrayOddBurnUsbDeviceSerializer::GetInstance()->ReadRawDataFromParcel(reply, usbDevices)) {
-        napi_throw(env, CreateError(env, EdmReturnErrCode::EXECUTE_TIME_OUT, ErrcodeType::NUMBER));
-        return nullptr;
-    }
-    napi_value jsResult = nullptr;
-    NAPI_CALL(env, napi_create_array_with_length(env, usbDevices.size(), &jsResult));
-    for (size_t i = 0; i < usbDevices.size(); i++) {
-        napi_value item = OddBurnUsbDeviceToJsObj(env, usbDevices[i]);
-        NAPI_CALL(env, napi_set_element(env, jsResult, i, item));
-    }
-    return jsResult;
+    addonMethodSign.isAsync = true;
+    return AddonMethodAdapterNew(env, info, addonMethodSign,
+        NativeGetAllowedOddBurnUsbDevicesForAccount, NativeGetAllowedOddBurnUsbDevicesForAccountComplete);
 #else
+    napi_value promise = nullptr;
+    napi_deferred deferred = nullptr;
     napi_value emptyList = nullptr;
-    NAPI_CALL(env, napi_create_array(env, &emptyList));
-    return emptyList;
+    napi_create_array(env, &emptyList);
+    if (napi_create_promise(env, &deferred, &promise) == napi_ok) {
+        napi_resolve_deferred(env, deferred, emptyList);
+    }
+    return promise;
 #endif
 }
 
