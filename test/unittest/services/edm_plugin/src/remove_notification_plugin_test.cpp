@@ -15,6 +15,7 @@
 
 #include <gtest/gtest.h>
 
+#include "ans_inner_errors.h"
 #include "edm_constants.h"
 #include "edm_errors.h"
 #include "edm_ipc_interface_code.h"
@@ -32,11 +33,6 @@ namespace TEST {
 namespace {
 const std::string TEST_HASH_CODE = "100_0_com.example.app_1_testLabel_1700000000000";
 constexpr int32_t ACCOUNT_ID = 100;
-constexpr int32_t ANS_COMMON_ERR_OFFSET = ErrCodeOffset(SUBSYS_NOTIFICATION);
-constexpr int32_t RET_ANS_NOT_EXIST = ANS_COMMON_ERR_OFFSET + 16;
-constexpr int32_t RET_ANS_SYSTEM_LIVE_VIEW = ANS_COMMON_ERR_OFFSET + 69;
-constexpr int32_t RET_ANS_USER_DELETABLE_ONLY = ANS_COMMON_ERR_OFFSET + 70;
-constexpr int32_t RET_ANS_OTHER_FAILED = ANS_COMMON_ERR_OFFSET + 15;
 } // namespace
 
 class RemoveNotificationPluginMock : public RemoveNotificationPlugin {
@@ -152,7 +148,7 @@ HWTEST_F(RemoveNotificationPluginTest, OnHandlePolicy_ServiceSuccess_ReturnsErrO
  */
 HWTEST_F(RemoveNotificationPluginTest, OnHandlePolicy_NotExist_ReturnsNotificationNotExist, TestSize.Level1)
 {
-    plugin_->ret_ = RET_ANS_NOT_EXIST;
+    plugin_->ret_ = Notification::ERR_ANS_NOTIFICATION_NOT_EXISTS;
     MessageParcel data;
     MessageParcel reply;
     HandlePolicyData policyData;
@@ -171,7 +167,7 @@ HWTEST_F(RemoveNotificationPluginTest, OnHandlePolicy_NotExist_ReturnsNotificati
  */
 HWTEST_F(RemoveNotificationPluginTest, OnHandlePolicy_SystemLiveView_ReturnsNotRemovable, TestSize.Level1)
 {
-    plugin_->ret_ = RET_ANS_SYSTEM_LIVE_VIEW;
+    plugin_->ret_ = Notification::ERR_ANS_ADMIN_SYSTEM_LIVE_VIEW_NOT_REMOVABLE;
     MessageParcel data;
     MessageParcel reply;
     HandlePolicyData policyData;
@@ -190,7 +186,7 @@ HWTEST_F(RemoveNotificationPluginTest, OnHandlePolicy_SystemLiveView_ReturnsNotR
  */
 HWTEST_F(RemoveNotificationPluginTest, OnHandlePolicy_UserDeletableOnly_ReturnsNotRemovable, TestSize.Level1)
 {
-    plugin_->ret_ = RET_ANS_USER_DELETABLE_ONLY;
+    plugin_->ret_ = Notification::ERR_ANS_ADMIN_NOTIFICATION_USER_DELETABLE_ONLY;
     MessageParcel data;
     MessageParcel reply;
     HandlePolicyData policyData;
@@ -209,7 +205,7 @@ HWTEST_F(RemoveNotificationPluginTest, OnHandlePolicy_UserDeletableOnly_ReturnsN
  */
 HWTEST_F(RemoveNotificationPluginTest, OnHandlePolicy_OtherFailed_ReturnsSystemAbnormally, TestSize.Level1)
 {
-    plugin_->ret_ = RET_ANS_OTHER_FAILED;
+    plugin_->ret_ = Notification::ERR_ANS_PERMISSION_DENIED;
     MessageParcel data;
     MessageParcel reply;
     HandlePolicyData policyData;
