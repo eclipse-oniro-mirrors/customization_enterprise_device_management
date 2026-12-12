@@ -16,6 +16,7 @@
 #include "allowed_notification_bundles_plugin.h"
 
 #include "allowed_notification_bundles_serializer.h"
+#include "array_string_serializer.h"
 #include "edm_constants.h"
 #include "edm_ipc_interface_code.h"
 #include "edm_log.h"
@@ -63,16 +64,11 @@ ErrCode AllowedNotificationBundlesPlugin::OnSetPolicy(std::vector<AllowedNotific
         EDMLOGE("AllowedNotificationBundlesPlugin OnSetPolicy policy conflict");
         return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
     }
-    std::set<std::string>* trustList = nullptr;
-    FindUserTrustList(currentData, accountId, trustList);
-    if (trustList == nullptr) {
-        AllowedNotificationBundlesType newBundles;
-        newBundles.userId = accountId;
-        newBundles.trustList = data[0].trustList;
-        currentData.push_back(newBundles);
-    } else {
-        trustList->insert(data[0].trustList.begin(), data[0].trustList.end());
+    if (!CheckConflictWithEnabled(accountId, data[0].trustList, mergeData)) {
+        EDMLOGE("AllowedNotificationBundlesPlugin OnSetPolicy conflict with enabled notification bundles");
+        return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
     }
+    UpdateCurrentDataOnSet(accountId, data[0].trustList, currentData);
     std::set<std::string>* mergeTrustList = nullptr;
     FindUserTrustList(mergeData, accountId, mergeTrustList);
     if (mergeTrustList == nullptr) {
@@ -114,11 +110,15 @@ ErrCode AllowedNotificationBundlesPlugin::OnRemovePolicy(std::vector<AllowedNoti
     if (trustList == nullptr) {
         return ERR_OK;
     }
-    
+    if (!CheckConflictWithEnabledOnRemove(accountId, data[0].trustList, *trustList, mergeData)) {
+        EDMLOGE("AllowedNotificationBundlesPlugin OnRemovePolicy conflict with enabled notification bundles");
+        return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
+    }
+
     for (const auto& bundleName : data[0].trustList) {
         trustList->erase(bundleName);
     }
-    
+
     if (trustList->empty()) {
         for (auto it = currentData.begin(); it != currentData.end(); ++it) {
             if (it->userId == accountId) {
@@ -127,18 +127,7 @@ ErrCode AllowedNotificationBundlesPlugin::OnRemovePolicy(std::vector<AllowedNoti
             }
         }
     }
-    std::set<std::string>* mergeTrustList = nullptr;
-    FindUserTrustList(mergeData, accountId, mergeTrustList);
-    if (mergeTrustList == nullptr) {
-        if (!trustList->empty()) {
-            AllowedNotificationBundlesType newBundles;
-            newBundles.userId = accountId;
-            newBundles.trustList = *trustList;
-            mergeData.push_back(newBundles);
-        }
-    } else {
-        mergeTrustList->insert(trustList->begin(), trustList->end());
-    }
+    UpdateMergeDataOnRemove(accountId, *trustList, mergeData);
     ErrCode ret = SetAdditionConfig(mergeData);
     if (ret != ERR_OK) {
         return ret;
@@ -194,6 +183,99 @@ bool AllowedNotificationBundlesPlugin::CheckConflictPolicy()
     IPolicyManager::GetInstance()->GetPolicy("", PolicyName::POLICY_DISALLOWED_NOTIFICATION,
         policyData, EdmConstants::DEFAULT_USER_ID);
     return policyData != EdmConstants::CONST_TRUE;
+}
+
+bool AllowedNotificationBundlesPlugin::CheckConflictWithEnabled(int32_t accountId,
+    const std::set<std::string> &addTrustList, std::vector<AllowedNotificationBundlesType> &mergeData)
+{
+    std::string policyData;
+    IPolicyManager::GetInstance()->GetPolicy("", PolicyName::POLICY_ENABLED_NOTIFICATION_BUNDLES,
+        policyData, accountId);
+    std::vector<std::string> enabledBundles;
+    if (!ArrayStringSerializer::GetInstance()->Deserialize(policyData, enabledBundles)) {
+        return false;
+    }
+    if (enabledBundles.empty()) {
+        return true;
+    }
+    std::set<std::string> mergedTrustList = addTrustList;
+    std::set<std::string>* mergeTrustList = nullptr;
+    FindUserTrustList(mergeData, accountId, mergeTrustList);
+    if (mergeTrustList != nullptr) {
+        mergedTrustList.insert(mergeTrustList->begin(), mergeTrustList->end());
+    }
+    for (const auto &bundleName : enabledBundles) {
+        if (mergedTrustList.find(bundleName) == mergedTrustList.end()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool AllowedNotificationBundlesPlugin::CheckConflictWithEnabledOnRemove(int32_t accountId,
+    const std::set<std::string> &removeTrustList, const std::set<std::string> &currentTrustList,
+    std::vector<AllowedNotificationBundlesType> &mergeData)
+{
+    std::string policyData;
+    IPolicyManager::GetInstance()->GetPolicy("", PolicyName::POLICY_ENABLED_NOTIFICATION_BUNDLES,
+        policyData, accountId);
+    std::vector<std::string> enabledBundles;
+    if (!ArrayStringSerializer::GetInstance()->Deserialize(policyData, enabledBundles)) {
+        return false;
+    }
+    if (enabledBundles.empty()) {
+        return true;
+    }
+    std::set<std::string> remainTrustList = currentTrustList;
+    for (const auto &bundleName : removeTrustList) {
+        remainTrustList.erase(bundleName);
+    }
+    std::set<std::string>* mergeTrustList = nullptr;
+    FindUserTrustList(mergeData, accountId, mergeTrustList);
+    if (mergeTrustList != nullptr) {
+        remainTrustList.insert(mergeTrustList->begin(), mergeTrustList->end());
+    }
+    if (remainTrustList.empty()) {
+        return true;
+    }
+    for (const auto &bundleName : enabledBundles) {
+        if (remainTrustList.find(bundleName) == remainTrustList.end()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void AllowedNotificationBundlesPlugin::UpdateCurrentDataOnSet(int32_t accountId,
+    const std::set<std::string> &addTrustList, std::vector<AllowedNotificationBundlesType> &currentData)
+{
+    std::set<std::string>* trustList = nullptr;
+    FindUserTrustList(currentData, accountId, trustList);
+    if (trustList == nullptr) {
+        AllowedNotificationBundlesType newBundles;
+        newBundles.userId = accountId;
+        newBundles.trustList = addTrustList;
+        currentData.push_back(newBundles);
+    } else {
+        trustList->insert(addTrustList.begin(), addTrustList.end());
+    }
+}
+
+void AllowedNotificationBundlesPlugin::UpdateMergeDataOnRemove(int32_t accountId,
+    const std::set<std::string> &trustList, std::vector<AllowedNotificationBundlesType> &mergeData)
+{
+    std::set<std::string>* mergeTrustList = nullptr;
+    FindUserTrustList(mergeData, accountId, mergeTrustList);
+    if (mergeTrustList == nullptr) {
+        if (!trustList.empty()) {
+            AllowedNotificationBundlesType newBundles;
+            newBundles.userId = accountId;
+            newBundles.trustList = trustList;
+            mergeData.push_back(newBundles);
+        }
+    } else {
+        mergeTrustList->insert(trustList.begin(), trustList.end());
+    }
 }
 
 } // namespace EDM

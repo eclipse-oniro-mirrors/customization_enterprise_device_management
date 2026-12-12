@@ -41,6 +41,8 @@ private:
 
     ErrCode OnAdminRemove(const std::string &adminName, std::vector<std::string> &data,
         std::vector<std::string> &mergeData, int32_t userId);
+
+    bool CheckConflictWithAllowed(const std::vector<std::string> &enabledBundles, int32_t userId);
 };
 } // namespace EDM
 } // namespace OHOS

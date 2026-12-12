@@ -46,6 +46,18 @@ private:
     ErrCode SetAdditionConfig(std::vector<AllowedNotificationBundlesType> &data);
 
     bool CheckConflictPolicy();
+
+    bool CheckConflictWithEnabled(int32_t accountId, const std::set<std::string> &addTrustList,
+        std::vector<AllowedNotificationBundlesType> &mergeData);
+
+    bool CheckConflictWithEnabledOnRemove(int32_t accountId, const std::set<std::string> &removeTrustList,
+        const std::set<std::string> &currentTrustList, std::vector<AllowedNotificationBundlesType> &mergeData);
+
+    void UpdateCurrentDataOnSet(int32_t accountId, const std::set<std::string> &addTrustList,
+        std::vector<AllowedNotificationBundlesType> &currentData);
+
+    void UpdateMergeDataOnRemove(int32_t accountId, const std::set<std::string> &trustList,
+        std::vector<AllowedNotificationBundlesType> &mergeData);
 };
 
 } // namespace EDM
