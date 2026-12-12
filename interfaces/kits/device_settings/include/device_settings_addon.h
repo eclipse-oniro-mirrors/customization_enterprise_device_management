@@ -41,6 +41,8 @@ private:
     static napi_value GetScreenOffTime(napi_env env, napi_callback_info info);
     static napi_value SetPowerPolicy(napi_env env, napi_callback_info info);
     static napi_value GetPowerPolicy(napi_env env, napi_callback_info info);
+    static napi_value SetScreenExtendPolicy(napi_env env, napi_callback_info info);
+    static void CreateExtendPolicyObject(napi_env env, napi_value value);
     static void NativeGetScreenOffTime(napi_env env, void *data);
 
     static napi_value InstallUserCertificate(napi_env env, napi_callback_info info);

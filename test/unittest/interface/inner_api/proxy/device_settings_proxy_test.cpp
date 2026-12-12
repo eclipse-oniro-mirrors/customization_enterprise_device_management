@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <string>
 #include <system_ability_definition.h>
@@ -55,6 +56,10 @@ void DeviceSettingsProxyTest::SetUp()
 
 void DeviceSettingsProxyTest::TearDown()
 {
+    // Clear gmock expectations before releasing mock to avoid leak detector failures.
+    if (object_ != nullptr) {
+        Mock::VerifyAndClearExpectations(object_.GetRefPtr());
+    }
     deviceSettingsProxy.reset();
     edmSysManager_->UnregisterSystemAbilityOfRemoteObject(ENTERPRISE_DEVICE_MANAGER_SA_ID);
     object_ = nullptr;
@@ -1256,6 +1261,49 @@ HWTEST_F(DeviceSettingsProxyTest, TestGetEnterpriseDisplayInfoFail, TestSize.Lev
     int32_t ret = deviceSettingsProxy->GetEnterpriseDisplayInfo(result);
     EXPECT_EQ(ret, EdmReturnErrCode::SYSTEM_ABNORMALLY);
 }
+
+#ifdef FEATURE_PC_ONLY
+/**
+ * @tc.name: SetScreenExtendPolicy_AllScreens_Success
+ * @tc.desc: SetScreenExtendPolicy with screenId 0 succeeds via HandleDevicePolicyNew
+ *     when edm service is available.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DeviceSettingsProxyTest, SetScreenExtendPolicy_AllScreens_Success, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(1)
+        .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestSetPolicy));
+    int32_t ret = deviceSettingsProxy->SetScreenExtendPolicy(0, ExtendPolicy::MIRROR);
+    EXPECT_EQ(ret, ERR_OK);
+}
+
+/**
+ * @tc.name: SetScreenExtendPolicy_SpecificScreen_Success
+ * @tc.desc: SetScreenExtendPolicy with a specific screen id succeeds via HandleDevicePolicyNew.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DeviceSettingsProxyTest, SetScreenExtendPolicy_SpecificScreen_Success, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(1)
+        .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestSetPolicy));
+    int32_t ret = deviceSettingsProxy->SetScreenExtendPolicy(1, ExtendPolicy::EXTEND);
+    EXPECT_EQ(ret, ERR_OK);
+}
+
+/**
+ * @tc.name: SetScreenExtendPolicy_ServiceDisable_AdminInactive
+ * @tc.desc: SetScreenExtendPolicy fails when edm service is disabled.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DeviceSettingsProxyTest, SetScreenExtendPolicy_ServiceDisable_AdminInactive, TestSize.Level1)
+{
+    Utils::SetEdmServiceDisable();
+    int32_t ret = deviceSettingsProxy->SetScreenExtendPolicy(0, ExtendPolicy::MIRROR);
+    EXPECT_EQ(ret, EdmReturnErrCode::ADMIN_INACTIVE);
+}
+#endif
 
 /**
  * @tc.name: TestSetDisallowedPolicyImplicitAdminSuc

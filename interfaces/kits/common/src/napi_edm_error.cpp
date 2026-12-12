@@ -178,6 +178,9 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::INHOUSE_APP_TASK_CONFLICT,
         "The task already exists or the same or later application version exists on the local device."},
     {EdmReturnErrCode::NETWORK_INTERFACE_NOT_EXIST, "The network interface does not exist."},
+    {EdmReturnErrCode::MAIN_SCREEN_EXTEND_POLICY_NOT_ALLOWED,
+        "Cannot set the extension policy on the main screen."},
+    {EdmReturnErrCode::SCREEN_NOT_EXIST, "Screen does not exist."},
 };
 
 napi_value CreateError(napi_env env, ErrCode errorCode, ErrcodeType errcodeType)
