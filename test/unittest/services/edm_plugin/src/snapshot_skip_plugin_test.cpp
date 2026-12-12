@@ -19,6 +19,7 @@
 #include "edm_ipc_interface_code.h"
 #include "iplugin_manager.h"
 #include "plugin_singleton.h"
+#include "system_ability_definition.h"
 #include "utils.h"
 
 using namespace testing::ext;
@@ -137,6 +138,65 @@ HWTEST_F(SnapshotSkipPluginTest, TestOnGetPolicy, TestSize.Level1)
     MessageParcel reply;
     ErrCode ret = plugin.OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
     ASSERT_TRUE(ret == ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnSetPolicyWithValidDataWmsUnavailable
+ * @tc.desc: Test OnSetPolicy with valid data when WMS is unavailable.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SnapshotSkipPluginTest, TestOnSetPolicyWithValidDataWmsUnavailable, TestSize.Level1)
+{
+    SnapshotSkipPlugin plugin;
+    std::vector<std::string> data{TEST_BUNDLE_NAME};
+    std::vector<std::string> currentData;
+    std::vector<std::string> mergeData;
+    ErrCode ret = plugin.OnSetPolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::SYSTEM_ABNORMALLY);
+}
+
+/**
+ * @tc.name: TestOnRemovePolicyWithValidDataWmsUnavailable
+ * @tc.desc: Test OnRemovePolicy with valid data when WMS is unavailable.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SnapshotSkipPluginTest, TestOnRemovePolicyWithValidDataWmsUnavailable, TestSize.Level1)
+{
+    SnapshotSkipPlugin plugin;
+    std::vector<std::string> data{TEST_BUNDLE_NAME};
+    std::vector<std::string> currentData{TEST_BUNDLE_NAME};
+    std::vector<std::string> mergeData{TEST_BUNDLE_NAME};
+    ErrCode ret = plugin.OnRemovePolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::SYSTEM_ABNORMALLY);
+}
+
+/**
+ * @tc.name: TestOnAdminRemoveWmsUnavailable
+ * @tc.desc: Test OnAdminRemove when WMS is unavailable.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SnapshotSkipPluginTest, TestOnAdminRemoveWmsUnavailable, TestSize.Level1)
+{
+    SnapshotSkipPlugin plugin;
+    std::vector<std::string> data{TEST_BUNDLE_NAME};
+    std::vector<std::string> mergeData{TEST_BUNDLE_NAME};
+    ErrCode ret = plugin.OnAdminRemove("admin", data, mergeData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::SYSTEM_ABNORMALLY);
+}
+
+/**
+ * @tc.name: TestOnAdminRemoveEmptyMergeData
+ * @tc.desc: Test OnAdminRemove with empty mergeData when WMS is unavailable.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SnapshotSkipPluginTest, TestOnAdminRemoveEmptyMergeData, TestSize.Level1)
+{
+    SnapshotSkipPlugin plugin;
+    std::vector<std::string> data;
+    std::vector<std::string> mergeData;
+    ErrCode ret = plugin.OnAdminRemove("admin", data, mergeData, DEFAULT_USER_ID);
+    plugin.OnOtherServiceStart(WINDOW_MANAGER_SERVICE_ID);
+    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::SYSTEM_ABNORMALLY);
 }
 } // namespace TEST
 } // namespace EDM

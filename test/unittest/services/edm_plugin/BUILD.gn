@@ -506,6 +506,7 @@ ohos_unittest("EdmPluginTest") {
       "user_auth_framework:userauth_client",
     ]
     sources += [
+      "./src/security_manager/ukey_iam_error_converter_test.cpp",
       "./src/security_manager/user_ext_credential_plugin_test.cpp",
       "./src/security_manager/user_ext_session_plugin_test.cpp",
     ]

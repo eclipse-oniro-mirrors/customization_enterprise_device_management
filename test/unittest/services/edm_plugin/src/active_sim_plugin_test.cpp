@@ -129,6 +129,68 @@ HWTEST_F(ActiveSimPluginTest, TestActiveSimRemoveSuc, TestSize.Level1)
     ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::ACTIVE_SIM_FAILED ||
         ret == EdmReturnErrCode::INTERFACE_UNSUPPORTED);
 }
+
+/**
+ * @tc.name: TestActiveSimSlot1
+ * @tc.desc: Test ActiveSimPlugin::OnSetPolicy with slotId=1 (SOLT1_ID path).
+ * @tc.type: FUNC
+ */
+HWTEST_F(ActiveSimPluginTest, TestActiveSimSlot1, TestSize.Level1)
+{
+    ActiveSimPlugin plugin;
+    int32_t slotId = 1;
+    ErrCode ret = plugin.OnSetPolicy(slotId);
+    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::ACTIVE_SIM_FAILED ||
+        ret == EdmReturnErrCode::INTERFACE_UNSUPPORTED || ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED ||
+        ret == EdmReturnErrCode::SYSTEM_ABNORMALLY);
+}
+
+/**
+ * @tc.name: TestActiveSimRemoveSlot1
+ * @tc.desc: Test ActiveSimPlugin::OnRemovePolicy with slotId=1 (SOLT1_ID path).
+ * @tc.type: FUNC
+ */
+HWTEST_F(ActiveSimPluginTest, TestActiveSimRemoveSlot1, TestSize.Level1)
+{
+    ActiveSimPlugin plugin;
+    int32_t slotId = 1;
+    ErrCode ret = plugin.OnRemovePolicy(slotId);
+    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::ACTIVE_SIM_FAILED ||
+        ret == EdmReturnErrCode::INTERFACE_UNSUPPORTED || ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED ||
+        ret == EdmReturnErrCode::SYSTEM_ABNORMALLY);
+}
+
+/**
+ * @tc.name: TestActiveSimSlot2
+ * @tc.desc: Test ActiveSimPlugin::OnSetPolicy with slotId=2 (else path, not SOLT0 or SOLT1).
+ *           When maxSlotId > 2, reaches the else branch and returns PARAMETER_VERIFICATION_FAILED.
+ *           When maxSlotId <= 0, returns INTERFACE_UNSUPPORTED.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ActiveSimPluginTest, TestActiveSimSlot2, TestSize.Level1)
+{
+    ActiveSimPlugin plugin;
+    int32_t slotId = 2;
+    ErrCode ret = plugin.OnSetPolicy(slotId);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED ||
+        ret == EdmReturnErrCode::INTERFACE_UNSUPPORTED);
+}
+
+/**
+ * @tc.name: TestActiveSimRemoveSlot2
+ * @tc.desc: Test ActiveSimPlugin::OnRemovePolicy with slotId=2 (else path, not SOLT0 or SOLT1).
+ *           When maxSlotId > 2, reaches the else branch and returns PARAMETER_VERIFICATION_FAILED.
+ *           When maxSlotId <= 0, returns INTERFACE_UNSUPPORTED.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ActiveSimPluginTest, TestActiveSimRemoveSlot2, TestSize.Level1)
+{
+    ActiveSimPlugin plugin;
+    int32_t slotId = 2;
+    ErrCode ret = plugin.OnRemovePolicy(slotId);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED ||
+        ret == EdmReturnErrCode::INTERFACE_UNSUPPORTED);
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

@@ -154,6 +154,59 @@ HWTEST_F(DeviceSecurityLevelPolicyPluginTest, TestOnHandlePolicyBoundaryValue, T
     ErrCode ret = plugin.OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
     ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
 }
+
+/**
+ * @tc.name: TestOnHandlePolicyNonSetOperateType
+ * @tc.desc: Test OnHandlePolicy with non-SET operate type (REMOVE).
+ * @tc.type: FUNC
+ */
+HWTEST_F(DeviceSecurityLevelPolicyPluginTest, TestOnHandlePolicyNonSetOperateType, TestSize.Level1)
+{
+    DeviceSecurityLevelPolicyPlugin plugin;
+    std::uint32_t funcCode = POLICY_FUNC_CODE(
+        (std::uint32_t)FuncOperateType::REMOVE, EdmInterfaceCode::DEVICE_SECURITY_LEVEL_POLICY);
+    MessageParcel data;
+    data.WriteInt32(static_cast<int32_t>(DeviceSecurityLevelPolicy::DEFAULT_ENFORCED));
+    MessageParcel reply;
+    HandlePolicyData handlePolicyData;
+    ErrCode ret = plugin.OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyReadDataFailed
+ * @tc.desc: Test OnHandlePolicy when reading policy data from parcel fails.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DeviceSecurityLevelPolicyPluginTest, TestOnHandlePolicyReadDataFailed, TestSize.Level1)
+{
+    DeviceSecurityLevelPolicyPlugin plugin;
+    std::uint32_t funcCode = POLICY_FUNC_CODE(
+        (std::uint32_t)FuncOperateType::SET, EdmInterfaceCode::DEVICE_SECURITY_LEVEL_POLICY);
+    MessageParcel data;
+    MessageParcel reply;
+    HandlePolicyData handlePolicyData;
+    ErrCode ret = plugin.OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyGetOperateType
+ * @tc.desc: Test OnHandlePolicy with GET operate type.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DeviceSecurityLevelPolicyPluginTest, TestOnHandlePolicyGetOperateType, TestSize.Level1)
+{
+    DeviceSecurityLevelPolicyPlugin plugin;
+    std::uint32_t funcCode = POLICY_FUNC_CODE(
+        (std::uint32_t)FuncOperateType::GET, EdmInterfaceCode::DEVICE_SECURITY_LEVEL_POLICY);
+    MessageParcel data;
+    data.WriteInt32(static_cast<int32_t>(DeviceSecurityLevelPolicy::DEFAULT_ENFORCED));
+    MessageParcel reply;
+    HandlePolicyData handlePolicyData;
+    ErrCode ret = plugin.OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

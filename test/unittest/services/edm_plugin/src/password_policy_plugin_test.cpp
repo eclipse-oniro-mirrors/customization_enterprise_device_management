@@ -14,6 +14,7 @@
  */
 #include "password_policy_plugin_test.h"
 #include "password_policy_serializer.h"
+#include "password_policy_utils.h"
 #include "utils.h"
 
 using namespace testing::ext;
@@ -93,6 +94,88 @@ HWTEST_F(PasswordPolicyPluginTest, TestOnSetPolicyWithDefaultPasswordAlgs, TestS
     ASSERT_TRUE(ret == ERR_OK);
     ASSERT_TRUE(mergeData.passwordAlgs == static_cast<int32_t>(PasswordAlgs::NONE));
 }
+
+/**
+ * @tc.name: TestOnSetPolicyWithInvalidRegex
+ * @tc.desc: Test OnSetPolicy with invalid complexity regex.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PasswordPolicyPluginTest, TestOnSetPolicyWithInvalidRegex, TestSize.Level1)
+{
+    PasswordPolicyPlugin plugin;
+    PasswordPolicy policy;
+    policy.complexityReg = "[";
+    policy.passwordAlgs = static_cast<int32_t>(PasswordAlgs::NONE);
+    PasswordPolicy currentData;
+    PasswordPolicy mergeData;
+    ErrCode ret = plugin.OnSetPolicy(policy, currentData, mergeData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAM_ERROR);
+}
+
+/**
+ * @tc.name: TestOnSetPolicyWithInvalidPasswordAlgs
+ * @tc.desc: Test OnSetPolicy with invalid passwordAlgs value.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PasswordPolicyPluginTest, TestOnSetPolicyWithInvalidPasswordAlgs, TestSize.Level1)
+{
+    PasswordPolicyPlugin plugin;
+    PasswordPolicy policy;
+    policy.complexityReg = "^(?=.*[a-zA-Z]).{1,9}$";
+    policy.passwordAlgs = 99;
+    PasswordPolicy currentData;
+    PasswordPolicy mergeData;
+    ErrCode ret = plugin.OnSetPolicy(policy, currentData, mergeData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnSetPolicyWithScryptHkdfAes
+ * @tc.desc: Test OnSetPolicy with SCRYPT_HKDF_AES passwordAlgs.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PasswordPolicyPluginTest, TestOnSetPolicyWithScryptHkdfAes, TestSize.Level1)
+{
+    PasswordPolicyPlugin plugin;
+    PasswordPolicy policy;
+    policy.complexityReg = "^(?=.*[a-zA-Z]).{1,9}$";
+    policy.passwordAlgs = static_cast<int32_t>(PasswordAlgs::SCRYPT_HKDF_AES);
+    PasswordPolicy currentData;
+    PasswordPolicy mergeData;
+    ErrCode ret = plugin.OnSetPolicy(policy, currentData, mergeData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnAdminRemove
+ * @tc.desc: Test PasswordPolicyPlugin::OnAdminRemove.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PasswordPolicyPluginTest, TestOnAdminRemove, TestSize.Level1)
+{
+    PasswordPolicyPlugin plugin;
+    PasswordPolicy data;
+    data.passwordAlgs = static_cast<int32_t>(PasswordAlgs::SCRYPT_HKDF_SM4);
+    PasswordPolicy mergeData;
+    ErrCode ret = plugin.OnAdminRemove("admin", data, mergeData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::SYSTEM_ABNORMALLY);
+}
+
+/**
+ * @tc.name: TestOnAdminRemoveWithNoneAlgs
+ * @tc.desc: Test OnAdminRemove when data.passwordAlgs is NONE.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PasswordPolicyPluginTest, TestOnAdminRemoveWithNoneAlgs, TestSize.Level1)
+{
+    PasswordPolicyPlugin plugin;
+    PasswordPolicy data;
+    data.passwordAlgs = static_cast<int32_t>(PasswordAlgs::NONE);
+    PasswordPolicy mergeData;
+    ErrCode ret = plugin.OnAdminRemove("admin", data, mergeData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::SYSTEM_ABNORMALLY);
+}
+
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

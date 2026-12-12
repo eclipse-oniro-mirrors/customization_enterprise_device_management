@@ -699,6 +699,124 @@ HWTEST_F(UserExtCredentialPluginTest, TestGetCredentialInfoOperationFailError, T
     int32_t replyErrCode = reply.ReadInt32();
     ASSERT_EQ(replyErrCode, static_cast<int32_t>(EdmReturnErrCode::EXECUTE_TIME_OUT));
 }
+
+// ========== ParseSensorInfo branch coverage tests ==========
+
+/**
+ * @tc.name: TestParseSensorInfoMissingTemplateIdAndAuthInfo
+ * @tc.desc: Test ParseSensorInfo skips items missing templateId or authenticatorInfo fields.
+ * @tc.type: FUNC
+ */
+HWTEST_F(UserExtCredentialPluginTest, TestParseSensorInfoMissingTemplateIdAndAuthInfo, TestSize.Level1)
+{
+    UserExtCredentialPluginMock plugin;
+    plugin.getCredInfoResult = 0;
+    AccountSA::CredentialInfo info;
+    info.credentialId = 111;
+    info.templateId = 1;
+    plugin.credInfoList = {info};
+    plugin.sensorInfoJson =
+        R"([{"authenticatorInfo":"noTemplateId"},)"
+        R"({"templateId":"1"}])";
+    std::string policyData;
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt32(100);
+    ErrCode ret = plugin.OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, ERR_OK);
+    reply.RewindRead(0);
+    reply.ReadInt32();
+    ASSERT_EQ(reply.ReadInt32(), 1);
+    ASSERT_EQ(ReadCredId(reply), static_cast<uint64_t>(111));
+    ASSERT_EQ(ReadPluginInfo(reply), std::string(""));
+}
+
+/**
+ * @tc.name: TestParseSensorInfoNonStringTemplateId
+ * @tc.desc: Test ParseSensorInfo skips items where templateId is not a string type.
+ * @tc.type: FUNC
+ */
+HWTEST_F(UserExtCredentialPluginTest, TestParseSensorInfoNonStringTemplateId, TestSize.Level1)
+{
+    UserExtCredentialPluginMock plugin;
+    plugin.getCredInfoResult = 0;
+    AccountSA::CredentialInfo info;
+    info.credentialId = 111;
+    info.templateId = 1;
+    plugin.credInfoList = {info};
+    plugin.sensorInfoJson =
+        R"([{"templateId":123,"authenticatorInfo":"numericIdSkipped"},)"
+        R"({"templateId":"2","authenticatorInfo":"validEntry"}])";
+    std::string policyData;
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt32(100);
+    ErrCode ret = plugin.OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, ERR_OK);
+    reply.RewindRead(0);
+    reply.ReadInt32();
+    ASSERT_EQ(reply.ReadInt32(), 1);
+    ASSERT_EQ(ReadCredId(reply), static_cast<uint64_t>(111));
+    ASSERT_EQ(ReadPluginInfo(reply), std::string(""));
+}
+
+/**
+ * @tc.name: TestParseSensorInfoNonNumericTemplateIdString
+ * @tc.desc: Test ParseSensorInfo skips items where templateId is a non-numeric string.
+ * @tc.type: FUNC
+ */
+HWTEST_F(UserExtCredentialPluginTest, TestParseSensorInfoNonNumericTemplateIdString, TestSize.Level1)
+{
+    UserExtCredentialPluginMock plugin;
+    plugin.getCredInfoResult = 0;
+    AccountSA::CredentialInfo info;
+    info.credentialId = 111;
+    info.templateId = 1;
+    plugin.credInfoList = {info};
+    plugin.sensorInfoJson =
+        R"([{"templateId":"abc","authenticatorInfo":"nonNumericSkipped"},)"
+        R"({"templateId":"2","authenticatorInfo":"validEntry"}])";
+    std::string policyData;
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt32(100);
+    ErrCode ret = plugin.OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, ERR_OK);
+    reply.RewindRead(0);
+    reply.ReadInt32();
+    ASSERT_EQ(reply.ReadInt32(), 1);
+    ASSERT_EQ(ReadCredId(reply), static_cast<uint64_t>(111));
+    ASSERT_EQ(ReadPluginInfo(reply), std::string(""));
+}
+
+/**
+ * @tc.name: TestParseSensorInfoNonStringNonObjectAuthInfo
+ * @tc.desc: Test ParseSensorInfo skips items where authenticatorInfo is neither string nor object.
+ * @tc.type: FUNC
+ */
+HWTEST_F(UserExtCredentialPluginTest, TestParseSensorInfoNonStringNonObjectAuthInfo, TestSize.Level1)
+{
+    UserExtCredentialPluginMock plugin;
+    plugin.getCredInfoResult = 0;
+    AccountSA::CredentialInfo info;
+    info.credentialId = 111;
+    info.templateId = 1;
+    plugin.credInfoList = {info};
+    plugin.sensorInfoJson =
+        R"([{"templateId":"1","authenticatorInfo":123},)"
+        R"({"templateId":"2","authenticatorInfo":"validEntry"}])";
+    std::string policyData;
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt32(100);
+    ErrCode ret = plugin.OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, ERR_OK);
+    reply.RewindRead(0);
+    reply.ReadInt32();
+    ASSERT_EQ(reply.ReadInt32(), 1);
+    ASSERT_EQ(ReadCredId(reply), static_cast<uint64_t>(111));
+    ASSERT_EQ(ReadPluginInfo(reply), std::string(""));
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

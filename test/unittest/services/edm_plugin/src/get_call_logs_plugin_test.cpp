@@ -285,6 +285,126 @@ HWTEST_F(GetCallLogsPluginTest, TestBuildPredicates_EmptyTelephoneNumber_NoNumbe
     EXPECT_TRUE(GetEndsWithValues(predicates, "phone_number").empty());
 }
 
+/**
+ * @tc.name: TestOnGetPolicy_ValidQueryPathWithTelephone
+ * @tc.desc: Test OnGetPolicy with valid time range and telephone number reaches the query path.
+ *           After passing validation, the query is attempted and fails in UT env.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetCallLogsPluginTest, TestOnGetPolicy_ValidQueryPathWithTelephone, TestSize.Level1)
+{
+    MessageParcel data;
+    data.WriteInt64(100);
+    data.WriteInt64(200);
+    data.WriteBool(true);
+    data.WriteString("13800138000");
+    MessageParcel reply;
+    std::string policyData;
+    auto plugin = std::make_shared<GetCallLogsPlugin>();
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, EdmConstants::DEFAULT_USER_ID);
+    ASSERT_NE(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnGetPolicy_ValidQueryPathNoTelephone
+ * @tc.desc: Test OnGetPolicy with valid time range and no telephone filter reaches the query path.
+ *           After passing validation, the query is attempted and fails in UT env.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetCallLogsPluginTest, TestOnGetPolicy_ValidQueryPathNoTelephone, TestSize.Level1)
+{
+    MessageParcel data;
+    data.WriteInt64(100);
+    data.WriteInt64(200);
+    data.WriteBool(false);
+    MessageParcel reply;
+    std::string policyData;
+    auto plugin = std::make_shared<GetCallLogsPlugin>();
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, EdmConstants::DEFAULT_USER_ID);
+    ASSERT_NE(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnGetPolicy_StartEqualsEnd
+ * @tc.desc: Test OnGetPolicy when startTime equals endTime (boundary case, valid).
+ *           Passes validation and reaches the query path.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetCallLogsPluginTest, TestOnGetPolicy_StartEqualsEnd, TestSize.Level1)
+{
+    MessageParcel data;
+    data.WriteInt64(1000);
+    data.WriteInt64(1000);
+    data.WriteBool(false);
+    MessageParcel reply;
+    std::string policyData;
+    auto plugin = std::make_shared<GetCallLogsPlugin>();
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, EdmConstants::DEFAULT_USER_ID);
+    ASSERT_NE(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnGetPolicy_ZeroStartTimeZeroEndTime
+ * @tc.desc: Test OnGetPolicy with startTime=0 and endTime=0 (edge case, valid).
+ *           Passes validation and reaches the query path.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetCallLogsPluginTest, TestOnGetPolicy_ZeroStartTimeZeroEndTime, TestSize.Level1)
+{
+    MessageParcel data;
+    data.WriteInt64(0);
+    data.WriteInt64(0);
+    data.WriteBool(false);
+    MessageParcel reply;
+    std::string policyData;
+    auto plugin = std::make_shared<GetCallLogsPlugin>();
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, EdmConstants::DEFAULT_USER_ID);
+    ASSERT_NE(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnGetPolicy_Exactly31DaysWithTelephone
+ * @tc.desc: Test OnGetPolicy with exactly 31-day range and telephone number (boundary, passes validation).
+ *           Reaches the query path after validation.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetCallLogsPluginTest, TestOnGetPolicy_Exactly31DaysWithTelephone, TestSize.Level1)
+{
+    int64_t endTime = 2000000000;
+    int64_t startTime = endTime - (31LL * 24 * 60 * 60);
+    MessageParcel data;
+    data.WriteInt64(startTime);
+    data.WriteInt64(endTime);
+    data.WriteBool(true);
+    data.WriteString("13800138000");
+    MessageParcel reply;
+    std::string policyData;
+    auto plugin = std::make_shared<GetCallLogsPlugin>();
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, EdmConstants::DEFAULT_USER_ID);
+    ASSERT_NE(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnGetPolicy_LargeValidRangeNoTelephone
+ * @tc.desc: Test OnGetPolicy with a large but valid time range (30 days, just under 31-day limit).
+ *           Passes validation and reaches the query path.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetCallLogsPluginTest, TestOnGetPolicy_LargeValidRangeNoTelephone, TestSize.Level1)
+{
+    int64_t endTime = 2000000000;
+    int64_t startTime = endTime - (30LL * 24 * 60 * 60);
+    MessageParcel data;
+    data.WriteInt64(startTime);
+    data.WriteInt64(endTime);
+    data.WriteBool(false);
+    MessageParcel reply;
+    std::string policyData;
+    auto plugin = std::make_shared<GetCallLogsPlugin>();
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, EdmConstants::DEFAULT_USER_ID);
+    ASSERT_NE(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

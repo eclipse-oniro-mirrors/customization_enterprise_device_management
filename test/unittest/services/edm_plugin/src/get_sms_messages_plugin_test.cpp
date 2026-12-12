@@ -228,6 +228,141 @@ HWTEST_F(GetSmsMessagesPluginTest, TestQuerySmsMessagesQueryFailed, TestSize.Lev
     ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
     EXPECT_TRUE(messages.empty());
 }
+
+/**
+ * @tc.name: TestOnGetPolicyValidTimeQuerySucceedsEmptyResult
+ * @tc.desc: Test OnGetPolicy with valid time range and query returns success with empty messages.
+ *           Verifies WriteSmsMessagesToReply is reached with an empty messages vector.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetSmsMessagesPluginTest, TestOnGetPolicyValidTimeQuerySucceedsEmptyResult, TestSize.Level1)
+{
+    EdmDataAbilityUtils::SetSmsMessagesResult(ERR_OK, {});
+
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt64(START_TIME);
+    data.WriteInt64(END_TIME);
+    data.WriteString(TELEPHONE_NUMBER);
+
+    auto plugin = std::make_shared<GetSmsMessagesPlugin>();
+    std::string policyData;
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, ERR_OK);
+    ASSERT_EQ(reply.ReadInt32(), ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnGetPolicyValidTimeQuerySucceedsNonEmptyResult
+ * @tc.desc: Test OnGetPolicy with valid time range and query returns success with non-empty messages.
+ *           Verifies WriteSmsMessagesToReply is reached with a non-empty messages vector.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetSmsMessagesPluginTest, TestOnGetPolicyValidTimeQuerySucceedsNonEmptyResult, TestSize.Level1)
+{
+    SmsQueryResult mockResult;
+    mockResult.slotId = 0;
+    mockResult.telephoneNumber = "13800000000";
+    mockResult.content = "test message";
+    mockResult.timer = 2000999;
+    mockResult.isSender = false;
+    EdmDataAbilityUtils::SetSmsMessagesResult(ERR_OK, {mockResult});
+
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt64(START_TIME);
+    data.WriteInt64(END_TIME);
+    data.WriteString(TELEPHONE_NUMBER);
+
+    auto plugin = std::make_shared<GetSmsMessagesPlugin>();
+    std::string policyData;
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, ERR_OK);
+    ASSERT_EQ(reply.ReadInt32(), ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnGetPolicyValidTimeQueryFails
+ * @tc.desc: Test OnGetPolicy with valid time range when query returns an error.
+ *           Verifies the error code is propagated to the reply and return value.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetSmsMessagesPluginTest, TestOnGetPolicyValidTimeQueryFails, TestSize.Level1)
+{
+    EdmDataAbilityUtils::SetSmsMessagesResult(EdmReturnErrCode::EXECUTE_TIME_OUT, {});
+
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt64(START_TIME);
+    data.WriteInt64(END_TIME);
+    data.WriteString(TELEPHONE_NUMBER);
+
+    auto plugin = std::make_shared<GetSmsMessagesPlugin>();
+    std::string policyData;
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    ASSERT_EQ(reply.ReadInt32(), EdmReturnErrCode::EXECUTE_TIME_OUT);
+}
+
+/**
+ * @tc.name: TestOnGetPolicyValidTimeEmptyTelephoneNumber
+ * @tc.desc: Test OnGetPolicy with valid time range and empty telephone number string.
+ *           The empty string is accepted and query is attempted.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetSmsMessagesPluginTest, TestOnGetPolicyValidTimeEmptyTelephoneNumber, TestSize.Level1)
+{
+    EdmDataAbilityUtils::SetSmsMessagesResult(ERR_OK, {});
+
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt64(START_TIME);
+    data.WriteInt64(END_TIME);
+    data.WriteString("");
+
+    auto plugin = std::make_shared<GetSmsMessagesPlugin>();
+    std::string policyData;
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, ERR_OK);
+    ASSERT_EQ(reply.ReadInt32(), ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnGetPolicyMultipleMessagesQuerySucceeds
+ * @tc.desc: Test OnGetPolicy with valid time range and query returns multiple messages.
+ *           Verifies WriteSmsMessagesToReply handles multiple records correctly.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetSmsMessagesPluginTest, TestOnGetPolicyMultipleMessagesQuerySucceeds, TestSize.Level1)
+{
+    SmsQueryResult result1;
+    result1.slotId = 0;
+    result1.telephoneNumber = "13800000000";
+    result1.content = "message one";
+    result1.timer = 1000999;
+    result1.isSender = true;
+
+    SmsQueryResult result2;
+    result2.slotId = 1;
+    result2.telephoneNumber = "13900000000";
+    result2.content = "message two";
+    result2.timer = 2000999;
+    result2.isSender = false;
+
+    EdmDataAbilityUtils::SetSmsMessagesResult(ERR_OK, {result1, result2});
+
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt64(START_TIME);
+    data.WriteInt64(END_TIME);
+    data.WriteString(TELEPHONE_NUMBER);
+
+    auto plugin = std::make_shared<GetSmsMessagesPlugin>();
+    std::string policyData;
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, ERR_OK);
+    ASSERT_EQ(reply.ReadInt32(), ERR_OK);
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS
