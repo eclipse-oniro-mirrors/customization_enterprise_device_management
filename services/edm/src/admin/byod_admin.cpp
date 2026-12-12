@@ -15,8 +15,13 @@
 
 #include "byod_admin.h"
 
+#include <algorithm>
+
+#include "application_instance.h"
 #include "edm_constants.h"
 #include "edm_ipc_interface_code.h"
+#include "ipolicy_manager.h"
+#include "manage_apps_serializer.h"
 
 namespace OHOS {
 namespace EDM {
@@ -34,7 +39,8 @@ ByodAdmin::ByodAdmin(const AdminInfo& adminInfo): Admin(adminInfo)
         PolicyName::POLICY_DISABLE_WIFI, PolicyName::POLICY_SET_SWITCH_STATUS,
         POLICY_DISABLE_RESET_FACTORY, POLICY_DISABLE_NEAR_LINK, POLICY_DISABLE_SCREEN_RECORD,
         POLICY_DISABLE_SCREEN_SHOT, PolicyName::POLICY_USB_READ_ONLY, PolicyName::POLICY_DISABLED_MTP_SERVER,
-        PolicyName::POLICY_DISALLOWED_P2P
+        PolicyName::POLICY_DISALLOWED_P2P, PolicyName::POLICY_MANAGE_FREEZE_EXEMPTED_APPS,
+        PolicyName::POLICY_MANAGE_USER_NON_STOP_APPS
     };
 }
 
@@ -43,10 +49,17 @@ bool ByodAdmin::IsDisallowedUninstall() const
     return true;
 }
 
-#ifndef FEATURE_PC_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
 bool ByodAdmin::IsEnterpriseAdminKeepAlive() const
 {
-    return true;
+    std::string policyValue;
+    IPolicyManager::GetInstance()->GetPolicy("", PolicyName::POLICY_MANAGE_USER_NON_STOP_APPS, policyValue,
+        EdmConstants::DEFAULT_USER_ID);
+    std::vector<ApplicationInstance> nonStopApps;
+    ManageAppsSerializer::GetInstance()->Deserialize(policyValue, nonStopApps);
+    return std::any_of(nonStopApps.begin(), nonStopApps.end(), [this](const ApplicationInstance &app) {
+        return app.bundleName == adminInfo_.packageName_;
+    });
 }
 #endif
 
