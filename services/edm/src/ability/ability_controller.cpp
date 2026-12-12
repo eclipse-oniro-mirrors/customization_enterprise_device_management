@@ -44,7 +44,7 @@ ErrCode AbilityController::ConnectAbility(const AAFwk::Want &want, int32_t accou
     const sptr<IEdmConnectionCallback> &callback, const std::string &adminBundleName,
     int32_t &connectionId)
 {
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     EDMLOGE("ConnectAbility not supported for non-AppServiceExtension ability");
     return EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_INVALID_TYPE;
 #else
@@ -55,7 +55,7 @@ ErrCode AbilityController::ConnectAbility(const AAFwk::Want &want, int32_t accou
 
 ErrCode AbilityController::DisconnectAbility(int32_t connectionId)
 {
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     EDMLOGE("DisconnectAbility not supported for non-AppServiceExtension ability");
     return EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_INVALID_TYPE;
 #else

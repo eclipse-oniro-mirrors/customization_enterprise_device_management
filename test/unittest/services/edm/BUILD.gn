@@ -489,6 +489,14 @@ ohos_unittest("EnterpriseDeviceMgrAbilityUnitTest") {
     "window_manager:sms",
   ]
 
+  if (os_account_edm_enable) {
+    external_deps += [
+      "os_account:libaccountkits",
+      "os_account:os_account_innerkits",
+    ]
+    defines += [ "OS_ACCOUNT_EDM_ENABLE" ]
+  }
+
   if (useriam_edm_enable) {
     external_deps += [ "pin_auth:pinauth_framework" ]
   }

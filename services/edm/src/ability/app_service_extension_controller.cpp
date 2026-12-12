@@ -73,7 +73,7 @@ ErrCode AppServiceExtensionController::ConnectAbility(const AAFwk::Want &want, i
     const sptr<IEdmConnectionCallback> &callback, const std::string &adminBundleName,
     int32_t &connectionId)
 {
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     auto indirectCallerInfo = std::make_shared<AAFwk::IndirectCallerInfo>();
     indirectCallerInfo->tokenId = IPCSkeleton::GetCallingTokenID();
     indirectCallerInfo->callerUid = IPCSkeleton::GetCallingUid();
@@ -88,7 +88,7 @@ ErrCode AppServiceExtensionController::ConnectAbility(const AAFwk::Want &want, i
 
 ErrCode AppServiceExtensionController::DisconnectAbility(int32_t connectionId)
 {
-#ifdef FEATURE_PHONE_ONLY
+#ifdef FEATURE_PHONE_PAD_ONLY
     return AppServiceConnectionManager::GetInstance().DisconnectAppServiceExtensionAbility(connectionId);
 #else
     EDMLOGW("AppServiceExtensionController::DisconnectAbility Unsupported Capabilities.");
