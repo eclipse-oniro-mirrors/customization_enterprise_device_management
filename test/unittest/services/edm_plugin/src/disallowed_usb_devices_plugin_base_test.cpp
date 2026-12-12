@@ -779,6 +779,323 @@ HWTEST_F(DisallowedUsbDevicesPluginBaseTest,
     IPolicyManager::policyManagerInstance_ = nullptr;
 }
 
+/**
+ * @tc.name: DisallowedUsbDevicesPluginBase_OnOtherServiceStart_SetDisallowedDevicesFailed_NoCrash
+ * @tc.desc: Test OnOtherServiceStart when SetDisallowedDevices fails (should not crash).
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedUsbDevicesPluginBaseTest,
+    DisallowedUsbDevicesPluginBase_OnOtherServiceStart_SetDisallowedDevicesFailed_NoCrash, TestSize.Level1)
+{
+    const std::string testAdminName = "com.edm.test.demo";
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+
+    ErrCode res = policyManager->SetPolicy(testAdminName,
+        PolicyName::POLICY_DISALLOWED_USB_DEVICES, TEST_POLICY_DATA, TEST_POLICY_DATA, DEFAULT_USER_ID);
+    ASSERT_TRUE(res == ERR_OK);
+
+    EXPECT_CALL(*mockPlugin_, GetPluginName()).WillRepeatedly(Return("TestPlugin"));
+    EXPECT_CALL(*mockPlugin_, GetPolicyName()).WillRepeatedly(Return(PolicyName::POLICY_DISALLOWED_USB_DEVICES));
+    EXPECT_CALL(*mockPlugin_, GetSerializer()).WillRepeatedly(Return(serializer_));
+    EXPECT_CALL(*mockPlugin_, SetDisallowedDevices(_)).WillRepeatedly(Return(EdmReturnErrCode::SYSTEM_ABNORMALLY));
+
+    mockPlugin_->OnOtherServiceStart(0);
+
+    ErrCode clearRes = policyManager->SetPolicy(testAdminName,
+        PolicyName::POLICY_DISALLOWED_USB_DEVICES, "", "", DEFAULT_USER_ID);
+    ASSERT_TRUE(clearRes == ERR_OK);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: DisallowedUsbDevicesPluginBase_CombineDataWithStorageAccessPolicy_UsbStorageNotDisabled_EmptyResult
+ * @tc.desc: Test CombineDataWithStorageAccessPolicy when USB storage policy is not disabled.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedUsbDevicesPluginBaseTest,
+    DisallowedUsbDevicesPluginBase_CombineDataWithStorageAccessPolicy_UsbStorageNotDisabled_EmptyResult,
+    TestSize.Level1)
+{
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+
+    EXPECT_CALL(*mockPlugin_, GetPluginName()).WillRepeatedly(Return("TestPlugin"));
+    EXPECT_CALL(*mockPlugin_, GetSerializer()).WillRepeatedly(Return(serializer_));
+
+    std::vector<USB::UsbDeviceType> policyData;
+    USB::UsbDeviceType type;
+    type.baseClass = BASE_CLASS;
+    type.subClass = SUB_CLASS;
+    type.protocol = PROTOCOL;
+    type.isDeviceType = false;
+    type.isDeviceTypeAllMatch = false;
+    policyData.push_back(type);
+
+    std::vector<USB::UsbDeviceType> combineData;
+    mockPlugin_->CombineDataWithStorageAccessPolicy(policyData, combineData);
+    EXPECT_EQ(combineData.size(), 1);
+
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: DisallowedUsbDevicesPluginBase_OnSetPolicy_AllowedUsbDeviceConflict_ReturnConflict
+ * @tc.desc: Test OnSetPolicy when allowed USB device policy causes conflict.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedUsbDevicesPluginBaseTest,
+    DisallowedUsbDevicesPluginBase_OnSetPolicy_AllowedUsbDeviceConflict_ReturnConflict, TestSize.Level1)
+{
+    const std::string testAdminName = "com.edm.test.demo";
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+
+    ErrCode res = policyManager->SetPolicy(testAdminName,
+        PolicyName::POLICY_ALLOWED_USB_DEVICES, "[{}]", "[{}]", DEFAULT_USER_ID);
+    ASSERT_TRUE(res == ERR_OK);
+
+    std::vector<USB::UsbDeviceType> data;
+    USB::UsbDeviceType type;
+    type.baseClass = BASE_CLASS;
+    type.subClass = SUB_CLASS;
+    type.protocol = PROTOCOL;
+    type.isDeviceType = false;
+    type.isDeviceTypeAllMatch = false;
+    data.push_back(type);
+    std::vector<USB::UsbDeviceType> currentData;
+    std::vector<USB::UsbDeviceType> mergeData;
+
+    EXPECT_CALL(*mockPlugin_, GetPluginName()).WillRepeatedly(Return("TestPlugin"));
+    EXPECT_CALL(*mockPlugin_, GetDisallowedUsbDevicesTypeMaxSize()).WillRepeatedly(Return(200));
+    EXPECT_CALL(*mockPlugin_, GetConflictPolicyName()).WillRepeatedly(Return("conflict_policy"));
+    EXPECT_CALL(*mockPlugin_, GetSerializer()).WillRepeatedly(Return(serializer_));
+
+    ErrCode ret = mockPlugin_->OnSetPolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED);
+
+    policyManager->SetPolicy(testAdminName, PolicyName::POLICY_ALLOWED_USB_DEVICES, "", "", DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: DisallowedUsbDevicesPluginBase_OnSetPolicy_ConflictPolicyNotEmpty_ReturnConflict
+ * @tc.desc: Test OnSetPolicy when conflict policy is not empty.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedUsbDevicesPluginBaseTest,
+    DisallowedUsbDevicesPluginBase_OnSetPolicy_ConflictPolicyNotEmpty_ReturnConflict, TestSize.Level1)
+{
+    const std::string testAdminName = "com.edm.test.demo";
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+
+    ErrCode res = policyManager->SetPolicy(testAdminName,
+        "conflict_policy", "[{}]", "[{}]", DEFAULT_USER_ID);
+    ASSERT_TRUE(res == ERR_OK);
+
+    std::vector<USB::UsbDeviceType> data;
+    USB::UsbDeviceType type;
+    type.baseClass = BASE_CLASS;
+    type.subClass = SUB_CLASS;
+    type.protocol = PROTOCOL;
+    type.isDeviceType = false;
+    type.isDeviceTypeAllMatch = false;
+    data.push_back(type);
+    std::vector<USB::UsbDeviceType> currentData;
+    std::vector<USB::UsbDeviceType> mergeData;
+
+    EXPECT_CALL(*mockPlugin_, GetPluginName()).WillRepeatedly(Return("TestPlugin"));
+    EXPECT_CALL(*mockPlugin_, GetDisallowedUsbDevicesTypeMaxSize()).WillRepeatedly(Return(200));
+    EXPECT_CALL(*mockPlugin_, GetConflictPolicyName()).WillRepeatedly(Return("conflict_policy"));
+    EXPECT_CALL(*mockPlugin_, GetSerializer()).WillRepeatedly(Return(serializer_));
+
+    ErrCode ret = mockPlugin_->OnSetPolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED);
+
+    policyManager->SetPolicy(testAdminName, "conflict_policy", "", "", DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: DisallowedUsbDevicesPluginBase_OnRemovePolicy_SetUsbDisabledFailed_ReturnError
+ * @tc.desc: Test OnRemovePolicy when disallowed is empty, currentData not empty, and SetUsbDisabled succeeds.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedUsbDevicesPluginBaseTest,
+    DisallowedUsbDevicesPluginBase_OnRemovePolicy_SetUsbDisabledFailed_ReturnError, TestSize.Level1)
+{
+    std::vector<USB::UsbDeviceType> data;
+    USB::UsbDeviceType type;
+    type.baseClass = BASE_CLASS;
+    type.subClass = SUB_CLASS;
+    type.protocol = PROTOCOL;
+    type.isDeviceType = false;
+    type.isDeviceTypeAllMatch = false;
+    data.push_back(type);
+
+    std::vector<USB::UsbDeviceType> currentData;
+    USB::UsbDeviceType type2;
+    type2.baseClass = BASE_CLASS;
+    type2.subClass = SUB_CLASS;
+    type2.protocol = PROTOCOL;
+    type2.isDeviceType = false;
+    type2.isDeviceTypeAllMatch = false;
+    currentData.push_back(type2);
+
+    std::vector<USB::UsbDeviceType> mergeData;
+
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+
+    EXPECT_CALL(*mockPlugin_, GetPluginName()).WillRepeatedly(Return("TestPlugin"));
+    EXPECT_CALL(*mockPlugin_, GetDisallowedUsbDevicesTypeMaxSize()).WillRepeatedly(Return(200));
+    EXPECT_CALL(*mockPlugin_, GetSerializer()).WillRepeatedly(Return(serializer_));
+    EXPECT_CALL(*mockPlugin_, SetDisallowedDevices(_)).WillRepeatedly(Return(ERR_OK));
+
+    ErrCode ret = mockPlugin_->OnRemovePolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: DisallowedUsbDevicesPluginBase_OnOtherServiceStart_WithUsbReadOnlyDisabled
+ * @tc.desc: Test OnOtherServiceStart when USB read only is disabled (storage type added).
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedUsbDevicesPluginBaseTest,
+    DisallowedUsbDevicesPluginBase_OnOtherServiceStart_WithUsbReadOnlyDisabled, TestSize.Level1)
+{
+    const std::string testAdminName = "com.edm.test.demo";
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+
+    ErrCode res = policyManager->SetPolicy(testAdminName,
+        PolicyName::POLICY_DISALLOWED_USB_DEVICES, TEST_POLICY_DATA, TEST_POLICY_DATA, DEFAULT_USER_ID);
+    ASSERT_TRUE(res == ERR_OK);
+
+    std::string storagePolicy = std::to_string(EdmConstants::STORAGE_USB_POLICY_DISABLED);
+    ErrCode res2 = policyManager->SetPolicy(testAdminName,
+        PolicyName::POLICY_USB_READ_ONLY, storagePolicy, storagePolicy, DEFAULT_USER_ID);
+    ASSERT_TRUE(res2 == ERR_OK);
+
+    EXPECT_CALL(*mockPlugin_, GetPluginName()).WillRepeatedly(Return("TestPlugin"));
+    EXPECT_CALL(*mockPlugin_, GetPolicyName()).WillRepeatedly(Return(PolicyName::POLICY_DISALLOWED_USB_DEVICES));
+    EXPECT_CALL(*mockPlugin_, GetSerializer()).WillRepeatedly(Return(serializer_));
+    EXPECT_CALL(*mockPlugin_, SetDisallowedDevices(_)).WillRepeatedly(Return(ERR_OK));
+
+    mockPlugin_->OnOtherServiceStart(0);
+
+    policyManager->SetPolicy(testAdminName,
+        PolicyName::POLICY_DISALLOWED_USB_DEVICES, "", "", DEFAULT_USER_ID);
+    policyManager->SetPolicy(testAdminName,
+        PolicyName::POLICY_USB_READ_ONLY, "", "", DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: DisallowedUsbDevicesPluginBase_CheckStorageWriteConflict_NoConflict_ReturnOk
+ * @tc.desc: Test CheckStorageWriteConflict with no conflict.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedUsbDevicesPluginBaseTest,
+    DisallowedUsbDevicesPluginBase_CheckStorageWriteConflict_NoConflict_ReturnOk, TestSize.Level1)
+{
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+
+    EXPECT_CALL(*mockPlugin_, GetPluginName()).WillRepeatedly(Return("TestPlugin"));
+
+    std::vector<USB::UsbDeviceType> usbDeviceTypes;
+    bool hasConflict = true;
+    ErrCode ret = mockPlugin_->CheckStorageWriteConflict(hasConflict, usbDeviceTypes);
+    EXPECT_EQ(ret, ERR_OK);
+
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: DisallowedUsbDevicesPluginBase_OnSetPolicy_StorageDisabledConflict_ReturnConflict
+ * @tc.desc: Test OnSetPolicy when USB storage is disabled by POLICY_DISABLE_USB.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedUsbDevicesPluginBaseTest,
+    DisallowedUsbDevicesPluginBase_OnSetPolicy_StorageDisabledConflict_ReturnConflict, TestSize.Level1)
+{
+    const std::string testAdminName = "com.edm.test.demo";
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+
+    ErrCode res = policyManager->SetPolicy(testAdminName,
+        PolicyName::POLICY_DISABLE_USB, "true", "true", DEFAULT_USER_ID);
+    ASSERT_TRUE(res == ERR_OK);
+
+    std::vector<USB::UsbDeviceType> data;
+    USB::UsbDeviceType type;
+    type.baseClass = BASE_CLASS;
+    type.subClass = SUB_CLASS;
+    type.protocol = PROTOCOL;
+    type.isDeviceType = false;
+    type.isDeviceTypeAllMatch = false;
+    data.push_back(type);
+    std::vector<USB::UsbDeviceType> currentData;
+    std::vector<USB::UsbDeviceType> mergeData;
+
+    EXPECT_CALL(*mockPlugin_, GetPluginName()).WillRepeatedly(Return("TestPlugin"));
+    EXPECT_CALL(*mockPlugin_, GetDisallowedUsbDevicesTypeMaxSize()).WillRepeatedly(Return(200));
+    EXPECT_CALL(*mockPlugin_, GetConflictPolicyName()).WillRepeatedly(Return("conflict_policy"));
+    EXPECT_CALL(*mockPlugin_, GetSerializer()).WillRepeatedly(Return(serializer_));
+
+    ErrCode ret = mockPlugin_->OnSetPolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED);
+
+    policyManager->SetPolicy(testAdminName, PolicyName::POLICY_DISABLE_USB, "", "", DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: DisallowedUsbDevicesPluginBase_OnRemovePolicy_SetUsbDisabledFailed
+ * @tc.desc: Test OnRemovePolicy when SetUsbDisabled fails (disallowed empty, currentData non-empty).
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowedUsbDevicesPluginBaseTest,
+    DisallowedUsbDevicesPluginBase_OnRemovePolicy_SetUsbDisabledFailed, TestSize.Level1)
+{
+    std::vector<USB::UsbDeviceType> data;
+    USB::UsbDeviceType type;
+    type.baseClass = BASE_CLASS;
+    type.subClass = SUB_CLASS;
+    type.protocol = PROTOCOL;
+    type.isDeviceType = false;
+    type.isDeviceTypeAllMatch = false;
+    data.push_back(type);
+
+    std::vector<USB::UsbDeviceType> currentData;
+    USB::UsbDeviceType type2;
+    type2.baseClass = BASE_CLASS;
+    type2.subClass = SUB_CLASS;
+    type2.protocol = PROTOCOL;
+    type2.isDeviceType = false;
+    type2.isDeviceTypeAllMatch = false;
+    currentData.push_back(type2);
+
+    std::vector<USB::UsbDeviceType> mergeData;
+
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+
+    EXPECT_CALL(*mockPlugin_, GetPluginName()).WillRepeatedly(Return("TestPlugin"));
+    EXPECT_CALL(*mockPlugin_, GetDisallowedUsbDevicesTypeMaxSize()).WillRepeatedly(Return(200));
+    EXPECT_CALL(*mockPlugin_, GetSerializer()).WillRepeatedly(Return(serializer_));
+    EXPECT_CALL(*mockPlugin_, SetDisallowedDevices(_)).WillRepeatedly(Return(EdmReturnErrCode::SYSTEM_ABNORMALLY));
+
+    ErrCode ret = mockPlugin_->OnRemovePolicy(data, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

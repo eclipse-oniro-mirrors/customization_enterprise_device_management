@@ -97,8 +97,7 @@ HWTEST_F(SetUsbDeviceStatesPluginTest, TestOnHandlePolicyDeviceLevelCallUsb, Tes
     HandlePolicyData handlePolicyData{"", "", false};
     ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
     ASSERT_TRUE(ret == ERR_OK ||
-        ret == EdmReturnErrCode::SYSTEM_ABNORMALLY ||
-        ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+        ret == EdmReturnErrCode::SYSTEM_ABNORMALLY);
 }
 
 /**
@@ -126,8 +125,7 @@ HWTEST_F(SetUsbDeviceStatesPluginTest, TestOnHandlePolicyInterfaceLevelCallUsb, 
     HandlePolicyData handlePolicyData{"", "", false};
     ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
     ASSERT_TRUE(ret == ERR_OK ||
-        ret == EdmReturnErrCode::SYSTEM_ABNORMALLY ||
-        ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+        ret == EdmReturnErrCode::SYSTEM_ABNORMALLY);
 }
 
 /**
@@ -167,6 +165,139 @@ HWTEST_F(SetUsbDeviceStatesPluginTest, TestOnHandlePolicyMismatchOptionalFail, T
     config.devAddress = 2;
     config.hasConfigId = true;
     config.configId = 1;
+    ASSERT_TRUE(config.Marshalling(data));
+    data.WriteBool(true);
+    std::shared_ptr<IPlugin> plugin = std::make_shared<SetUsbDeviceStatesPlugin>();
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::SET_USB_DEVICE_STATES);
+    HandlePolicyData handlePolicyData{"", "", false};
+    ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyUnmarshallingFail
+ * @tc.desc: Test OnHandlePolicy when Unmarshalling fails (empty parcel).
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetUsbDeviceStatesPluginTest, TestOnHandlePolicyUnmarshallingFail, TestSize.Level1)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    std::shared_ptr<IPlugin> plugin = std::make_shared<SetUsbDeviceStatesPlugin>();
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::SET_USB_DEVICE_STATES);
+    HandlePolicyData handlePolicyData{"", "", false};
+    ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnGetPolicy
+ * @tc.desc: Test SetUsbDeviceStatesPlugin::OnGetPolicy function.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetUsbDeviceStatesPluginTest, TestOnGetPolicy, TestSize.Level1)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    std::shared_ptr<IPlugin> plugin = std::make_shared<SetUsbDeviceStatesPlugin>();
+    std::string policyData;
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, ERR_OK);
+    ASSERT_TRUE(reply.ReadInt32() == ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyInvalidBusNum
+ * @tc.desc: Test OnHandlePolicy with busNum out of uint8 range.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetUsbDeviceStatesPluginTest, TestOnHandlePolicyInvalidBusNum, TestSize.Level1)
+{
+    SetUsbInterceptEnable(true);
+    MessageParcel data;
+    MessageParcel reply;
+    USBDeviceConfigInfo config;
+    config.busNum = -1;
+    config.devAddress = 2;
+    ASSERT_TRUE(config.Marshalling(data));
+    data.WriteBool(true);
+    std::shared_ptr<IPlugin> plugin = std::make_shared<SetUsbDeviceStatesPlugin>();
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::SET_USB_DEVICE_STATES);
+    HandlePolicyData handlePolicyData{"", "", false};
+    ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyInvalidDevAddress
+ * @tc.desc: Test OnHandlePolicy with devAddress out of uint8 range.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetUsbDeviceStatesPluginTest, TestOnHandlePolicyInvalidDevAddress, TestSize.Level1)
+{
+    SetUsbInterceptEnable(true);
+    MessageParcel data;
+    MessageParcel reply;
+    USBDeviceConfigInfo config;
+    config.busNum = 1;
+    config.devAddress = 256;
+    ASSERT_TRUE(config.Marshalling(data));
+    data.WriteBool(true);
+    std::shared_ptr<IPlugin> plugin = std::make_shared<SetUsbDeviceStatesPlugin>();
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::SET_USB_DEVICE_STATES);
+    HandlePolicyData handlePolicyData{"", "", false};
+    ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyInvalidConfigId
+ * @tc.desc: Test OnHandlePolicy with configId out of uint8 range when both configId and interfaceId are set.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetUsbDeviceStatesPluginTest, TestOnHandlePolicyInvalidConfigId, TestSize.Level1)
+{
+    SetUsbInterceptEnable(true);
+    MessageParcel data;
+    MessageParcel reply;
+    USBDeviceConfigInfo config;
+    config.busNum = 1;
+    config.devAddress = 2;
+    config.hasConfigId = true;
+    config.configId = -1;
+    config.hasInterfaceId = true;
+    config.interfaceId = 0;
+    ASSERT_TRUE(config.Marshalling(data));
+    data.WriteBool(true);
+    std::shared_ptr<IPlugin> plugin = std::make_shared<SetUsbDeviceStatesPlugin>();
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::SET_USB_DEVICE_STATES);
+    HandlePolicyData handlePolicyData{"", "", false};
+    ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyInvalidInterfaceId
+ * @tc.desc: Test OnHandlePolicy with interfaceId out of uint8 range.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetUsbDeviceStatesPluginTest, TestOnHandlePolicyInvalidInterfaceId, TestSize.Level1)
+{
+    SetUsbInterceptEnable(true);
+    MessageParcel data;
+    MessageParcel reply;
+    USBDeviceConfigInfo config;
+    config.busNum = 1;
+    config.devAddress = 2;
+    config.hasConfigId = true;
+    config.configId = 1;
+    config.hasInterfaceId = true;
+    config.interfaceId = 256;
     ASSERT_TRUE(config.Marshalling(data));
     data.WriteBool(true);
     std::shared_ptr<IPlugin> plugin = std::make_shared<SetUsbDeviceStatesPlugin>();

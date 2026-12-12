@@ -13,12 +13,17 @@
  * limitations under the License.
  */
 
+#define protected public
+#define private public
+#include "get_usb_serial_number_plugin.h"
+#undef private
+#undef protected
+
 #include <gtest/gtest.h>
 
 #include "edm_constants.h"
 #include "edm_errors.h"
 #include "edm_ipc_interface_code.h"
-#include "get_usb_serial_number_plugin.h"
 #include "utils.h"
 
 using namespace testing::ext;
@@ -88,6 +93,103 @@ HWTEST_F(GetUsbSerialNumberPluginTest, TestOnGetPolicyWithOneParams, TestSize.Le
         ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
     }
 }
+/**
+ * @tc.name: TestOnGetPolicyReplyFormatFail
+ * @tc.desc: Test GetUsbSerialNumberPlugin::OnGetPolicy reply format when query fails.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetUsbSerialNumberPluginTest, TestOnGetPolicyReplyFormatFail, TestSize.Level1)
+{
+    auto plugin = std::make_shared<GetUsbSerialNumberPlugin>();
+    std::string policyData;
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt32(TEST_BUS_NUM_NEGATIVE);
+    data.WriteInt32(TEST_DEV_ADDRESS_NEGATIVE);
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    int32_t replyCode = 0;
+    ASSERT_TRUE(reply.ReadInt32(replyCode));
+    ASSERT_EQ(static_cast<ErrCode>(replyCode), EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnGetPolicyZeroParams
+ * @tc.desc: Test GetUsbSerialNumberPlugin::OnGetPolicy with busNum=0 and devAddress=0.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetUsbSerialNumberPluginTest, TestOnGetPolicyZeroParams, TestSize.Level1)
+{
+    auto plugin = std::make_shared<GetUsbSerialNumberPlugin>();
+    std::string policyData;
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt32(0);
+    data.WriteInt32(0);
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    int32_t replyCode = 0;
+    ASSERT_TRUE(reply.ReadInt32(replyCode));
+    if (ret == ERR_OK) {
+        ASSERT_EQ(static_cast<ErrCode>(replyCode), ERR_OK);
+        std::string serial;
+        ASSERT_TRUE(reply.ReadString(serial));
+    }
+}
+
+/**
+ * @tc.name: TestOnGetPolicyLargeParams
+ * @tc.desc: Test GetUsbSerialNumberPlugin::OnGetPolicy with large busNum and devAddress values.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetUsbSerialNumberPluginTest, TestOnGetPolicyLargeParams, TestSize.Level1)
+{
+    auto plugin = std::make_shared<GetUsbSerialNumberPlugin>();
+    std::string policyData;
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt32(999);
+    data.WriteInt32(999);
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestPluginConstruction
+ * @tc.desc: Test GetUsbSerialNumberPlugin construction and policy code.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetUsbSerialNumberPluginTest, TestPluginConstruction, TestSize.Level1)
+{
+    auto plugin = std::make_shared<GetUsbSerialNumberPlugin>();
+    ASSERT_TRUE(plugin != nullptr);
+    ASSERT_TRUE(plugin->policyCode_ == static_cast<uint32_t>(EdmInterfaceCode::GET_USB_SERIAL_NUMBER));
+    ASSERT_FALSE(plugin->needSave_);
+}
+
+/**
+ * @tc.name: TestOnGetPolicyReplyWithSerial
+ * @tc.desc: Test GetUsbSerialNumberPlugin::OnGetPolicy checks reply contains serial on success.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GetUsbSerialNumberPluginTest, TestOnGetPolicyReplyWithSerial, TestSize.Level1)
+{
+    auto plugin = std::make_shared<GetUsbSerialNumberPlugin>();
+    std::string policyData;
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt32(TEST_BUS_NUM);
+    data.WriteInt32(TEST_DEV_ADDRESS);
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    int32_t replyCode = 0;
+    ASSERT_TRUE(reply.ReadInt32(replyCode));
+    ASSERT_EQ(static_cast<ErrCode>(replyCode), ret);
+    if (ret == ERR_OK) {
+        std::string serial;
+        ASSERT_TRUE(reply.ReadString(serial));
+    }
+}
+
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS
