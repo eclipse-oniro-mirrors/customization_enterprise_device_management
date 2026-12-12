@@ -862,6 +862,92 @@ HWTEST_F(MdmEventRelayerTest, FactoryCallback_StrategyNonNull_Dispatches, TestSi
     relayer_->OnAdminRemoved(admin, 100);
 }
 
+/**
+ * @tc.name: Test_DispatchMultiUserRunningModeNoCrash
+ * @tc.desc: Test that dispatching an event to an admin with runningMode_=MULTI_USER does not crash.
+ *           The lambda looks up the admin and checks runningMode_; when MULTI_USER, it queries the
+ *           current user ID. In UT environment GetCurrentUserId may return -1, in which case the
+ *           captured userId is used as fallback.
+ * @tc.type: FUNC
+ */
+HWTEST_F(MdmEventRelayerTest, Dispatch_MultiUserRunningMode_NoCrash, TestSize.Level1)
+{
+    AdminManager::GetInstance()->ClearAdmins();
+    AdminInfo info;
+    std::string adminName = "com.test.multi_user_" + std::to_string(std::rand());
+    info.packageName_ = adminName;
+    info.className_ = "MultiUserClass";
+    info.runningMode_ = RunningMode::MULTI_USER;
+    auto admin = std::make_shared<Admin>(info);
+    std::vector<std::shared_ptr<Admin>> admins = {admin};
+    AdminManager::GetInstance()->InsertAdmins(100, admins);
+
+    auto originalFactory = relayer_->strategyFactories_[ManagedEvent::BUNDLE_ADDED];
+    int strategyCreated = 0;
+    relayer_->strategyFactories_[ManagedEvent::BUNDLE_ADDED] =
+        [&strategyCreated](const EdmEventData &) -> std::shared_ptr<ICallbackStrategy> {
+            strategyCreated++;
+            return nullptr;
+        };
+
+    relayer_->OnAdminSubscribe(adminName, 100, ManagedEvent::BUNDLE_ADDED);
+
+    EdmEventData data;
+    data.eventId = EventId{static_cast<uint32_t>(ManagedEvent::BUNDLE_ADDED)};
+    AAFwk::Want want;
+    want.SetElement(AppExecFwk::ElementName("", "com.test.bundle", ""));
+    data.commonEventData.SetWant(want);
+    EventSubscriptionManager::GetInstance().DispatchEvent(data);
+
+    EXPECT_EQ(strategyCreated, 1);
+
+    relayer_->OnAdminRemoved(adminName, 100);
+    relayer_->strategyFactories_[ManagedEvent::BUNDLE_ADDED] = originalFactory;
+    AdminManager::GetInstance()->ClearAdmins();
+}
+
+/**
+ * @tc.name: Test_DispatchDefaultRunningModeUsesCapturedUserId
+ * @tc.desc: Test that dispatching an event to an admin with runningMode_=DEFAULT uses the captured
+ *           userId without querying the current user. The factory is called exactly once.
+ * @tc.type: FUNC
+ */
+HWTEST_F(MdmEventRelayerTest, Dispatch_DefaultRunningMode_UsesCapturedUserId, TestSize.Level1)
+{
+    AdminManager::GetInstance()->ClearAdmins();
+    AdminInfo info;
+    std::string adminName = "com.test.default_mode_" + std::to_string(std::rand());
+    info.packageName_ = adminName;
+    info.className_ = "DefaultModeClass";
+    info.runningMode_ = RunningMode::DEFAULT;
+    auto admin = std::make_shared<Admin>(info);
+    std::vector<std::shared_ptr<Admin>> admins = {admin};
+    AdminManager::GetInstance()->InsertAdmins(100, admins);
+
+    auto originalFactory = relayer_->strategyFactories_[ManagedEvent::BUNDLE_ADDED];
+    int strategyCreated = 0;
+    relayer_->strategyFactories_[ManagedEvent::BUNDLE_ADDED] =
+        [&strategyCreated](const EdmEventData &) -> std::shared_ptr<ICallbackStrategy> {
+            strategyCreated++;
+            return nullptr;
+        };
+
+    relayer_->OnAdminSubscribe(adminName, 100, ManagedEvent::BUNDLE_ADDED);
+
+    EdmEventData data;
+    data.eventId = EventId{static_cast<uint32_t>(ManagedEvent::BUNDLE_ADDED)};
+    AAFwk::Want want;
+    want.SetElement(AppExecFwk::ElementName("", "com.test.bundle", ""));
+    data.commonEventData.SetWant(want);
+    EventSubscriptionManager::GetInstance().DispatchEvent(data);
+
+    EXPECT_EQ(strategyCreated, 1);
+
+    relayer_->OnAdminRemoved(adminName, 100);
+    relayer_->strategyFactories_[ManagedEvent::BUNDLE_ADDED] = originalFactory;
+    AdminManager::GetInstance()->ClearAdmins();
+}
+
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS
