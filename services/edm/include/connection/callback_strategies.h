@@ -128,6 +128,21 @@ private:
     int32_t status_;
 };
 
+class VirtualAppInstallResultStrategy : public ICallbackStrategy {
+public:
+    VirtualAppInstallResultStrategy(const std::string& bundleName, int32_t accountId, int32_t status,
+        const std::string& errMsg = "")
+        : ICallbackStrategy(IEnterpriseAdmin::COMMAND_ON_VIRTUAL_APP_INSTALL_RESULT),
+          bundleName_(bundleName), accountId_(accountId), status_(status), errMsg_(errMsg) {}
+
+private:
+    bool ExecuteImpl(const sptr<EnterpriseAdminProxy>& proxy) override;
+    std::string bundleName_;
+    int32_t accountId_;
+    int32_t status_;
+    std::string errMsg_;
+};
+
 class LogCollectedStrategy : public ICallbackStrategy {
 public:
     explicit LogCollectedStrategy(bool isSuccess)

@@ -49,6 +49,9 @@ public:
 
     bool OnMarketAppsInstallStatusChanged(const std::string &bundleName, int32_t status) override;
 
+    bool OnVirtualAppInstallResult(const std::string &bundleName, int32_t accountId, int32_t status,
+        const std::string &errMsg) override;
+
     bool OnInhouseAppsInstallStatusChanged(
         const std::string &bundleName, int32_t accountId, int32_t status) override;
 

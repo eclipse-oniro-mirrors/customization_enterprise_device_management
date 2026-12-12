@@ -14,11 +14,13 @@
  */
 
 #include <gtest/gtest.h>
+#include <unistd.h>
 #include <algorithm>
 #include <string>
 #include <system_ability_definition.h>
 #include <vector>
 
+#include "directory_ex.h"
 #include "edm_constants.h"
 #include "edm_ipc_interface_code.h"
 #include "edm_sys_manager_mock.h"
@@ -74,6 +76,26 @@ HWTEST_F(VirtualManagerProxyConstantsTest, VirtualManagerPermission, TestSize.Le
 {
     EXPECT_TRUE(std::string(EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL) ==
         "ohos.permission.ENTERPRISE_MANAGE_VIRTUAL");
+}
+
+/**
+ * @tc.name: VirtualInstallAppsMaxSize
+ * @tc.desc: Verify the max file count limit of installVirtualApp is fixed to the contract value 20.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyConstantsTest, VirtualInstallAppsMaxSize, TestSize.Level1)
+{
+    EXPECT_EQ(EdmConstants::VIRTUAL_INSTALL_APPS_MAX_SIZE, 20U);
+}
+
+/**
+ * @tc.name: SimulatorNotStartedErrcodeContract
+ * @tc.desc: Verify the declared errcode VIRTUAL_MACHINE_NOT_STARTED is fixed to the contract value 9201088.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyConstantsTest, SimulatorNotStartedErrcodeContract, TestSize.Level1)
+{
+    EXPECT_EQ(EdmReturnErrCode::VIRTUAL_MACHINE_NOT_STARTED, 9201088U);
 }
 
 class VirtualManagerProxyTest : public testing::Test {
@@ -358,8 +380,152 @@ HWTEST_F(VirtualManagerProxyTest, GetDisallowedUninstallAppSyncSuccessTest, Test
 }
 
 namespace {
+const std::string TEST_INSTALL_HAP_PATH = "/data/test/resource/enterprise_device_management/hap/right.hap";
+const std::string TEST_INSTALL_INVALID_PATH = "/data/not/exist/virtual_app.hap";
+constexpr int32_t TEST_INSTALL_ACCOUNT_ID = 100;
 const std::u16string RUNNING_APPS_DESCRIPTOR = u"ohos.edm.IEnterpriseDeviceMgr";
 constexpr int32_t RUNNING_APPS_USER_ID = 100;
+} // namespace
+
+/**
+ * @tc.name: InstallVirtualAppFunccodeAndParcelLayoutTest
+ * @tc.desc: Verify InstallVirtualApp opens each filePath and packs accountId/paths/fdCount/fds, then sends
+ *           POLICY_FUNC_CODE_NEW(SET, VIRTUAL_INSTALL=1251) on the NEW channel and returns ERR_OK.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, InstallVirtualAppFunccodeAndParcelLayoutTest, TestSize.Level1)
+{
+    std::string expectedRealPath;
+    ASSERT_TRUE(PathToRealPath(TEST_INSTALL_HAP_PATH, expectedRealPath));
+    uint32_t capturedCode = 0;
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(1)
+        .WillOnce(Invoke([&capturedCode, &expectedRealPath](uint32_t code, MessageParcel &data, MessageParcel &reply,
+            MessageOption &option) {
+            capturedCode = code;
+            std::u16string token = data.ReadInterfaceToken();
+            EXPECT_EQ(token, u"ohos.edm.IEnterpriseDeviceMgr");
+            EXPECT_EQ(data.ReadInt32(), TEST_INSTALL_ACCOUNT_ID);
+            std::vector<std::string> paths;
+            EXPECT_TRUE(data.ReadStringVector(&paths));
+            EXPECT_EQ(paths.size(), 1U);
+            if (!paths.empty()) {
+                EXPECT_EQ(paths[0], expectedRealPath);
+            }
+            EXPECT_EQ(data.ReadInt32(), 1);
+            int32_t fd = data.ReadFileDescriptor();
+            EXPECT_GE(fd, 0);
+            if (fd >= 0) {
+                close(fd);
+            }
+            reply.WriteInt32(ERR_OK);
+            return 0;
+        }));
+    std::vector<std::string> filePaths {TEST_INSTALL_HAP_PATH};
+    ASSERT_EQ(virtualManagerProxy_->InstallVirtualApp(filePaths, TEST_INSTALL_ACCOUNT_ID), ERR_OK);
+    ASSERT_EQ(capturedCode, POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::SET),
+        EdmInterfaceCode::VIRTUAL_INSTALL));
+    ASSERT_EQ(FUNC_TO_NEW_FLAG(capturedCode), 1U);
+    ASSERT_EQ(FUNC_TO_OPERATE(capturedCode), static_cast<uint32_t>(FuncOperateType::SET));
+    ASSERT_EQ(FUNC_TO_POLICY(capturedCode), static_cast<uint32_t>(EdmInterfaceCode::VIRTUAL_INSTALL));
+    ASSERT_EQ(static_cast<uint32_t>(EdmInterfaceCode::VIRTUAL_INSTALL), 1251U);
+}
+
+/**
+ * @tc.name: InstallVirtualAppEmptyPathsTest
+ * @tc.desc: Empty filePaths is rejected with declared errcode 9201072 (invalid path)
+ *           without any IPC request.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, InstallVirtualAppEmptyPathsTest, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _)).Times(0);
+    std::vector<std::string> filePaths;
+    int32_t ret = virtualManagerProxy_->InstallVirtualApp(filePaths, TEST_INSTALL_ACCOUNT_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::INVALID_PATH);
+    ASSERT_EQ(ret, 9201072);
+}
+
+/**
+ * @tc.name: InstallVirtualAppInvalidPathTest
+ * @tc.desc: Non-existent filePath is rejected with declared errcode 9201072 (invalid path)
+ *           without any IPC request.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, InstallVirtualAppInvalidPathTest, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _)).Times(0);
+    std::vector<std::string> filePaths {TEST_INSTALL_INVALID_PATH};
+    int32_t ret = virtualManagerProxy_->InstallVirtualApp(filePaths, TEST_INSTALL_ACCOUNT_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::INVALID_PATH);
+    ASSERT_EQ(ret, 9201072);
+}
+
+/**
+ * @tc.name: InstallVirtualAppMaxCountBoundaryTest
+ * @tc.desc: filePaths count exactly equal to VIRTUAL_INSTALL_APPS_MAX_SIZE(20) passes the limit
+ *           check: all files are opened and packed with fdCount=20 and matching fd entries.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, InstallVirtualAppMaxCountBoundaryTest, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(1)
+        .WillOnce(Invoke([](uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {
+            data.ReadInterfaceToken();
+            data.ReadInt32();
+            std::vector<std::string> paths;
+            EXPECT_TRUE(data.ReadStringVector(&paths));
+            EXPECT_EQ(paths.size(), static_cast<size_t>(EdmConstants::VIRTUAL_INSTALL_APPS_MAX_SIZE));
+            int32_t fdCount = data.ReadInt32();
+            EXPECT_EQ(fdCount, static_cast<int32_t>(EdmConstants::VIRTUAL_INSTALL_APPS_MAX_SIZE));
+            for (int32_t i = 0; i < fdCount; i++) {
+                int32_t fd = data.ReadFileDescriptor();
+                EXPECT_GE(fd, 0);
+                if (fd >= 0) {
+                    close(fd);
+                }
+            }
+            reply.WriteInt32(ERR_OK);
+            return 0;
+        }));
+    std::vector<std::string> filePaths(EdmConstants::VIRTUAL_INSTALL_APPS_MAX_SIZE, TEST_INSTALL_HAP_PATH);
+    ASSERT_EQ(virtualManagerProxy_->InstallVirtualApp(filePaths, TEST_INSTALL_ACCOUNT_ID), ERR_OK);
+}
+
+/**
+ * @tc.name: InstallVirtualAppTooManyPathsTest
+ * @tc.desc: filePaths exceeding VIRTUAL_INSTALL_APPS_MAX_SIZE(20) is rejected with declared
+ *           errcode 9201072 (invalid path) without opening any file or IPC request.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, InstallVirtualAppTooManyPathsTest, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _)).Times(0);
+    std::vector<std::string> filePaths(EdmConstants::VIRTUAL_INSTALL_APPS_MAX_SIZE + 1, TEST_INSTALL_HAP_PATH);
+    int32_t ret = virtualManagerProxy_->InstallVirtualApp(filePaths, TEST_INSTALL_ACCOUNT_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::INVALID_PATH);
+    ASSERT_EQ(ret, 9201072);
+}
+
+/**
+ * @tc.name: InstallVirtualAppErrcodePassthroughTest
+ * @tc.desc: Declared errcode 9200016 passes through from the service without proxy-side
+ *           transformation (errcodes are owned by the plugin/service side).
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, InstallVirtualAppErrcodePassthroughTest, TestSize.Level1)
+{
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(1)
+        .WillOnce(Invoke([](uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) {
+            reply.WriteInt32(static_cast<int32_t>(EdmReturnErrCode::EXECUTE_TIME_OUT));
+            return 0;
+        }));
+    std::vector<std::string> filePaths {TEST_INSTALL_HAP_PATH};
+    int32_t ret = virtualManagerProxy_->InstallVirtualApp(filePaths, TEST_INSTALL_ACCOUNT_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    ASSERT_EQ(ret, 9200016);
 }
 
 /**
@@ -529,6 +695,20 @@ HWTEST_F(VirtualManagerProxyTest, DisallowedRunningAppsSetIpcFailTest, TestSize.
     int32_t ret = virtualManagerProxy_->AddOrRemoveDisallowedRunningApps(data, FuncOperateType::SET);
     ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
     ASSERT_EQ(ret, 9200016);
+}
+
+/**
+ * @tc.name: InstallVirtualAppEdmDisabledTest
+ * @tc.desc: InstallVirtualApp returns ADMIN_INACTIVE(9200001) when the edm service is disabled.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyTest, InstallVirtualAppEdmDisabledTest, TestSize.Level1)
+{
+    Utils::SetEdmServiceDisable();
+    std::vector<std::string> filePaths {TEST_INSTALL_HAP_PATH};
+    int32_t ret = virtualManagerProxy_->InstallVirtualApp(filePaths, TEST_INSTALL_ACCOUNT_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::ADMIN_INACTIVE);
+    ASSERT_EQ(ret, 9200001);
 }
 
 /**
