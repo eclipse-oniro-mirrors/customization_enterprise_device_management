@@ -36,7 +36,6 @@ public:
 
 private:
     ErrCode SetOtherModulePolicy(bool data, int32_t userId) override;
-    ErrCode OnAdminRemove(const std::string &adminName, bool &data, bool &mergeData, int32_t userId) override;
     ErrCode CheckConflictWithNonStop(int32_t userId);
     void OnUserSwitched(HandlePolicyData &policyData, const EdmEventData &data);
 };

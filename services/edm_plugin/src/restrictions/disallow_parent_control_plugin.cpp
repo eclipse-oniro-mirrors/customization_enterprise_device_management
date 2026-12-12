@@ -92,10 +92,25 @@ ErrCode DisallowParentControlPlugin::SetOtherModulePolicy(bool data, int32_t use
         EDMLOGE("DisallowParentControlPlugin can not get iBundleMgr");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
-    ErrCode ret = iBundleMgr->SetApplicationEnabled(IExtInfoManager::parentControlBundleName, !data, userId);
-    if (FAILED(ret)) {
-        EDMLOGE("DisallowParentControlPlugin SetApplicationEnabled failed:%{public}d", ret);
-        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    if (data) {
+        ErrCode ret = iBundleMgr->SetApplicationEnabled(IExtInfoManager::parentControlBundleName, false, userId);
+        if (FAILED(ret)) {
+            EDMLOGE("DisallowParentControlPlugin SetApplicationEnabled failed:%{public}d", ret);
+            return EdmReturnErrCode::EXECUTE_TIME_OUT;
+        }
+        return ERR_OK;
+    }
+    std::vector<int32_t> ids;
+    ErrCode queryRet = std::make_shared<EdmOsAccountManagerImpl>()->QueryActiveOsAccountIds(ids);
+    if (FAILED(queryRet) || ids.empty()) {
+        EDMLOGE("DisallowParentControlPlugin SetOtherModulePolicy QueryActiveOsAccountIds failed");
+        ids.push_back(userId);
+    }
+    for (int32_t accountId : ids) {
+        ErrCode ret = iBundleMgr->SetApplicationEnabled(IExtInfoManager::parentControlBundleName, true, accountId);
+        if (FAILED(ret)) {
+            EDMLOGE("DisallowParentControlPlugin SetApplicationEnabled re-enable failed:%{public}d", ret);
+        }
     }
     return ERR_OK;
 }
@@ -161,33 +176,6 @@ void DisallowParentControlPlugin::OnUserSwitched(HandlePolicyData &policyData, c
     if (FAILED(ret)) {
         EDMLOGE("DisallowParentControlPlugin OnUserSwitched fail res: %{public}d", ret);
     }
-}
-// LCOV_EXCL_STOP
-
-// LCOV_EXCL_START
-ErrCode DisallowParentControlPlugin::OnAdminRemove(const std::string &adminName, bool &data, bool &mergeData,
-    int32_t userId)
-{
-    EDMLOGI("DisallowParentControlPlugin OnAdminRemove adminName:%{public}s, data:%{public}d", adminName.c_str(), data);
-    if (!mergeData && data) {
-        std::vector<int32_t> ids;
-        ErrCode queryRet = std::make_shared<EdmOsAccountManagerImpl>()->QueryActiveOsAccountIds(ids);
-        if (FAILED(queryRet) || ids.empty()) {
-            EDMLOGE("DisallowParentControlPlugin OnAdminRemove QueryActiveOsAccountIds failed");
-            ids.push_back(userId);
-        }
-        for (int32_t accountId : ids) {
-            ErrCode ret = SetOtherModulePolicy(false, accountId);
-            if (FAILED(ret)) {
-                EDMLOGE("DisallowParentControlPlugin OnAdminRemove restore user %{public}d failed:%{public}d",
-                    accountId, ret);
-            }
-        }
-        if (!persistParam_.empty() && !system::SetParameter(persistParam_, EdmConstants::CONST_FALSE)) {
-            return EdmReturnErrCode::SYSTEM_ABNORMALLY;
-        }
-    }
-    return ERR_OK;
 }
 // LCOV_EXCL_STOP
 } // namespace EDM
