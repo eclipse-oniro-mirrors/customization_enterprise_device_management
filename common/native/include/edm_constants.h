@@ -24,6 +24,8 @@ namespace EdmConstants {
     constexpr int32_t DECIMAL = 10;
     constexpr uint32_t APPID_MAX_SIZE = 200;
     constexpr uint32_t DISALLOWED_UNINSTALL_APPS_MAX_SIZE = 200;
+    constexpr uint32_t VIRTUAL_INSTALL_APPS_MAX_SIZE = 20;
+    constexpr uint32_t VIRTUAL_INSTALL_ERR_MSG_MAX_SIZE = 1024;
     constexpr int32_t DEFAULT_USER_ID = 100;
     constexpr int32_t SMS_SERVICE_UID = 1001;
     constexpr int32_t BLUETOOTH_SERVICE_UID = 1002;
@@ -520,6 +522,7 @@ namespace PolicyName {
     const char* const POLICY_DISALLOWED_INSTALL_APPS = "disallowed_install_apps";
     const char* const POLICY_ALLOWED_INSTALL_APPS = "allowed_install_apps";
     const char* const POLICY_DISALLOWED_UNINSTALL_APPS = "disallowed_uninstall_apps";
+    const char* const POLICY_VIRTUAL_INSTALL = "virtual_install";
     const char* const POLICY_DISALLOWED_RUNNING_APPS = "disallowed_running_apps";
     const char* const POLICY_DISALLOWED_USB_DEVICES = "disallowed_usb_devices";
     const char* const POLICY_DISALLOWED_PERMISSIVE_USB_DEVICES = "disallowed_permissive_usb_devices";

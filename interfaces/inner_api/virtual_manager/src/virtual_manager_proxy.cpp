@@ -15,7 +15,14 @@
 
 #include "virtual_manager_proxy.h"
 
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+
 #include "array_string_serializer.h"
+#include "directory_ex.h"
 #include "edm_constants.h"
 #include "edm_errors.h"
 #include "edm_ipc_interface_code.h"
@@ -23,6 +30,7 @@
 
 namespace {
 const std::u16string DESCRIPTOR = u"ohos.edm.IEnterpriseDeviceMgr";
+const std::string SEPARATOR = "/";
 }
 
 namespace OHOS {
@@ -155,6 +163,75 @@ int32_t VirtualManagerProxy::GetDisallowedUninstallAppSync(std::vector<std::stri
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     return ERR_OK;
+}
+
+ErrCode VirtualManagerProxy::OpenVirtualAppFile(const std::string &filePath, std::string &realPath, int32_t &fd)
+{
+    if (!PathToRealPath(filePath, realPath)) {
+        EDMLOGE("InstallVirtualApp failed due to invalid filePath");
+        return EdmReturnErrCode::INVALID_PATH;
+    }
+    size_t pos = realPath.find_last_of(SEPARATOR);
+    if (pos == std::string::npos || pos == realPath.size() - 1) {
+        EDMLOGE("InstallVirtualApp failed due to invalid file name");
+        return EdmReturnErrCode::INVALID_PATH;
+    }
+    fd = open(realPath.c_str(), O_RDONLY);
+    if (fd < 0) {
+        EDMLOGE("InstallVirtualApp open file failed, errno=%{public}d", errno);
+        return EdmReturnErrCode::INVALID_PATH;
+    }
+    fdsan_exchange_owner_tag(fd, 0, EdmConstants::LOG_DOMAINID);
+    return ERR_OK;
+}
+
+int32_t VirtualManagerProxy::InstallVirtualApp(std::vector<std::string> &filePaths, int32_t accountId)
+{
+    EDMLOGI("VirtualManagerProxy::InstallVirtualApp called");
+    if (filePaths.empty()) {
+        EDMLOGE("InstallVirtualApp failed due to empty filePaths");
+        return EdmReturnErrCode::INVALID_PATH;
+    }
+    if (filePaths.size() > EdmConstants::VIRTUAL_INSTALL_APPS_MAX_SIZE) {
+        EDMLOGE("InstallVirtualApp failed due to too many filePaths: %{public}zu", filePaths.size());
+        return EdmReturnErrCode::INVALID_PATH;
+    }
+    std::vector<std::string> realPaths;
+    std::vector<int32_t> fds;
+    for (const auto &filePath : filePaths) {
+        std::string realPath;
+        int32_t fd = -1;
+        ErrCode openRet = OpenVirtualAppFile(filePath, realPath, fd);
+        if (openRet != ERR_OK) {
+            for (const auto &openedFd : fds) {
+                fdsan_close_with_tag(openedFd, EdmConstants::LOG_DOMAINID);
+            }
+            return openRet;
+        }
+        realPaths.emplace_back(realPath);
+        fds.emplace_back(fd);
+    }
+    MessageParcel data;
+    data.WriteInterfaceToken(DESCRIPTOR);
+    data.WriteInt32(accountId);
+    bool parcelOk = data.WriteStringVector(realPaths) &&
+        data.WriteInt32(static_cast<int32_t>(fds.size()));
+    for (size_t i = 0; i < fds.size(); i++) {
+        if (parcelOk && !data.WriteFileDescriptor(fds[i])) {
+            EDMLOGE("InstallVirtualApp write fd failed, index=%{public}zu", i);
+            parcelOk = false;
+        }
+        if (!parcelOk) {
+            for (size_t j = i; j < fds.size(); j++) {
+                fdsan_close_with_tag(fds[j], EdmConstants::LOG_DOMAINID);
+            }
+            return EdmReturnErrCode::EXECUTE_TIME_OUT;
+        }
+        fdsan_close_with_tag(fds[i], EdmConstants::LOG_DOMAINID);
+    }
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(FuncOperateType::SET),
+        EdmInterfaceCode::VIRTUAL_INSTALL);
+    return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicyNew(funcCode, data);
 }
 
 int32_t VirtualManagerProxy::AddOrRemoveDisallowedRunningApps(MessageParcel &data, FuncOperateType operateType)

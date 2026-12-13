@@ -67,6 +67,12 @@ bool MarketAppsInstallStatusChangedStrategy::ExecuteImpl(const sptr<EnterpriseAd
     return proxy->OnMarketAppsInstallStatusChanged(bundleName_, status_);
 }
 
+// 虚拟设备应用安装结果策略
+bool VirtualAppInstallResultStrategy::ExecuteImpl(const sptr<EnterpriseAdminProxy>& proxy)
+{
+    return proxy->OnVirtualAppInstallResult(bundleName_, accountId_, status_, errMsg_);
+}
+
 // Inhouse策略
 bool InhouseAppsInstallStatusChangedStrategy::ExecuteImpl(const sptr<EnterpriseAdminProxy>& proxy)
 {
