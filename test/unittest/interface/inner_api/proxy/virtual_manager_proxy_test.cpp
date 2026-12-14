@@ -98,6 +98,17 @@ HWTEST_F(VirtualManagerProxyConstantsTest, SimulatorNotStartedErrcodeContract, T
     EXPECT_EQ(EdmReturnErrCode::VIRTUAL_MACHINE_NOT_STARTED, 9201088U);
 }
 
+/**
+ * @tc.name: InstallAppPackageNumberUpperLimitErrcodeContract
+ * @tc.desc: Verify the declared errcode INSTALL_APP_PACKAGE_NUMBER_UPPER_LIMIT is fixed to the
+ *           contract value 9201089.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualManagerProxyConstantsTest, InstallAppPackageNumberUpperLimitErrcodeContract, TestSize.Level1)
+{
+    EXPECT_EQ(EdmReturnErrCode::INSTALL_APP_PACKAGE_NUMBER_UPPER_LIMIT, 9201089U);
+}
+
 class VirtualManagerProxyTest : public testing::Test {
 protected:
     void SetUp() override;
@@ -496,7 +507,8 @@ HWTEST_F(VirtualManagerProxyTest, InstallVirtualAppMaxCountBoundaryTest, TestSiz
 /**
  * @tc.name: InstallVirtualAppTooManyPathsTest
  * @tc.desc: filePaths exceeding VIRTUAL_INSTALL_APPS_MAX_SIZE(20) is rejected with declared
- *           errcode 9201072 (invalid path) without opening any file or IPC request.
+ *           errcode 9201089 (install app package number upper limit) without opening any file
+ *           or IPC request.
  * @tc.type: FUNC
  */
 HWTEST_F(VirtualManagerProxyTest, InstallVirtualAppTooManyPathsTest, TestSize.Level1)
@@ -504,8 +516,8 @@ HWTEST_F(VirtualManagerProxyTest, InstallVirtualAppTooManyPathsTest, TestSize.Le
     EXPECT_CALL(*object_, SendRequest(_, _, _, _)).Times(0);
     std::vector<std::string> filePaths(EdmConstants::VIRTUAL_INSTALL_APPS_MAX_SIZE + 1, TEST_INSTALL_HAP_PATH);
     int32_t ret = virtualManagerProxy_->InstallVirtualApp(filePaths, TEST_INSTALL_ACCOUNT_ID);
-    ASSERT_EQ(ret, EdmReturnErrCode::INVALID_PATH);
-    ASSERT_EQ(ret, 9201072);
+    ASSERT_EQ(ret, EdmReturnErrCode::INSTALL_APP_PACKAGE_NUMBER_UPPER_LIMIT);
+    ASSERT_EQ(ret, 9201089);
 }
 
 /**
