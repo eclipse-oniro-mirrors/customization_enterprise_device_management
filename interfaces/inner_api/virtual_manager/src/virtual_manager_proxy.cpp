@@ -194,7 +194,7 @@ int32_t VirtualManagerProxy::InstallVirtualApp(std::vector<std::string> &filePat
     }
     if (filePaths.size() > EdmConstants::VIRTUAL_INSTALL_APPS_MAX_SIZE) {
         EDMLOGE("InstallVirtualApp failed due to too many filePaths: %{public}zu", filePaths.size());
-        return EdmReturnErrCode::INVALID_PATH;
+        return EdmReturnErrCode::INSTALL_APP_PACKAGE_NUMBER_UPPER_LIMIT;
     }
     std::vector<std::string> realPaths;
     std::vector<int32_t> fds;

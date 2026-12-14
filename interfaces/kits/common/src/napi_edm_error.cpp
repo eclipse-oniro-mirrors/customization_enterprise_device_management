@@ -182,6 +182,8 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
         "Cannot set the extension policy on the main screen."},
     {EdmReturnErrCode::SCREEN_NOT_EXIST, "Screen does not exist."},
     {EdmReturnErrCode::VIRTUAL_MACHINE_NOT_STARTED, "The virtual machine has not been started."},
+    {EdmReturnErrCode::INSTALL_APP_PACKAGE_NUMBER_UPPER_LIMIT,
+        "The number of installation packages exceeds the upper limit."},
 };
 
 napi_value CreateError(napi_env env, ErrCode errorCode, ErrcodeType errcodeType)
