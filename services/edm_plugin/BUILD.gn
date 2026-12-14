@@ -167,6 +167,7 @@ ohos_shared_library("device_core_plugin") {
     ]
 
     if (enterprise_device_management_feature_pc_only) {
+      defines += [ "FEATURE_PC_ONLY" ]
       sources += [
         "./src/bundle_manager/install_local_enterprise_app_enabled_for_account_plugin.cpp",
         "./src/restrictions/disable_sata_odd_burn_plugin.cpp",
@@ -177,6 +178,7 @@ ohos_shared_library("device_core_plugin") {
         "./src/restrictions/disallowed_nearlink_protocols_plugin.cpp",
         "./src/utils/nearlink_config_utils.cpp",
         "./src/utils/nearlink_protocol_utils.cpp",
+        "./src/restrictions/pad_mode_plugin.cpp",
       ]
     }
 
@@ -213,7 +215,6 @@ ohos_shared_library("device_core_plugin") {
       ]
       defines += [
         "SUDO_EDM_ENABLE",
-        "FEATURE_PC_ONLY",
       ]
       external_deps += [
         "drivers_interface_usb:usb_idl_headers_1.1",

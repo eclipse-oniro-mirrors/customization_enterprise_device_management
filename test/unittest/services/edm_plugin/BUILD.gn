@@ -480,6 +480,8 @@ ohos_unittest("EdmPluginTest") {
       "./src/utils/install_local_enterprise_app_policy_utils_test.cpp",
       "./src/utils/nearlink_config_utils_test.cpp",
       "./src/utils/nearlink_protocol_utils_test.cpp",
+      "../../../../services/edm_plugin/src/restrictions/pad_mode_plugin.cpp",
+      "./src/pad_mode_plugin_test.cpp",
     ]
     defines += [ "FEATURE_PC_ONLY" ]
     external_deps += [ "window_manager:libdm" ]

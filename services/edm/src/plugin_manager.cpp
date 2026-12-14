@@ -118,6 +118,7 @@ std::vector<uint32_t> PluginManager::deviceCoreSoCodes_ = {
     EdmInterfaceCode::DISALLOW_COMPANION_AI,
     EdmInterfaceCode::INSTALL_EXISTED,
     EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS,
+    EdmInterfaceCode::PAD_MODE,
 };
 
 std::vector<uint32_t> PluginManager::communicationSoCodes_ = {
