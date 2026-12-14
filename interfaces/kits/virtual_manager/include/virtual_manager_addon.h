@@ -66,7 +66,7 @@ private:
         FuncOperateType operateType);
     static napi_value AddOrRemoveDisallowedUninstallApps(napi_env env, napi_callback_info info, bool isAdd);
     static int32_t ParsePackageNameArray(napi_env env, std::vector<std::string> &packageNames, napi_value object);
-    static ErrCode ParseFilePathArray(napi_env env, napi_value arg, std::vector<std::string> &filePaths);
+    static OHOS::ErrCode ParseFilePathArray(napi_env env, napi_value arg, std::vector<std::string> &filePaths);
 
     static napi_value AddOrRemoveDisallowedRunningApps(napi_env env, napi_callback_info info,
         FuncOperateType operateType);

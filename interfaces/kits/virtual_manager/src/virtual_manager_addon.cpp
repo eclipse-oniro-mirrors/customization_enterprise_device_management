@@ -328,7 +328,8 @@ int32_t VirtualManagerAddon::ParsePackageNameArray(napi_env env, std::vector<std
     return ERR_OK;
 }
 
-ErrCode VirtualManagerAddon::ParseFilePathArray(napi_env env, napi_value arg, std::vector<std::string> &filePaths)
+OHOS::ErrCode VirtualManagerAddon::ParseFilePathArray(napi_env env, napi_value arg,
+    std::vector<std::string> &filePaths)
 {
     bool isArray = false;
     if (napi_is_array(env, arg, &isArray) != napi_ok || !isArray) {
