@@ -386,7 +386,7 @@ napi_value VirtualManagerAddon::InstallVirtualApp(napi_env env, napi_callback_in
     }
     std::unique_ptr<AsyncVirtualInstallCallbackInfo> callbackPtr{asyncCallbackInfo};
     asyncCallbackInfo->errcodeType = ErrcodeType::NUMBER;
-    ErrCode parseRet = ParseFilePathArray(env, argv[ARR_INDEX_ZERO], asyncCallbackInfo->filePaths);
+    OHOS::ErrCode parseRet = ParseFilePathArray(env, argv[ARR_INDEX_ZERO], asyncCallbackInfo->filePaths);
     if (FAILED(parseRet)) {
         return NapiThrowErrorAsync(env, parseRet);
     }
