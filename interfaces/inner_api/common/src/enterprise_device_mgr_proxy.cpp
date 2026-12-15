@@ -17,6 +17,7 @@
 
 #include <iservice_registry.h>
 #include <string_ex.h>
+#include <unordered_map>
 
 #include "admin_type.h"
 #include "edm_constants.h"
@@ -70,7 +71,7 @@ bool EnterpriseDeviceMgrProxy::IsEdmExtEnabled()
 }
 
 ErrCode EnterpriseDeviceMgrProxy::EnableAdmin(AppExecFwk::ElementName &admin, EntInfo &entInfo, AdminType type,
-    int32_t userId, bool enableSelf, EnableSource enableSource)
+    int32_t userId, bool enableSelf, EnableSource enableSource, const std::map<std::string, std::string> &parameters)
 {
     EDMLOGD("EnterpriseDeviceMgrProxy::EnableAdmin");
     sptr<IRemoteObject> remote = LoadAndGetEdmService();
@@ -82,7 +83,8 @@ ErrCode EnterpriseDeviceMgrProxy::EnableAdmin(AppExecFwk::ElementName &admin, En
         EDMLOGD("EnterpriseDeviceMgrProxy::Enable Self Admin");
         return mgrService->EnableAdmin(admin, entInfo, type, userId, true, enableSource);
     }
-    return mgrService->EnableAdmin(admin, entInfo, type, userId, enableSource);
+    std::unordered_map<std::string, std::string> idlParameters(parameters.begin(), parameters.end());
+    return mgrService->EnableAdmin(admin, entInfo, type, userId, enableSource, idlParameters);
 }
 
 ErrCode EnterpriseDeviceMgrProxy::EnableDeviceAdmin(AppExecFwk::ElementName &admin)

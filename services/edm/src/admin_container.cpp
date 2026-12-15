@@ -164,6 +164,48 @@ bool AdminContainer::IsAdminExist()
     return !admins_.empty();
 }
 
+namespace {
+void UpdateAdminInfoFields(const AdminInfo &adminInfo, AdminInfo &target, uint32_t updateCode)
+{
+    if (updateCode & PACKAGE_NAME) {
+        target.packageName_ = adminInfo.packageName_;
+    }
+    if (updateCode & CLASS_NAME) {
+        target.className_ = adminInfo.className_;
+    }
+    if (updateCode & ENTI_NFO) {
+        target.entInfo_ = adminInfo.entInfo_;
+    }
+    if (updateCode & PERMISSION) {
+        target.permission_ = adminInfo.permission_;
+    }
+    if (updateCode & MANAGED_EVENTS) {
+        target.managedEvents_ = adminInfo.managedEvents_;
+    }
+    if (updateCode & PARENT_ADMIN_NAME) {
+        target.parentAdminName_ = adminInfo.parentAdminName_;
+    }
+    if (updateCode & ACCESSIBLE_POLICIES) {
+        target.accessiblePolicies_ = adminInfo.accessiblePolicies_;
+    }
+    if (updateCode & ADMIN_TYPE) {
+        target.adminType_ = adminInfo.adminType_;
+    }
+    if (updateCode & IS_DEBUG) {
+        target.isDebug_ = adminInfo.isDebug_;
+    }
+    if (updateCode & RUNNING_MODE) {
+        target.runningMode_ = adminInfo.runningMode_;
+    }
+    if (updateCode & ENABLE_SOURCE) {
+        target.enableSource_ = adminInfo.enableSource_;
+    }
+    if (updateCode & KEEP_ALIVE) {
+        target.keepAlive_ = adminInfo.keepAlive_;
+    }
+}
+}
+
 void AdminContainer::UpdateAdmin(int32_t userId, const std::string &packageName, uint32_t updateCode,
     const AdminInfo &adminInfo)
 {
@@ -175,42 +217,9 @@ void AdminContainer::UpdateAdmin(int32_t userId, const std::string &packageName,
     }
     for (const auto &item : userAdmin) {
         if (item->adminInfo_.packageName_ == packageName) {
-            if (updateCode & PACKAGE_NAME) {
-                item->adminInfo_.packageName_ = adminInfo.packageName_;
-            }
-            if (updateCode & CLASS_NAME) {
-                item->adminInfo_.className_ = adminInfo.className_;
-            }
-            if (updateCode & ENTI_NFO) {
-                item->adminInfo_.entInfo_ = adminInfo.entInfo_;
-            }
-            if (updateCode & PERMISSION) {
-                item->adminInfo_.permission_ = adminInfo.permission_;
-            }
-            if (updateCode & MANAGED_EVENTS) {
-                item->adminInfo_.managedEvents_ = adminInfo.managedEvents_;
-            }
-            if (updateCode & PARENT_ADMIN_NAME) {
-                item->adminInfo_.parentAdminName_ = adminInfo.parentAdminName_;
-            }
-            if (updateCode & ACCESSIBLE_POLICIES) {
-                item->adminInfo_.accessiblePolicies_ = adminInfo.accessiblePolicies_;
-            }
-            if (updateCode & ADMIN_TYPE) {
-                item->adminInfo_.adminType_ = adminInfo.adminType_;
-            }
-            if (updateCode & IS_DEBUG) {
-                item->adminInfo_.isDebug_ = adminInfo.isDebug_;
-            }
-            if (updateCode & RUNNING_MODE) {
-                item->adminInfo_.runningMode_ = adminInfo.runningMode_;
-            }
-            if (updateCode & ENABLE_SOURCE) {
-                item->adminInfo_.enableSource_ = adminInfo.enableSource_;
-            }
+            UpdateAdminInfoFields(adminInfo, item->adminInfo_, updateCode);
         }
     }
-    return;
 }
 
 void AdminContainer::UpdateParentAdminName(int32_t userId, const std::string &parentAdminName,

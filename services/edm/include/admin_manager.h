@@ -62,6 +62,7 @@ public:
         std::shared_ptr<Admin> &subOrSuperOrByodAdmin);
     void GetAdmins(std::vector<std::shared_ptr<Admin>> &admins, int32_t currentUserId);
     void GetAdminPackageNames(std::vector<std::string> &packageNames, int32_t currentUserId) override;
+    void GetKeepAliveByodAdmins(std::vector<std::pair<std::string, int32_t>> &admins) override;
     std::vector<std::string> GetDisallowedCrossAccountAdmins(int userId);
     void Register(std::shared_ptr<IAdminObserver> observer);
     void GetSubSuperAdmins(int32_t userId, std::vector<std::shared_ptr<Admin>> &subAdmins);

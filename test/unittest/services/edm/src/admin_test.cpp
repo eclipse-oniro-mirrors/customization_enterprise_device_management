@@ -75,12 +75,25 @@ HWTEST_F(AdminTest, TestByodAdmin, TestSize.Level1)
     EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::GET_ENTERPRISE_DISPLAY_INFO), false);
     EXPECT_EQ(admin->HasPermissionToCallServiceCode(EdmInterfaceCode::UNINSTALL_SELF), false);
     EXPECT_EQ(admin->HasPermissionToHandlePolicy(PolicyName::POLICY_DISABLED_BLUETOOTH, FuncOperateType::SET), true);
-    EXPECT_EQ(admin->HasPermissionToHandlePolicy(PolicyName::POLICY_MANAGE_FREEZE_EXEMPTED_APPS, FuncOperateType::SET),
-        true);
-    EXPECT_EQ(admin->HasPermissionToHandlePolicy(PolicyName::POLICY_MANAGE_USER_NON_STOP_APPS, FuncOperateType::SET),
-        true);
     EXPECT_EQ(admin->HasPermissionToHandlePolicy(PolicyName::POLICY_ADD_OS_ACCOUNT, FuncOperateType::SET), false);
     EXPECT_EQ(admin->GetDisableSelfPermission(), EdmPermission::PERMISSION_GET_ADMINPROVISION_INFO);
+}
+
+/**
+ * @tc.name: TestByodAdminKeepAlive
+ * @tc.desc: Test ByodAdmin keep alive flag granted at enableAdmin.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AdminTest, TestByodAdminKeepAlive, TestSize.Level1)
+{
+    AdminInfo adminInfo;
+    adminInfo.keepAlive_ = true;
+    std::shared_ptr<Admin> admin = std::make_shared<ByodAdmin>(adminInfo);
+#ifdef FEATURE_PHONE_PAD_ONLY
+    EXPECT_EQ(admin->IsEnterpriseAdminKeepAlive(), true);
+#else
+    EXPECT_EQ(admin->IsEnterpriseAdminKeepAlive(), false);
+#endif
 }
 
 /**

@@ -123,6 +123,7 @@ namespace EDM {
 const bool REGISTER_RESULT =
     SystemAbility::MakeAndRegisterAbility(EnterpriseDeviceMgrAbility::GetInstance().GetRefPtr());
 
+const std::string BYOD_KEEP_ALIVE_KEY = "byodKeepAlive";
 const std::string PARAM_EDM_ENABLE = "persist.edm.edm_enable";
 const std::string PARAM_EDM_ENTERPRISE_CONFIG_ENABLE = "persist.edm.enterprise_config_enable";
 const std::string PARAM_SECURITY_MODE = "ohos.boot.advsecmode.state";
@@ -261,6 +262,16 @@ void EnterpriseDeviceMgrAbility::AddOnAddSystemAbilityFuncMapThird()
     addSystemAbilityFuncMap_[RES_SCHED_SYS_ABILITY_ID] =
         [](EnterpriseDeviceMgrAbility* that, int32_t systemAbilityId, const std::string &deviceId) {
             that->CallOnOtherServiceStart(EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS, RES_SCHED_SYS_ABILITY_ID);
+#ifdef FEATURE_PHONE_PAD_ONLY
+            std::vector<std::pair<std::string, int32_t>> byodAdmins;
+            AdminManager::GetInstance()->GetKeepAliveByodAdmins(byodAdmins);
+            if (!byodAdmins.empty()) {
+                EdmEventData eventData;
+                eventData.eventId.code = static_cast<uint32_t>(ManagedEvent::BMS_READY);
+                PluginManager::GetInstance()->DispatchPluginEvent(
+                    EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS, eventData, false, false);
+            }
+#endif
         };
 }
 
@@ -1241,9 +1252,32 @@ ErrCode EnterpriseDeviceMgrAbility::EnableAdmin(const AppExecFwk::ElementName &a
 #endif
 }
 
+ErrCode EnterpriseDeviceMgrAbility::VerifyEnableAdminAbility(const AppExecFwk::ElementName &admin, AdminType type,
+    int32_t userId, bool isDebug, std::vector<AppExecFwk::ExtensionAbilityInfo> &abilityInfo)
+{
+    AAFwk::Want want;
+    want.SetElement(admin);
+    if (!GetBundleMgr()->QueryExtensionAbilityInfos(want, AppExecFwk::ExtensionAbilityType::ENTERPRISE_ADMIN,
+        AppExecFwk::ExtensionAbilityInfoFlag::GET_EXTENSION_INFO_WITH_PERMISSION, userId, abilityInfo) ||
+        abilityInfo.empty()) {
+        EDMLOGW("EnableAdmin: QueryExtensionAbilityInfos failed");
+        return EdmReturnErrCode::COMPONENT_INVALID;
+    }
+    if (FAILED(VerifyEnableAdminCondition(admin, type, userId, isDebug))) {
+        return EdmReturnErrCode::ENABLE_ADMIN_FAILED;
+    }
+    std::shared_ptr<Admin> existAdmin = AdminManager::GetInstance()->GetAdminByPkgName(admin.GetBundleName(), userId);
+    if (!isDebug && type == AdminType::ENT && AdminManager::GetInstance()->IsSuperAdminExist() &&
+        existAdmin == nullptr) {
+        EDMLOGW("EnableAdmin: There is another super admin enabled.");
+        return EdmReturnErrCode::ENABLE_ADMIN_FAILED;
+    }
+    return ERR_OK;
+}
+
 ErrCode EnterpriseDeviceMgrAbility::EnableAdminWithPermission(const AppExecFwk::ElementName &admin,
     const EntInfo &entInfo, AdminType type, int32_t userId, const std::string &permission,
-    EnableSource enableSource)
+    EnableSource enableSource, const std::unordered_map<std::string, std::string> &parameters)
 {
     EDMLOGD("EnterpriseDeviceMgrAbility::EnableAdmin");
     ErrCode res = EnableAdminPreCheck(type, enableSource);
@@ -1263,22 +1297,9 @@ ErrCode EnterpriseDeviceMgrAbility::EnableAdminWithPermission(const AppExecFwk::
         return EdmReturnErrCode::PERMISSION_DENIED;
     }
     std::vector<AppExecFwk::ExtensionAbilityInfo> abilityInfo;
-    AAFwk::Want want;
-    want.SetElement(admin);
-    if (!GetBundleMgr()->QueryExtensionAbilityInfos(want, AppExecFwk::ExtensionAbilityType::ENTERPRISE_ADMIN,
-        AppExecFwk::ExtensionAbilityInfoFlag::GET_EXTENSION_INFO_WITH_PERMISSION, userId, abilityInfo) ||
-        abilityInfo.empty()) {
-        EDMLOGW("EnableAdmin: QueryExtensionAbilityInfos failed");
-        return EdmReturnErrCode::COMPONENT_INVALID;
-    }
-    if (FAILED(VerifyEnableAdminCondition(admin, type, userId, isDebug))) {
-        return EdmReturnErrCode::ENABLE_ADMIN_FAILED;
-    }
-    std::shared_ptr<Admin> existAdmin = AdminManager::GetInstance()->GetAdminByPkgName(admin.GetBundleName(), userId);
-    if (!isDebug && type == AdminType::ENT && AdminManager::GetInstance()->IsSuperAdminExist() &&
-        existAdmin == nullptr) {
-        EDMLOGW("EnableAdmin: There is another super admin enabled.");
-        return EdmReturnErrCode::ENABLE_ADMIN_FAILED;
+    res = VerifyEnableAdminAbility(admin, type, userId, isDebug, abilityInfo);
+    if (FAILED(res)) {
+        return res;
     }
     /* Get all request and registered permissions */
     std::vector<std::string> permissionList;
@@ -1288,7 +1309,9 @@ ErrCode EnterpriseDeviceMgrAbility::EnableAdminWithPermission(const AppExecFwk::
     }
     AdminInfo adminInfo = {.packageName_ = abilityInfo.at(0).bundleName, .className_ = abilityInfo.at(0).name,
         .entInfo_ = entInfo, .permission_ = permissionList, .adminType_ = type, .isDebug_ = isDebug,
-        .enableSource_ = enableSource};
+        .enableSource_ = enableSource,
+        .keepAlive_ = type == AdminType::BYOD && parameters.count(BYOD_KEEP_ALIVE_KEY) > 0 &&
+            parameters.at(BYOD_KEEP_ALIVE_KEY) == "true"};
     int32_t saveUserId = type == AdminType::ENT || type == AdminType::NORMAL ? EdmConstants::DEFAULT_USER_ID : userId;
     if (FAILED(AdminManager::GetInstance()->SetAdminValue(saveUserId, adminInfo))) {
         return EdmReturnErrCode::ENABLE_ADMIN_FAILED;
@@ -1358,10 +1381,10 @@ ErrCode EnterpriseDeviceMgrAbility::EnableAdminFromBackup(const AppExecFwk::Elem
 
 ErrCode EnterpriseDeviceMgrAbility::EnableAdmin(
     const AppExecFwk::ElementName &admin, const EntInfo &entInfo, AdminType type, int32_t userId,
-    EnableSource enableSource)
+    EnableSource enableSource, const std::unordered_map<std::string, std::string> &parameters)
 {
     ErrCode ret = EnableAdminWithPermission(admin, entInfo, type, userId,
-        EdmPermission::PERMISSION_MANAGE_ENTERPRISE_DEVICE_ADMIN, enableSource);
+        EdmPermission::PERMISSION_MANAGE_ENTERPRISE_DEVICE_ADMIN, enableSource, parameters);
     if (FAILED(ret)) {
         DelayUnloadManager::GetInstance()->TryStartDelayUnload();
     }
@@ -1487,6 +1510,14 @@ void EnterpriseDeviceMgrAbility::AfterEnableAdmin(const AppExecFwk::ElementName 
     HiSysEventAdapter::ReportEdmEventManagerAdmin(admin.GetBundleName().c_str(),
         static_cast<int32_t>(AdminAction::ENABLE), static_cast<int32_t>(type), "",
         static_cast<int32_t>(enableSource));
+#ifdef FEATURE_PHONE_PAD_ONLY
+    if (type == AdminType::BYOD && deviceAdmin != nullptr && deviceAdmin->adminInfo_.keepAlive_) {
+        EdmEventData eventData;
+        eventData.eventId.code = static_cast<uint32_t>(ManagedEvent::BMS_READY);
+        PluginManager::GetInstance()->DispatchPluginEvent(EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS,
+            eventData, false, false);
+    }
+#endif
 }
 
 ErrCode EnterpriseDeviceMgrAbility::RemoveAdminAndAdminPolicy(const std::string &adminName, int32_t userId,
@@ -1529,6 +1560,14 @@ ErrCode EnterpriseDeviceMgrAbility::RemoveAdmin(const std::string &adminName, in
         return ERR_EDM_DEL_ADMIN_FAILED;
     }
     adminConnectMap_.erase(adminName);
+#ifdef FEATURE_PHONE_PAD_ONLY
+    if (adminType == AdminType::BYOD) {
+        EdmEventData eventData;
+        eventData.eventId.code = static_cast<uint32_t>(ManagedEvent::BMS_READY);
+        PluginManager::GetInstance()->DispatchPluginEvent(EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS,
+            eventData, false, false);
+    }
+#endif
     MdmEventRelayer::GetInstance().OnAdminRemoved(adminName, userId);
     return ERR_OK;
 }

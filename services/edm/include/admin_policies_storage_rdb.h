@@ -35,6 +35,7 @@ public:
     bool UpdateAdmin(int32_t userId, const AdminInfo &admin);
     bool DeleteAdmin(int32_t userId, const std::string &packageName);
     bool UpdateEntInfo(int32_t userId, const std::string &packageName, const EntInfo &entInfo);
+    bool UpdateKeepAlive(int32_t userId, const std::string &packageName, bool keepAlive);
     bool UpdateManagedEvents(int32_t userId, const std::string &packageName,
         const std::vector<ManagedEvent> &managedEvents);
     bool ReplaceAdmin(const std::string packageName, int32_t userId, const AdminInfo &newAdminInfo);

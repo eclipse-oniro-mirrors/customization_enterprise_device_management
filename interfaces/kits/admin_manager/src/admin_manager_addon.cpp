@@ -42,21 +42,22 @@ const std::string CUSTOMIZEDINFO = "customizedInfo";
 napi_value AdminManager::EnableAdmin(napi_env env, napi_callback_info info)
 {
     EDMLOGI("NAPI_EnableAdmin called");
-    size_t argc = ARGS_SIZE_FIVE;
-    napi_value argv[ARGS_SIZE_FIVE] = {nullptr};
+    size_t argc = ARGS_SIZE_SIX;
+    napi_value argv[ARGS_SIZE_SIX] = {nullptr};
     napi_value thisArg = nullptr;
     void *data = nullptr;
     bool hasCallback = false;
     bool hasUserId = false;
+    bool hasParameters = false;
     NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisArg, &data));
     auto asyncCallbackInfo = new (std::nothrow) AsyncEnableAdminCallbackInfo();
     if (asyncCallbackInfo == nullptr) {
         return nullptr;
     }
     std::unique_ptr<AsyncEnableAdminCallbackInfo> callbackPtr{asyncCallbackInfo};
-    ASSERT_AND_THROW_PARAM_ERROR(env, argc >= ARGS_SIZE_THREE, "Parameter count error");
-    ASSERT_AND_THROW_PARAM_ERROR(env, CheckEnableAdminParamType(env, argc, argv, hasCallback, hasUserId),
-        "Parameter type error");
+    ASSERT_AND_THROW_PARAM_ERROR(env, argc >= ARGS_SIZE_THREE && argc <= ARGS_SIZE_SIX, "Parameter count error");
+    ASSERT_AND_THROW_PARAM_ERROR(env, CheckEnableAdminParamType(env, argc, argv, hasCallback, hasUserId,
+        hasParameters), "Parameter type error");
     ASSERT_AND_THROW_PARAM_ERROR(env, ParseElementName(env, asyncCallbackInfo->elementName, argv[ARR_INDEX_ZERO]),
         "Parameter want error");
     ASSERT_AND_THROW_PARAM_ERROR(env, ParseEnterpriseInfo(env, asyncCallbackInfo->entInfo, argv[ARR_INDEX_ONE]),
@@ -66,7 +67,7 @@ napi_value AdminManager::EnableAdmin(napi_env env, napi_callback_info info)
     asyncCallbackInfo->adminType = JsAdminTypeToAdminType(jsAdminType);
     ASSERT_AND_THROW_PARAM_ERROR(env, ParseEnableSource(env, argv[ARR_INDEX_ZERO], asyncCallbackInfo),
         "Parameter admin EnableSource error");
-    ParseEnableAdminParams(env, argc, argv, hasUserId, hasCallback, asyncCallbackInfo);
+    ParseEnableAdminParams(env, argc, argv, hasUserId, hasCallback, hasParameters, asyncCallbackInfo);
     EDMLOGD("EnableAdmin::elementName.bundlename %{public}s, abilityname:%{public}s, adminType:%{public}d",
         asyncCallbackInfo->elementName.GetBundleName().c_str(),
         asyncCallbackInfo->elementName.GetAbilityName().c_str(), asyncCallbackInfo->adminType);
@@ -156,7 +157,7 @@ bool AdminManager::ParseEnableSource(napi_env env, napi_value adminArg, AsyncEna
 }
 
 void AdminManager::ParseEnableAdminParams(napi_env env, size_t argc, napi_value argv[],
-    bool hasUserId, bool hasCallback, AsyncEnableAdminCallbackInfo *callbackInfo)
+    bool hasUserId, bool hasCallback, bool hasParameters, AsyncEnableAdminCallbackInfo *callbackInfo)
 {
     if (hasUserId) {
         if (!ParseInt(env, callbackInfo->userId, argv[ARR_INDEX_THREE])) {
@@ -168,9 +169,15 @@ void AdminManager::ParseEnableAdminParams(napi_env env, size_t argc, napi_value 
         AccountSA::OsAccountManager::GetOsAccountLocalIdFromProcess(callbackInfo->userId);
 #endif
     }
+    if (hasParameters) {
+        napi_value parametersArg = hasUserId ? argv[ARR_INDEX_FOUR] : argv[ARR_INDEX_THREE];
+        if (!ParseMapStringAndString(env, callbackInfo->parameters, parametersArg)) {
+            napi_throw(env, CreateError(env, EdmReturnErrCode::PARAM_ERROR, "Parameter parameters error"));
+            return;
+        }
+    }
     if (hasCallback) {
-        if (!ParseCallback(env, callbackInfo->callback,
-            argc <= ARGS_SIZE_FIVE ? argv[argc - 1] : argv[ARR_INDEX_FOUR])) {
+        if (!ParseCallback(env, callbackInfo->callback, argv[argc - 1])) {
             napi_throw(env, CreateError(env, EdmReturnErrCode::PARAM_ERROR, "Parameter callback error"));
             return;
         }
@@ -299,7 +306,7 @@ void AdminManager::NativeEnableAdmin(napi_env env, void *data)
 #endif
     asyncCallbackInfo->ret = proxy->EnableAdmin(asyncCallbackInfo->elementName, asyncCallbackInfo->entInfo,
         ParseAdminType(asyncCallbackInfo->adminType), asyncCallbackInfo->userId, false,
-        static_cast<EnableSource>(asyncCallbackInfo->enableSource));
+        static_cast<EnableSource>(asyncCallbackInfo->enableSource), asyncCallbackInfo->parameters);
 }
 
 void AdminManager::NativeEnableDeviceAdmin(napi_env env, void *data)
@@ -314,44 +321,33 @@ void AdminManager::NativeEnableDeviceAdmin(napi_env env, void *data)
 }
 
 bool AdminManager::CheckEnableAdminParamType(napi_env env, size_t argc, napi_value *argv, bool &hasCallback,
-    bool &hasUserId)
+    bool &hasUserId, bool &hasParameters)
 {
     EDMLOGI("argc = %{public}zu", argc);
-    if (argc == ARGS_SIZE_THREE) {
-        hasCallback = false;
-        hasUserId = false;
-        EDMLOGI("hasCallback = false; hasUserId = false;");
-        return MatchValueType(env, argv[ARR_INDEX_ZERO], napi_object) &&
-            MatchValueType(env, argv[ARR_INDEX_ONE], napi_object) &&
-            MatchValueType(env, argv[ARR_INDEX_TWO], napi_number);
+    hasCallback = false;
+    hasUserId = false;
+    hasParameters = false;
+    if (!MatchValueType(env, argv[ARR_INDEX_ZERO], napi_object) ||
+        !MatchValueType(env, argv[ARR_INDEX_ONE], napi_object) ||
+        !MatchValueType(env, argv[ARR_INDEX_TWO], napi_number)) {
+        return false;
     }
-
-    if (argc == ARGS_SIZE_FOUR) {
-        if (MatchValueType(env, argv[ARR_INDEX_THREE], napi_function)) {
-            hasCallback = true;
-            hasUserId = false;
-            EDMLOGI("hasCallback = true; hasUserId = false;");
-            return MatchValueType(env, argv[ARR_INDEX_ZERO], napi_object) &&
-                MatchValueType(env, argv[ARR_INDEX_ONE], napi_object) &&
-                MatchValueType(env, argv[ARR_INDEX_TWO], napi_number);
-        } else {
-            hasCallback = false;
-            hasUserId = true;
-            EDMLOGI("hasCallback = false;  hasUserId = true;");
-            return MatchValueType(env, argv[ARR_INDEX_ZERO], napi_object) &&
-                MatchValueType(env, argv[ARR_INDEX_ONE], napi_object) &&
-                MatchValueType(env, argv[ARR_INDEX_TWO], napi_number) &&
-                MatchValueType(env, argv[ARR_INDEX_THREE], napi_number);
-        }
+    size_t index = ARR_INDEX_THREE;
+    if (index < argc && MatchValueType(env, argv[index], napi_number)) {
+        hasUserId = true;
+        index++;
     }
-    hasCallback = true;
-    hasUserId = true;
-    EDMLOGI("hasCallback = true; hasUserId = true;");
-    return MatchValueType(env, argv[ARR_INDEX_ZERO], napi_object) &&
-        MatchValueType(env, argv[ARR_INDEX_ONE], napi_object) &&
-        MatchValueType(env, argv[ARR_INDEX_TWO], napi_number) &&
-        MatchValueType(env, argv[ARR_INDEX_THREE], napi_number) &&
-        MatchValueType(env, argv[ARR_INDEX_FOUR], napi_function);
+    if (index < argc && MatchValueType(env, argv[index], napi_object)) {
+        hasParameters = true;
+        index++;
+    }
+    if (index < argc && MatchValueType(env, argv[index], napi_function)) {
+        hasCallback = true;
+        index++;
+    }
+    EDMLOGI("hasCallback = %{public}d; hasUserId = %{public}d; hasParameters = %{public}d",
+        hasCallback, hasUserId, hasParameters);
+    return index == argc;
 }
 
 napi_value AdminManager::DisableAdmin(napi_env env, napi_callback_info info)

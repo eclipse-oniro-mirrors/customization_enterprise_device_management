@@ -35,6 +35,7 @@ const std::string FILED_IS_DEBUG = "is_debug";
 const std::string FILED_ACCESSIBLE_POLICIES = "accessible_policies";
 const std::string FILED_RUNNING_MODE = "running_mode";
 const std::string FILED_ENABLE_SOURCE = "enable_source";
+const std::string FILED_KEEP_ALIVE = "keep_alive";
 
 const std::string FILED_ADMIN_NAME = "admin_name";
 const std::string FILED_POLICY_NAME = "policy_name";
@@ -54,6 +55,7 @@ constexpr int32_t FILED_COLUMN_INDEX_TEN = 10;
 constexpr int32_t FILED_COLUMN_INDEX_ELEVEN = 11;
 constexpr int32_t FILED_COLUMN_INDEX_TWELVE = 12;
 constexpr int32_t FILED_COLUMN_INDEX_THIRTEEN = 13;
+constexpr int32_t FILED_COLUMN_INDEX_FOURTEEN = 14;
 
 const std::string EDM_SERVICE_DATABASE_PATH = "/data/service/el1/public/edm";
 const std::string EDM_RDB_NAME = "/edmdb.db";
@@ -64,7 +66,7 @@ const std::string SENSITIVE_CALL_NOTIFIED_RDB_TABLE_NAME = "sensitive_call_notif
 const std::string FILED_APP_INDEX = "app_index";
 const std::string FILED_SENSITIVE_ID = "sensitive_id";
 const std::string FILED_NOTIFIED_TIME = "notified_time";
-constexpr int32_t EDM_RDB_VERSION = 6;
+constexpr int32_t EDM_RDB_VERSION = 7;
 } // namespace EdmRdbFiledConst
 } // namespace EDM
 } // namespace OHOS

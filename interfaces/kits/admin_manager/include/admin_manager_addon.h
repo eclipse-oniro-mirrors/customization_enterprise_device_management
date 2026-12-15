@@ -41,6 +41,7 @@ struct AsyncEnableAdminCallbackInfo : AsyncCallbackInfo {
     int32_t adminType = 0;
     int32_t userId = 0;
     int32_t enableSource = static_cast<int32_t>(EnableSource::DEPLOY);
+    std::map<std::string, std::string> parameters;
 };
 
 struct AsyncDisableAdminCallbackInfo : AsyncCallbackInfo {
@@ -174,7 +175,7 @@ private:
 
     static AdminType ParseAdminType(int32_t type);
     static bool CheckEnableAdminParamType(napi_env env, size_t argc, napi_value *argv, bool &hasCallback,
-        bool &hasUserId);
+        bool &hasUserId, bool &hasParameters);
     static napi_value HandleManagedEvent(napi_env env, napi_callback_info info, bool subscribe);
     static napi_value HandleManagedEventSync(napi_env env, napi_callback_info info, bool subscribe);
     static napi_value HandleSmsEvent(napi_env env, napi_callback_info info, bool subscribe);
@@ -184,7 +185,7 @@ private:
     static bool JsAdminEnableSourceToEnableSource(int32_t jsAdminEnableSource);
     static bool ParseEnableSource(napi_env env, napi_value adminArg, AsyncEnableAdminCallbackInfo *callbackInfo);
     static void ParseEnableAdminParams(napi_env env, size_t argc, napi_value argv[],
-        bool hasUserId, bool hasCallback, AsyncEnableAdminCallbackInfo *callbackInfo);
+        bool hasUserId, bool hasCallback, bool hasParameters, AsyncEnableAdminCallbackInfo *callbackInfo);
     static bool CheckByodParams(AppExecFwk::ElementName elementName, const std::string &callerBundleName,
         int32_t adminType, std::map<std::string, std::string> &parameters);
     static napi_value AssertStartAdminProvision(napi_env env, napi_callback_info info);
