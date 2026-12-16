@@ -190,6 +190,10 @@ ErrCode TelephonySmsPolicyPlugin::AddCurrentAndMergePolicy(
     const int32_t flag, const std::vector<std::string> &addList)
 {
     EDMLOGI("TelephonySmsPolicyPlugin AddCurrentAndMergePolicy.");
+    if (addList.empty()) {
+        EDMLOGE("TelephonySmsPolicyPlugin AddCurrentAndMergePolicy addList is empty.");
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
     auto policyManager = IPolicyManager::GetInstance();
     std::string allPolicy;
     std::map<std::string, TelephonySmsPolicyType> allpolicies;
