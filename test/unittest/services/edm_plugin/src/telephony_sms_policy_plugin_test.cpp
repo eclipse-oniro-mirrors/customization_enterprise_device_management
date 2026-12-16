@@ -134,6 +134,25 @@ HWTEST_F(TelephonySmsPolicyPluginTest, TestAddSmsPolicyNumbersViaAshmemSuccess, 
 }
 
 /**
+ * @tc.name: TestAddSmsPolicyNumbersEmptyList
+ * @tc.desc: Adding SMS policy with an empty number list returns parameter verification failed.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestAddSmsPolicyNumbersEmptyList, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
+    HandlePolicyData handlePolicyData{"", "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> numbers;
+    ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "outgoing", 0, numbers));
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
  * @tc.name: TestRemoveSmsPolicyNumbersSuccess
  * @tc.desc: Test TelephonySmsPolicyPlugin::OnHandlePolicy function sucess.
  * @tc.type: FUNC
@@ -151,6 +170,26 @@ HWTEST_F(TelephonySmsPolicyPluginTest, TestRemoveSmsPolicyNumbersSuccess, TestSi
     uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
     ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
     ASSERT_EQ(ret, ERR_OK);
+}
+
+/**
+ * @tc.name: TestRemoveSmsPolicyNumbersEmptyList
+ * @tc.desc: Removing SMS policy with an empty number list returns parameter verification failed.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestRemoveSmsPolicyNumbersEmptyList, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    std::string policyData = R"({"outgoing":{"policyFlag":0,"numberList":["11111111"]}})";
+    HandlePolicyData handlePolicyData{policyData, "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> numbers;
+    ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "outgoing", 0, numbers));
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
 }
 
 /**
