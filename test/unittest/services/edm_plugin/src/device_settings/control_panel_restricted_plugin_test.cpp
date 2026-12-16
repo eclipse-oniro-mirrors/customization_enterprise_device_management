@@ -36,7 +36,7 @@ namespace EDM {
 namespace TEST {
 const std::string PARAM_CONTROL_PANEL_RESTRICTED = "persist.edm.control_panel_restricted";
 
-class MockExtraPolicyNotification : public IExtraPolicyNotification {
+class ControlPanelMockExtraPolicyNotification : public IExtraPolicyNotification {
 public:
     bool NotifyPolicyChanged(const std::string &interfaceName, const std::string &parameters) override
     {
@@ -179,7 +179,7 @@ HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_SameValue_NoChange, TestS
  */
 HWTEST_F(ControlPanelRestrictedPluginTest, OnHandlePolicyDone_GlobalChanged_Notify, TestSize.Level1)
 {
-    MockExtraPolicyNotification mock;
+    ControlPanelMockExtraPolicyNotification mock;
     ScopedPolicyNotification guard(&mock);
     auto plugin = std::make_shared<ControlPanelRestrictedPlugin>();
     std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
@@ -199,7 +199,7 @@ HWTEST_F(ControlPanelRestrictedPluginTest, OnHandlePolicyDone_GlobalChanged_Noti
 HWTEST_F(ControlPanelRestrictedPluginTest, OnHandlePolicyDone_GlobalUnchanged_StillNotifyControlPanel,
     TestSize.Level1)
 {
-    MockExtraPolicyNotification mock;
+    ControlPanelMockExtraPolicyNotification mock;
     ScopedPolicyNotification guard(&mock);
     auto plugin = std::make_shared<ControlPanelRestrictedPlugin>();
     std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
@@ -217,7 +217,7 @@ HWTEST_F(ControlPanelRestrictedPluginTest, OnHandlePolicyDone_GlobalUnchanged_St
  */
 HWTEST_F(ControlPanelRestrictedPluginTest, OnAdminRemove_GlobalChanged_NotifyControlPanel, TestSize.Level1)
 {
-    MockExtraPolicyNotification mock;
+    ControlPanelMockExtraPolicyNotification mock;
     ScopedPolicyNotification guard(&mock);
     auto plugin = std::make_shared<ControlPanelRestrictedPlugin>();
     system::SetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "true");
@@ -338,7 +338,7 @@ HWTEST_F(ControlPanelRestrictedPluginTest, OnGetPolicy_InvalidPersistValue_Retur
  */
 HWTEST_F(ControlPanelRestrictedPluginTest, OnAdminRemove_LastHolder_ClearPersist, TestSize.Level1)
 {
-    MockExtraPolicyNotification mock;
+    ControlPanelMockExtraPolicyNotification mock;
     ScopedPolicyNotification guard(&mock);
     auto plugin = std::make_shared<ControlPanelRestrictedPlugin>();
     system::SetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "true");
@@ -357,7 +357,7 @@ HWTEST_F(ControlPanelRestrictedPluginTest, OnAdminRemove_LastHolder_ClearPersist
  */
 HWTEST_F(ControlPanelRestrictedPluginTest, OnAdminRemove_OtherHolder_KeepPersist, TestSize.Level1)
 {
-    MockExtraPolicyNotification mock;
+    ControlPanelMockExtraPolicyNotification mock;
     ScopedPolicyNotification guard(&mock);
     auto plugin = std::make_shared<ControlPanelRestrictedPlugin>();
     system::SetParameter(PARAM_CONTROL_PANEL_RESTRICTED, "true");
@@ -402,7 +402,7 @@ HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_CurrentAdminFalse_OtherAd
  */
 HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_InvalidPersistParam_ReturnsExecuteTimeout, TestSize.Level1)
 {
-    MockExtraPolicyNotification mock;
+    ControlPanelMockExtraPolicyNotification mock;
     ScopedPolicyNotification guard(&mock);
     MessageParcel data;
     MessageParcel reply;
@@ -426,7 +426,7 @@ HWTEST_F(ControlPanelRestrictedPluginTest, OnSetPolicy_InvalidPersistParam_Retur
  */
 HWTEST_F(ControlPanelRestrictedPluginTest, OnAdminRemove_InvalidPersistParam_ReturnsExecuteTimeout, TestSize.Level1)
 {
-    MockExtraPolicyNotification mock;
+    ControlPanelMockExtraPolicyNotification mock;
     ScopedPolicyNotification guard(&mock);
     auto plugin = std::make_shared<ControlPanelRestrictedPlugin>();
     plugin->persistParam_ = "persist.edm.invalid@param name";

@@ -98,7 +98,7 @@ std::string BuildAdminPolicyData(const std::string &bundleName, const std::strin
 }
 
 // Records every policy-changed notification so the tests can assert on the payload.
-class MockExtraPolicyNotification final : public IExtraPolicyNotification {
+class BrowserMockExtraPolicyNotification final : public IExtraPolicyNotification {
 public:
     bool NotifyPolicyChanged(const std::string &interfaceName, const std::string &parameters) override
     {
@@ -114,7 +114,7 @@ public:
 };
 
 IExtraPolicyNotification *g_originalNotification = nullptr;
-std::unique_ptr<MockExtraPolicyNotification> g_mockNotification;
+std::unique_ptr<BrowserMockExtraPolicyNotification> g_mockNotification;
 } // namespace
 const char* const MANAGED_BROWSER_POLICY_DIR = "/data/service/el1/public/edm/browser/";
 const char* const MANAGED_BROWSER_POLICY_SUFFIX = ".dat";
@@ -137,7 +137,7 @@ void ManagedBrowserPolicyPluginTest::SetUp(void)
 {
     RemovePolicyFiles();
     g_originalNotification = IExtraPolicyNotification::instance_;
-    g_mockNotification = std::make_unique<MockExtraPolicyNotification>();
+    g_mockNotification = std::make_unique<BrowserMockExtraPolicyNotification>();
     IExtraPolicyNotification::instance_ = g_mockNotification.get();
 }
 

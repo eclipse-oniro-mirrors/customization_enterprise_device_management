@@ -328,21 +328,22 @@ int32_t VirtualManagerAddon::ParsePackageNameArray(napi_env env, std::vector<std
     return ERR_OK;
 }
 
-bool VirtualManagerAddon::ParseFilePathArray(napi_env env, napi_value arg, std::vector<std::string> &filePaths)
+OHOS::ErrCode VirtualManagerAddon::ParseFilePathArray(napi_env env, napi_value arg,
+    std::vector<std::string> &filePaths)
 {
     bool isArray = false;
     if (napi_is_array(env, arg, &isArray) != napi_ok || !isArray) {
         EDMLOGE("VirtualManagerAddon::ParseFilePathArray filePaths is not an array");
-        return false;
+        return EdmReturnErrCode::INVALID_PATH;
     }
     uint32_t arrayLength = 0;
     if (napi_get_array_length(env, arg, &arrayLength) != napi_ok || arrayLength == 0) {
         EDMLOGE("VirtualManagerAddon::ParseFilePathArray filePaths is empty or get length failed");
-        return false;
+        return EdmReturnErrCode::INVALID_PATH;
     }
     if (arrayLength > EdmConstants::VIRTUAL_INSTALL_APPS_MAX_SIZE) {
         EDMLOGE("VirtualManagerAddon::ParseFilePathArray arrayLength=%{public}u is too large", arrayLength);
-        return false;
+        return EdmReturnErrCode::INSTALL_APP_PACKAGE_NUMBER_UPPER_LIMIT;
     }
     for (uint32_t i = 0; i < arrayLength; i++) {
         napi_value value = nullptr;
@@ -350,25 +351,25 @@ bool VirtualManagerAddon::ParseFilePathArray(napi_env env, napi_value arg, std::
         if (napi_get_element(env, arg, i, &value) != napi_ok ||
             napi_typeof(env, value, &valueType) != napi_ok || valueType != napi_string) {
             EDMLOGE("VirtualManagerAddon::ParseFilePathArray element is not a string, index=%{public}u", i);
-            return false;
+            return EdmReturnErrCode::INVALID_PATH;
         }
         size_t bufferSize = 0;
         if (napi_get_value_string_utf8(env, value, nullptr, 0, &bufferSize) != napi_ok || bufferSize == 0) {
             EDMLOGE("VirtualManagerAddon::ParseFilePathArray filePath is empty or get length failed, "
                 "index=%{public}u", i);
-            return false;
+            return EdmReturnErrCode::INVALID_PATH;
         }
         std::string filePath;
         filePath.resize(bufferSize);
         size_t copiedSize = 0;
         if (napi_get_value_string_utf8(env, value, filePath.data(), bufferSize + 1, &copiedSize) != napi_ok) {
             EDMLOGE("VirtualManagerAddon::ParseFilePathArray get filePath failed, index=%{public}u", i);
-            return false;
+            return EdmReturnErrCode::INVALID_PATH;
         }
         filePaths.push_back(filePath);
         EdmUtils::ClearString(filePath);
     }
-    return true;
+    return ERR_OK;
 }
 
 napi_value VirtualManagerAddon::InstallVirtualApp(napi_env env, napi_callback_info info)
@@ -385,8 +386,9 @@ napi_value VirtualManagerAddon::InstallVirtualApp(napi_env env, napi_callback_in
     }
     std::unique_ptr<AsyncVirtualInstallCallbackInfo> callbackPtr{asyncCallbackInfo};
     asyncCallbackInfo->errcodeType = ErrcodeType::NUMBER;
-    if (!ParseFilePathArray(env, argv[ARR_INDEX_ZERO], asyncCallbackInfo->filePaths)) {
-        return NapiThrowErrorAsync(env, EdmReturnErrCode::INVALID_PATH);
+    OHOS::ErrCode parseRet = ParseFilePathArray(env, argv[ARR_INDEX_ZERO], asyncCallbackInfo->filePaths);
+    if (FAILED(parseRet)) {
+        return NapiThrowErrorAsync(env, parseRet);
     }
     int32_t accountId = EdmConstants::DEFAULT_USER_ID;
     if (napi_get_value_int32(env, argv[ARR_INDEX_ONE], &accountId) != napi_ok) {
