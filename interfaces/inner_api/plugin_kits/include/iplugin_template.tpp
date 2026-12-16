@@ -42,6 +42,15 @@ ErrCode IPluginTemplate<CT, DT>::OnHandlePolicyPrepare(std::uint32_t funcCode, M
 }
 
 template <class CT, class DT>
+bool IPluginTemplate<CT, DT>::OnInstallTaskFinished(const std::string &bundleName, int32_t status)
+{
+    if (instance_ == nullptr) {
+        return false;
+    }
+    return instance_->OnInstallTaskFinished(bundleName, status);
+}
+
+template <class CT, class DT>
 ErrCode IPluginTemplate<CT, DT>::OnGetPolicy(std::string &policyData, MessageParcel &data, MessageParcel &reply,
     int32_t userId)
 {
@@ -160,6 +169,52 @@ void IPluginTemplate<CT, DT>::SetOnHandlePolicyListener(BiFunction &&listener, F
             return ERR_EDM_OPERATE_JSON;
         }
         ErrCode result = (instance_.get()->*(entry->second.biFunction_))(handleData, currentData, mergeData, userId);
+        if (result != ERR_OK) {
+            return result;
+        }
+        std::string afterHandle;
+        if (!serializer_->Serialize(currentData, afterHandle)) {
+            return ERR_EDM_OPERATE_JSON;
+        }
+        std::string afterMerge;
+        if (!serializer_->Serialize(mergeData, afterMerge)) {
+            return ERR_EDM_OPERATE_JSON;
+        }
+        policyData.isChanged = (policyData.policyData != afterHandle);
+        policyData.policyData = afterHandle;
+        policyData.mergePolicyData = afterMerge;
+        return ERR_OK;
+    };
+    handlePolicyFuncMap_.insert(std::make_pair(type, HandlePolicyFunc(handle, listener)));
+}
+
+template <class CT, class DT>
+void IPluginTemplate<CT, DT>::SetOnHandlePolicyListener(BiReplyFunction &&listener, FuncOperateType type)
+{
+    if (instance_ == nullptr || instance_.get() == nullptr) {
+        return;
+    }
+    auto handle = [this](MessageParcel &data, MessageParcel &reply, HandlePolicyData &policyData,
+                      FuncOperateType funcOperate, int32_t userId) -> ErrCode {
+        DT handleData;
+        if (!serializer_->GetPolicy(data, handleData)) {
+            return ERR_EDM_OPERATE_PARCEL;
+        }
+        DT currentData;
+        if (!policyData.policyData.empty() && !serializer_->Deserialize(policyData.policyData, currentData)) {
+            return ERR_EDM_OPERATE_JSON;
+        }
+        auto entry = handlePolicyFuncMap_.find(funcOperate);
+        if (entry == handlePolicyFuncMap_.end() || entry->second.biReplyFunction_ == nullptr) {
+            return ERR_EDM_NOT_EXIST_FUNC;
+        }
+        DT mergeData;
+        if (!policyData.mergePolicyData.empty() &&
+            !serializer_->Deserialize(policyData.mergePolicyData, mergeData)) {
+            return ERR_EDM_OPERATE_JSON;
+        }
+        ErrCode result = (instance_.get()->*(entry->second.biReplyFunction_))(handleData, currentData, mergeData,
+            userId, reply);
         if (result != ERR_OK) {
             return result;
         }

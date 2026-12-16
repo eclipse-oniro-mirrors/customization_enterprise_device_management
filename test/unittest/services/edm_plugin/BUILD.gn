@@ -115,6 +115,7 @@ ohos_unittest("EdmPluginTest") {
     "./src/disallowed_install_apps_plugin_test.cpp",
     "./src/disallowed_running_apps_plugin_test.cpp",
     "./src/disallowed_uninstall_apps_plugin_test.cpp",
+    "./src/virtual_install_plugin_test.cpp",
     "./src/enable_self_device_admin_plugin_test.cpp",
     "./src/enabled_notification_bundles_plugin_test.cpp",
     "./src/get_all_main_window_states_plugin_test.cpp",
@@ -454,6 +455,7 @@ ohos_unittest("EdmPluginTest") {
 
   if (enterprise_device_management_feature_pc_only) {
     sources += [
+      "../../../../services/edm_plugin/src/device_settings/extended_screen_display_mode_plugin.cpp",
       "../../../../services/edm_plugin/src/restrictions/disable_activation_lock_plugin.cpp",
       "./src/add_dock_app_plugin_test.cpp",
       "./src/disable_activation_lock_plugin_test.cpp",
@@ -465,6 +467,7 @@ ohos_unittest("EdmPluginTest") {
       "./src/disallow_rs232_plugin_test.cpp",
       "./src/disallowed_nearlink_protocols_plugin_test.cpp",
       "./src/disallowed_usb_storage_device_write_plugin_test.cpp",
+      "./src/extended_screen_display_mode_plugin_test.cpp",
       "./src/get_patch_info_plugin_test.cpp",
       "./src/install_local_enterprise_app_enabled_for_account_plugin_test.cpp",
       "./src/ota_update_nonce_plugin_test.cpp",
@@ -477,8 +480,11 @@ ohos_unittest("EdmPluginTest") {
       "./src/utils/install_local_enterprise_app_policy_utils_test.cpp",
       "./src/utils/nearlink_config_utils_test.cpp",
       "./src/utils/nearlink_protocol_utils_test.cpp",
+      "../../../../services/edm_plugin/src/restrictions/pad_mode_plugin.cpp",
+      "./src/pad_mode_plugin_test.cpp",
     ]
     defines += [ "FEATURE_PC_ONLY" ]
+    external_deps += [ "window_manager:libdm" ]
   }
 
   if (netmanager_ext_edm_enable) {
@@ -506,6 +512,7 @@ ohos_unittest("EdmPluginTest") {
       "user_auth_framework:userauth_client",
     ]
     sources += [
+      "./src/security_manager/ukey_iam_error_converter_test.cpp",
       "./src/security_manager/user_ext_credential_plugin_test.cpp",
       "./src/security_manager/user_ext_session_plugin_test.cpp",
     ]
@@ -531,11 +538,16 @@ ohos_unittest("EdmPluginTest") {
     sources += [
       "../../../../services/edm_plugin/src/account_manager/set_domain_account_policy_plugin.cpp",
       "./src/disable_sudo_plugin_test.cpp",
-      "./src/disallow_screen_record_for_account_plugin_test.cpp",
-      "./src/disallow_screen_shot_for_account_plugin_test.cpp",
       "./src/disallowed_device_sudo_plugin_test.cpp",
       "./src/set_domain_account_policy_plugin_test.cpp",
       "./src/set_watermark_plugin_test.cpp",
+    ]
+  }
+
+  if (os_account_edm_enable) {
+    sources += [
+      "./src/disallow_screen_record_for_account_plugin_test.cpp",
+      "./src/disallow_screen_shot_for_account_plugin_test.cpp",
     ]
   }
 
@@ -757,6 +769,7 @@ ohos_static_library("edm_all_plugin_static") {
     "../../../../services/edm_plugin/src/application_manager/enabled_notification_bundles_plugin.cpp",
     "../../../../services/edm_plugin/src/application_manager/get_all_main_window_states_plugin.cpp",
     "../../../../services/edm_plugin/src/application_manager/get_application_window_states_plugin.cpp",
+    "../../../../services/edm_plugin/src/bundle_manager/install_inhouse_apps_plugin.cpp",
     "../../../../services/edm_plugin/src/application_manager/kiosk_feature_plugin.cpp",
     "../../../../services/edm_plugin/src/application_manager/optimization_battery_exclusion_apps_plugin.cpp",
     "../../../../services/edm_plugin/src/application_manager/remove_all_notifications_plugin.cpp",
@@ -837,6 +850,7 @@ ohos_static_library("edm_all_plugin_static") {
     "../../../../services/edm_plugin/src/utils/uninstall_param_serializer.cpp",
     "../../../../services/edm_plugin/src/virtual_manager/allowed_install_apps_plugin.cpp",
     "../../../../services/edm_plugin/src/virtual_manager/disallowed_install_apps_plugin.cpp",
+    "../../../../services/edm_plugin/src/virtual_manager/virtual_install_plugin.cpp",
     "../../../../services/edm_plugin/src/virtual_manager/disallowed_running_apps_plugin.cpp",
   ]
 
@@ -1184,10 +1198,12 @@ ohos_static_library("edm_all_plugin_static") {
   }
 
   if (enterprise_device_management_feature_pc_only) {
+    external_deps += [ "window_manager:libdm" ]
     sources += [
       "../../../../services/edm_plugin/src/application_manager/add_dock_app_plugin.cpp",
       "../../../../services/edm_plugin/src/bundle_manager/install_local_enterprise_app_enabled_for_account_plugin.cpp",
       "../../../../services/edm_plugin/src/bundle_manager/install_local_enterprise_app_enabled_plugin.cpp",
+      "../../../../services/edm_plugin/src/device_settings/extended_screen_display_mode_plugin.cpp",
       "../../../../services/edm_plugin/src/device_settings/set_auto_unlock_after_reboot_plugin.cpp",
       "../../../../services/edm_plugin/src/restrictions/disable_hdc_remote_plugin.cpp",
       "../../../../services/edm_plugin/src/restrictions/disable_running_binary_app_plugin.cpp",
@@ -1242,11 +1258,16 @@ ohos_static_library("edm_all_plugin_static") {
     defines += [ "UINPUT_MANAGER_EDM_ENABLE" ]
   }
 
+  if (os_account_edm_enable) {
+    sources += [
+      "../../../../services/edm_plugin/src/restrictions/disallow_screen_record_for_account_plugin.cpp",
+      "../../../../services/edm_plugin/src/restrictions/disallow_screen_shot_for_account_plugin.cpp",
+    ]
+  }
+
   if (os_account_edm_enable && enterprise_device_management_feature_pc_only) {
     sources += [
       "../../../../services/edm_plugin/src/restrictions/disable_sudo_plugin.cpp",
-      "../../../../services/edm_plugin/src/restrictions/disallow_screen_record_for_account_plugin.cpp",
-      "../../../../services/edm_plugin/src/restrictions/disallow_screen_shot_for_account_plugin.cpp",
       "../../../../services/edm_plugin/src/restrictions/disallowed_device_sudo_plugin.cpp",
     ]
     defines += [

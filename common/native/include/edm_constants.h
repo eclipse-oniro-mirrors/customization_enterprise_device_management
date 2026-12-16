@@ -24,6 +24,8 @@ namespace EdmConstants {
     constexpr int32_t DECIMAL = 10;
     constexpr uint32_t APPID_MAX_SIZE = 200;
     constexpr uint32_t DISALLOWED_UNINSTALL_APPS_MAX_SIZE = 200;
+    constexpr uint32_t VIRTUAL_INSTALL_APPS_MAX_SIZE = 20;
+    constexpr uint32_t VIRTUAL_INSTALL_ERR_MSG_MAX_SIZE = 1024;
     constexpr int32_t DEFAULT_USER_ID = 100;
     constexpr int32_t SMS_SERVICE_UID = 1001;
     constexpr int32_t BLUETOOTH_SERVICE_UID = 1002;
@@ -63,6 +65,14 @@ namespace EdmConstants {
     constexpr uint32_t MENUS_TO_HIDDEN_LIST_MAX_SIZE = 200;
     constexpr int32_t ALLOWED_PRINTER_IP_ADDRESSES_MAX_SIZE = 100;
     constexpr int32_t OPTIMIZATION_BATTERY_EXCLUSION_APPS_MAX_SIZE = 10;
+    constexpr uint32_t INHOUSE_MANIFEST_MAX_BYTES = 1 * 1024 * 1024;
+    constexpr uint32_t INHOUSE_APP_MODULE_MAX_COUNT = 200;
+    constexpr int32_t INHOUSE_REQUEST_TIMEOUT_MS = 60000;
+    constexpr uint32_t INHOUSE_TASK_MAX_INFLIGHT_COUNT = 32;
+    constexpr int64_t INHOUSE_TASK_HOLD_SECONDS = 600;
+    // Acceptance answers of the app-market install task, mirrored from its own protocol.
+    constexpr int32_t INHOUSE_TASK_STATUS_DUPLICATE_TASK = -2;
+    constexpr int32_t INHOUSE_TASK_STATUS_VERSION_NOT_GREATER = -3;
 
     constexpr int32_t EDM_UID = 3057;
 
@@ -206,6 +216,7 @@ namespace EdmConstants {
         constexpr uint32_t DISALLOWED_RUNNING_APPS = 45;
         constexpr uint32_t GET_PATCH_INFO = 46;
         constexpr uint32_t GET_SHARED_PATH_LIST = 47;
+        constexpr uint32_t INSTALL_INHOUSE_APPS = 48;
     }
 
     namespace KeepAlive {
@@ -511,6 +522,7 @@ namespace PolicyName {
     const char* const POLICY_DISALLOWED_INSTALL_APPS = "disallowed_install_apps";
     const char* const POLICY_ALLOWED_INSTALL_APPS = "allowed_install_apps";
     const char* const POLICY_DISALLOWED_UNINSTALL_APPS = "disallowed_uninstall_apps";
+    const char* const POLICY_VIRTUAL_INSTALL = "virtual_install";
     const char* const POLICY_DISALLOWED_RUNNING_APPS = "disallowed_running_apps";
     const char* const POLICY_DISALLOWED_USB_DEVICES = "disallowed_usb_devices";
     const char* const POLICY_DISALLOWED_PERMISSIVE_USB_DEVICES = "disallowed_permissive_usb_devices";
@@ -533,6 +545,7 @@ namespace PolicyName {
     const char* const POLICY_GLOBAL_PROXY = "global_proxy";
     const char* const POLICY_INACTIVE_USER_FREEZE = "inactive_user_freeze";
     const char* const POLICY_INSTALL = "install";
+    const char* const POLICY_INSTALL_INHOUSE_APPS = "install_inhouse_apps";
     const char* const POLICY_INSTALL_MARKET_APPS = "install_market_apps";
     const char* const POLICY_IPTABLES_RULE = "iptables_rule";
     const char* const POLICY_IS_WIFI_ACTIVE = "is_wifi_active";
@@ -601,6 +614,7 @@ namespace PolicyName {
     const char* const POLICY_MANAGE_USER_NON_STOP_APPS = "manage_user_non_stop_apps";
     const char* const POLICY_SET_EYE_COMFORT_MODE = "set_eye_comfort_mode";
     const char* const POLICY_SET_DEFAULT_INPUT_METHOD = "set_default_input_method";
+    const char* const POLICY_EXTENDED_SCREEN_DISPLAY_MODE = "extended_screen_display_mode";
     const char* const POLICY_SET_KEY_CODE = "set_key_code";
     const char* const POLICY_INSTALL_ENTERPRISE_RE_SIGNATURE_CERTIFICATE =
         "install_enterprise_re_signature_certificate";
@@ -699,6 +713,7 @@ const char* const POLICY_DISABLE_SWITCH_DATACARD = "disable_switch_datacard";
     const char* const POLICY_INSTALL_EXISTED = "install_existed";
     const char* const POLICY_DISALLOW_SAFE_MODE = "disallow_safe_mode";
     const char* const POLICY_NETWORK_INTERFACE_STATE = "network_interface_state";
+    const char* const POLICY_PAD_MODE = "pad_mode";
 } // namespace PolicyName
 } // namespace EDM
 } // namespace OHOS

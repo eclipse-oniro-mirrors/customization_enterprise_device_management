@@ -103,7 +103,7 @@
 | 改 BUILD.gn 构建配置（5 个文件、5 个 SO 目标、条件编译规则） | 5 个 `BUILD.gn`（见路由文档） | `docs/knowledge/architecture/build-gn-rules.md` |
 | 改事件订阅 / 分发 / Adapter / Subscriber / 回调策略 / 服务重启恢复 / 线程锁模型 / 新增事件 | `services/edm/src/event_management/`、`services/edm/include/event_management/` | `docs/knowledge/architecture/event-management.md` |
 | 改并发锁模型 / `UpdateDevicePolicy` 三阶段 / `soPinMutex_` / `policyStripes_` / `ConflictGroupRegistry` | `services/edm/src/plugin_manager.cpp`、`conflict_group_registry.cpp`、`policy_manager.cpp` | `concurrency-lock-model.md` |
-| 改 AbilityController / 连接 API / ConnectAbility / DisconnectAbility / VerifyConnectPermission / FEATURE_PHONE_ONLY 宏 / 错误码映射 | `services/edm/src/ability/`、`services/edm/src/connection/`、`enterprise_device_mgr_ability.cpp` | `ability-controller.md` |
+| 改 AbilityController / 连接 API / ConnectAbility / DisconnectAbility / VerifyConnectPermission / FEATURE_PHONE_PAD_ONLY 宏 / 错误码映射 | `services/edm/src/ability/`、`services/edm/src/connection/`、`enterprise_device_mgr_ability.cpp` | `ability-controller.md` |
 
 ### 域术语速查
 
@@ -122,7 +122,7 @@
 | policyStripes_ | `std::mutex[]`，按冲突组串行化同组 `OnSetExecute` | `concurrency-lock-model.md` |
 | ConflictGroupRegistry | 策略冲突分组注册表，映射 policyCode → ConflictGroupId | `concurrency-lock-model.md` |
 | CheckConflictPolicy | 插件检查其他插件策略值的方法，跨插件冲突的插件须注册到同一冲突组 | `concurrency-lock-model.md` |
-| FEATURE_PHONE_ONLY | 手机能力编译宏，守卫 ConnectAbility/DisconnectAbility；非 phone 设备返回 801 | `ability-controller.md` |
+| FEATURE_PHONE_PAD_ONLY | 手机、PAD能力编译宏，守卫 ConnectAbility/DisconnectAbility；非 phone或pad 设备返回 801 | `ability-controller.md` |
 | ConnectAbilityWithIndirectCallerInfo | AAFwk 跨用户连接 API，错误码 2097xxx 系列需映射为 EDM 错误码 | `ability-controller.md` |
 | MapConnectSyncErrorCode | AppServiceConnectionManager 成员方法，std::map 查找替 if-else 的错误码映射 | `ability-controller.md` |
 

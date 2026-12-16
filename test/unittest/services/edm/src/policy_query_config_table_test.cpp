@@ -723,6 +723,25 @@ HWTEST_F(PolicyQueryConfigTableTest, TestSpecificPermissionEntries, TestSize.Lev
     }
 }
 
+HWTEST_F(PolicyQueryConfigTableTest, TestInstallInhouseAppsEntryMatchesPluginDeclaration, TestSize.Level1)
+{
+    const PolicyQueryConfigEntry* entry = PolicyQueryConfigTable::FindConfig(EdmInterfaceCode::INSTALL_INHOUSE_APPS);
+    ASSERT_NE(entry, nullptr);
+    ASSERT_EQ(std::string(entry->config.policyName), std::string(PolicyName::POLICY_INSTALL_INHOUSE_APPS));
+    ASSERT_EQ(entry->config.dataType, PolicyDataType::CUSTOM);
+    ASSERT_FALSE(entry->config.isPolicySaved);
+    ASSERT_FALSE(entry->config.isFeatureEnabled);
+    ASSERT_EQ(entry->config.apiType, IPlugin::ApiType::PUBLIC);
+    // Permission asserted here and in the plugin's own attributes test: the two ends of the same
+    // mapping must not drift apart.
+    std::string superPerm = entry->config.permissionConfig.GetPermission(
+        IPlugin::PermissionType::SUPER_DEVICE_ADMIN, "");
+    ASSERT_EQ(superPerm, EdmPermission::PERMISSION_ENTERPRISE_INSTALL_BUNDLE);
+    std::string byodPerm = entry->config.permissionConfig.GetPermission(
+        IPlugin::PermissionType::BYOD_DEVICE_ADMIN, "");
+    ASSERT_EQ(byodPerm, EdmPermission::PERMISSION_ENTERPRISE_INSTALL_BUNDLE);
+}
+
 HWTEST_F(PolicyQueryConfigTableTest, TestInvalidCode, TestSize.Level1)
 {
     const PolicyQueryConfigEntry* entry = PolicyQueryConfigTable::FindConfig(99999);

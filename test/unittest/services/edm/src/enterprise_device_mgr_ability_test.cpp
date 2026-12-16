@@ -54,9 +54,7 @@
 #include "uninstall_self_bundle_mock.h"
 #include "system_ability_definition.h"
 #include "edm_errors.h"
-#ifdef OS_ACCOUNT_EDM_ENABLE
 #include "os_account_info.h"
-#endif
 #include "appexecfwk_errors.h"
 
 using namespace testing;
@@ -7696,7 +7694,6 @@ HWTEST_F(EnterpriseDeviceMgrAbilityTest, TestUninstallSelfByBundleRetryThenSucce
     EXPECT_EQ(installer->GetUninstallCallCount(), 2);
 }
 
-#ifdef OS_ACCOUNT_EDM_ENABLE
 /**
  * @tc.name: TestCheckConnectOsAccount_AccountNotExist
  * @tc.desc: Test CheckConnectOsAccount when account does not exist.
@@ -7781,9 +7778,8 @@ HWTEST_F(EnterpriseDeviceMgrAbilityTest, TestCheckConnectOsAccount_SameUserPriva
     EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists).WillOnce(DoAll(SetArgReferee<1>(true), Return(ERR_OK)));
     EXPECT_CALL(*osAccountMgrMock_, GetCallingUserId).WillOnce(DoAll(SetArgReferee<0>(100), Return(true)));
     EXPECT_CALL(*osAccountMgrMock_, GetOsAccountType(100, An<OHOS::AccountSA::OsAccountType &>()))
-        .WillOnce(DoAll(SetArgReferee<1>(OHOS::AccountSA::OsAccountType::PRIVATE), Return(true)));
-    EXPECT_CALL(*osAccountMgrMock_, GetOsAccountType(100, An<OHOS::AccountSA::OsAccountType &>()))
-        .WillOnce(DoAll(SetArgReferee<1>(OHOS::AccountSA::OsAccountType::PRIVATE), Return(true)));
+        .Times(2)
+        .WillRepeatedly(DoAll(SetArgReferee<1>(OHOS::AccountSA::OsAccountType::PRIVATE), Return(true)));
     auto ret = edmMgr_->CheckConnectOsAccount(100);
     EXPECT_EQ(ret, ERR_OK);
 }
@@ -7804,8 +7800,6 @@ HWTEST_F(EnterpriseDeviceMgrAbilityTest, TestCheckConnectOsAccount_NormalAccount
     auto ret = edmMgr_->CheckConnectOsAccount(101);
     EXPECT_EQ(ret, ERR_OK);
 }
-#endif
-
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

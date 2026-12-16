@@ -77,6 +77,13 @@ public:
     IPlugin::ApiType GetPluginType(uint32_t funcCode, FuncOperateType operateType);
     std::string GetPolicyName(uint32_t funcCode);
     std::string GetPluginPermissionByPolicyName(const std::string &policyName, IPlugin::PermissionType permissionType);
+    /*
+     * Hands an out-of-band task result to the plugin that submitted the task. Plugins live in
+     * another shared library, so the call goes through IPlugin while the SO stays pinned; the
+     * service never reaches into edm_plugin symbols directly. Returns whether that plugin owned
+     * the task, which decides which app-level callback reports the result.
+     */
+    bool NotifyInstallTaskFinished(const std::string &policyName, const std::string &bundleName, int32_t status);
     void DispatchPluginEvent(uint32_t policyCode, const EdmEventData &data,
         bool needAdminIteration, bool useEventUserId);
     void SubscribePluginEvent(uint32_t policyCode);

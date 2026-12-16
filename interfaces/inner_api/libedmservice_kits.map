@@ -135,6 +135,8 @@
             OHOS::EDM::ApplicationInstanceHandle::*;
             OHOS::EDM::InstallMarketAppsSerializer::*;
             vtable?for?OHOS::EDM::InstallMarketAppsSerializer;
+            OHOS::EDM::InstallInhouseAppsSerializer::*;
+            vtable?for?OHOS::EDM::InstallInhouseAppsSerializer;
             OHOS::EDM::KeyEventHandle::*;
             "OHOS::EDM::IAdminManager::GetInstance()";
             "OHOS::EDM::IAdminManager::adminManagerInstance_";

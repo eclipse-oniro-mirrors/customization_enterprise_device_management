@@ -261,22 +261,6 @@ void EnterpriseDeviceMgrAbility::AddOnAddSystemAbilityFuncMapThird()
     addSystemAbilityFuncMap_[RES_SCHED_SYS_ABILITY_ID] =
         [](EnterpriseDeviceMgrAbility* that, int32_t systemAbilityId, const std::string &deviceId) {
             that->CallOnOtherServiceStart(EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS, RES_SCHED_SYS_ABILITY_ID);
-#ifndef FEATURE_PC_ONLY
-            std::unordered_map<int32_t, std::vector<std::shared_ptr<Admin>>> allAdmins;
-            AdminManager::GetInstance()->GetAllAdmins(allAdmins);
-            for (const auto &userAdmins : allAdmins) {
-                if (std::any_of(userAdmins.second.begin(), userAdmins.second.end(),
-                    [](const std::shared_ptr<Admin> &admin) {
-                        return admin != nullptr && admin->adminInfo_.adminType_ == AdminType::BYOD;
-                    })) {
-                    EdmEventData eventData;
-                    eventData.eventId.code = static_cast<uint32_t>(ManagedEvent::BMS_READY);
-                    PluginManager::GetInstance()->DispatchPluginEvent(
-                        EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS, eventData, false, false);
-                    break;
-                }
-            }
-#endif
         };
 }
 
@@ -1503,14 +1487,6 @@ void EnterpriseDeviceMgrAbility::AfterEnableAdmin(const AppExecFwk::ElementName 
     HiSysEventAdapter::ReportEdmEventManagerAdmin(admin.GetBundleName().c_str(),
         static_cast<int32_t>(AdminAction::ENABLE), static_cast<int32_t>(type), "",
         static_cast<int32_t>(enableSource));
-#ifndef FEATURE_PC_ONLY
-    if (type == AdminType::BYOD) {
-        EdmEventData eventData;
-        eventData.eventId.code = static_cast<uint32_t>(ManagedEvent::BMS_READY);
-        PluginManager::GetInstance()->DispatchPluginEvent(EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS,
-            eventData, false, false);
-    }
-#endif
 }
 
 ErrCode EnterpriseDeviceMgrAbility::RemoveAdminAndAdminPolicy(const std::string &adminName, int32_t userId,
@@ -1553,14 +1529,6 @@ ErrCode EnterpriseDeviceMgrAbility::RemoveAdmin(const std::string &adminName, in
         return ERR_EDM_DEL_ADMIN_FAILED;
     }
     adminConnectMap_.erase(adminName);
-#ifndef FEATURE_PC_ONLY
-    if (adminType == AdminType::BYOD) {
-        EdmEventData eventData;
-        eventData.eventId.code = static_cast<uint32_t>(ManagedEvent::BMS_READY);
-        PluginManager::GetInstance()->DispatchPluginEvent(EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS,
-            eventData, false, false);
-    }
-#endif
     MdmEventRelayer::GetInstance().OnAdminRemoved(adminName, userId);
     return ERR_OK;
 }
@@ -2421,6 +2389,14 @@ ErrCode EnterpriseDeviceMgrAbility::ReportAgInstallStatus(const std::string &bun
         return EdmReturnErrCode::PERMISSION_DENIED;
     }
 #endif
+    /*
+     * Both a market install and an inhouse task report their result here, and the plugin is asked
+     * first: it holds the package handles an inhouse task kept alive, and only it knows whether
+     * this bundle was one of its tasks. That answer picks the app-level callback, the two being
+     * deliberately separate so an app can tell the two kinds of install apart.
+     */
+    bool inhouseTask = PluginManager::GetInstance()->NotifyInstallTaskFinished(
+        PolicyName::POLICY_INSTALL_INHOUSE_APPS, bundleName, status);
     std::vector<std::shared_ptr<Admin>> admins;
     int32_t currentUserId = GetCurrentUserId();
     if (currentUserId < 0) {
@@ -2433,7 +2409,13 @@ ErrCode EnterpriseDeviceMgrAbility::ReportAgInstallStatus(const std::string &bun
             continue;
         }
         EDMLOGI("ReportAgInstallStatus packageName:%{public}s", admin->adminInfo_.packageName_.c_str());
-        auto strategy = std::make_shared<MarketAppsInstallStatusChangedStrategy>(bundleName, status);
+        std::shared_ptr<ICallbackStrategy> strategy;
+        if (inhouseTask) {
+            // names the user the install was for, the same value bundle events report as accountId
+            strategy = std::make_shared<InhouseAppsInstallStatusChangedStrategy>(bundleName, currentUserId, status);
+        } else {
+            strategy = std::make_shared<MarketAppsInstallStatusChangedStrategy>(bundleName, status);
+        }
         bool ret = manager->ExecuteCallback(admin->adminInfo_.packageName_, admin->adminInfo_.className_, currentUserId,
             strategy);
         if (!ret) {

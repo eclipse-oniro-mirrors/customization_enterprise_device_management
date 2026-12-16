@@ -187,6 +187,106 @@ HWTEST_F(UsbInterceptEnablePluginTest, TestCheckConflictPolicyDisallowedUsbStora
 {
     AssertNoConflictWithPolicy(PolicyName::POLICY_DISALLOWED_USB_STORAGE_DEVICE_WRITE, EdmConstants::CONST_TRUE);
 }
+
+/**
+ * @tc.name: TestOnHandlePolicyDoneEnabled
+ * @tc.desc: Test OnHandlePolicyDone when policy is enabled (subscribe events).
+ * @tc.type: FUNC
+ */
+HWTEST_F(UsbInterceptEnablePluginTest, TestOnHandlePolicyDoneEnabled, TestSize.Level1)
+{
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+    ErrCode res = policyManager->SetPolicy(TEST_ADMIN_NAME, PolicyName::POLICY_USB_INTERCEPT_ENABLE,
+        EdmConstants::CONST_TRUE, EdmConstants::CONST_TRUE, DEFAULT_USER_ID);
+    ASSERT_TRUE(res == ERR_OK);
+
+    UsbInterceptEnablePlugin plugin;
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::USB_INTERCEPT_ENABLE);
+    plugin.OnHandlePolicyDone(funcCode, TEST_ADMIN_NAME, false, DEFAULT_USER_ID);
+    std::string afterValue;
+    IPolicyManager::GetInstance()->GetPolicy("", PolicyName::POLICY_USB_INTERCEPT_ENABLE,
+        afterValue, DEFAULT_USER_ID);
+    EXPECT_EQ(afterValue, EdmConstants::CONST_TRUE);
+
+    policyManager->SetPolicy(TEST_ADMIN_NAME, PolicyName::POLICY_USB_INTERCEPT_ENABLE, "", "", DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyDoneDisabled
+ * @tc.desc: Test OnHandlePolicyDone when policy is disabled (unsubscribe events).
+ * @tc.type: FUNC
+ */
+HWTEST_F(UsbInterceptEnablePluginTest, TestOnHandlePolicyDoneDisabled, TestSize.Level1)
+{
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+    ErrCode res = policyManager->SetPolicy(TEST_ADMIN_NAME, PolicyName::POLICY_USB_INTERCEPT_ENABLE,
+        EdmConstants::CONST_FALSE, EdmConstants::CONST_FALSE, DEFAULT_USER_ID);
+    ASSERT_TRUE(res == ERR_OK);
+
+    UsbInterceptEnablePlugin plugin;
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::USB_INTERCEPT_ENABLE);
+    plugin.OnHandlePolicyDone(funcCode, TEST_ADMIN_NAME, false, DEFAULT_USER_ID);
+    std::string afterValue;
+    IPolicyManager::GetInstance()->GetPolicy("", PolicyName::POLICY_USB_INTERCEPT_ENABLE,
+        afterValue, DEFAULT_USER_ID);
+    EXPECT_EQ(afterValue, EdmConstants::CONST_FALSE);
+
+    policyManager->SetPolicy(TEST_ADMIN_NAME, PolicyName::POLICY_USB_INTERCEPT_ENABLE, "", "", DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: TestOnAdminRemoveDonePolicyStillEnabled
+ * @tc.desc: Test OnAdminRemoveDone when merged policy is still enabled (skip unsubscribe).
+ * @tc.type: FUNC
+ */
+HWTEST_F(UsbInterceptEnablePluginTest, TestOnAdminRemoveDonePolicyStillEnabled, TestSize.Level1)
+{
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+    ErrCode res = policyManager->SetPolicy(TEST_ADMIN_NAME, PolicyName::POLICY_USB_INTERCEPT_ENABLE,
+        EdmConstants::CONST_TRUE, EdmConstants::CONST_TRUE, DEFAULT_USER_ID);
+    ASSERT_TRUE(res == ERR_OK);
+
+    UsbInterceptEnablePlugin plugin;
+    plugin.OnAdminRemoveDone(TEST_ADMIN_NAME, EdmConstants::CONST_TRUE, DEFAULT_USER_ID);
+    std::string afterValue;
+    IPolicyManager::GetInstance()->GetPolicy("", PolicyName::POLICY_USB_INTERCEPT_ENABLE,
+        afterValue, DEFAULT_USER_ID);
+    EXPECT_EQ(afterValue, EdmConstants::CONST_TRUE);
+
+    policyManager->SetPolicy(TEST_ADMIN_NAME, PolicyName::POLICY_USB_INTERCEPT_ENABLE, "", "", DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: TestOnAdminRemoveDonePolicyNotEnabled
+ * @tc.desc: Test OnAdminRemoveDone when merged policy is not enabled (unsubscribe).
+ * @tc.type: FUNC
+ */
+HWTEST_F(UsbInterceptEnablePluginTest, TestOnAdminRemoveDonePolicyNotEnabled, TestSize.Level1)
+{
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+    ErrCode res = policyManager->SetPolicy(TEST_ADMIN_NAME, PolicyName::POLICY_USB_INTERCEPT_ENABLE,
+        EdmConstants::CONST_FALSE, EdmConstants::CONST_FALSE, DEFAULT_USER_ID);
+    ASSERT_TRUE(res == ERR_OK);
+
+    UsbInterceptEnablePlugin plugin;
+    plugin.OnAdminRemoveDone(TEST_ADMIN_NAME, EdmConstants::CONST_FALSE, DEFAULT_USER_ID);
+    std::string afterValue;
+    IPolicyManager::GetInstance()->GetPolicy("", PolicyName::POLICY_USB_INTERCEPT_ENABLE,
+        afterValue, DEFAULT_USER_ID);
+    EXPECT_EQ(afterValue, EdmConstants::CONST_FALSE);
+
+    policyManager->SetPolicy(TEST_ADMIN_NAME, PolicyName::POLICY_USB_INTERCEPT_ENABLE, "", "", DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

@@ -27,6 +27,11 @@
 
 namespace OHOS {
 namespace EDM {
+enum class ExtendPolicy : int32_t {
+    MIRROR = 0,
+    EXTEND = 1
+};
+
 class DeviceSettingsProxy {
 public:
     static std::shared_ptr<DeviceSettingsProxy> GetDeviceSettingsProxy();
@@ -47,6 +52,10 @@ public:
     int32_t SetWallPaper(MessageParcel &data, std::string &errMsg);
     int32_t SetEyeComfortMode(const AppExecFwk::ElementName &admin, const std::string &value);
     int32_t GetEyeComfortMode(const AppExecFwk::ElementName &admin, std::string &value);
+#ifdef FEATURE_PC_ONLY
+    // screenId 0 applies the policy to all extended screens; other ids apply to that screen only.
+    int32_t SetScreenExtendPolicy(std::uint64_t screenId, ExtendPolicy extendPolicy);
+#endif
     int32_t SetDefaultInputMethod(const AppExecFwk::ElementName &admin, const std::string &value);
     int32_t SetPowerModeValueForAccount(const AppExecFwk::ElementName &admin, int32_t accountId, SettingsItem item,
         const std::string &value);

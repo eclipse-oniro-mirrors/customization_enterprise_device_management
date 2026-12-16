@@ -724,10 +724,17 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOW_COMPANION_AI, {PolicyName::POLICY_DISALLOW_COMPANION_AI,
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
+    // isFeatureEnabled=false: the install result is reported only through the admin extension
+    // callback, so this policy must not be queryable from outside.
+    {EdmInterfaceCode::INSTALL_INHOUSE_APPS, {PolicyName::POLICY_INSTALL_INHOUSE_APPS,
+        PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
+        EdmPermission::PERMISSION_ENTERPRISE_INSTALL_BUNDLE), false, IPlugin::ApiType::PUBLIC, false}},
     {EdmInterfaceCode::ALLOWED_ODD_BURN_USB_DEVICES_FOR_ACCOUNT,
         {PolicyName::POLICY_ALLOWED_ODD_BURN_USB_DEVICES_FOR_ACCOUNT,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB), true, IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::PAD_MODE, {PolicyName::POLICY_PAD_MODE,
+        PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOW_SAFE_MODE, {PolicyName::POLICY_DISALLOW_SAFE_MODE,
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS, {PolicyName::POLICY_DISALLOWED_UNINSTALL_APPS,

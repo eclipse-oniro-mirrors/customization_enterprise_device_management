@@ -246,6 +246,22 @@ int32_t DeviceSettingsProxy::GetEyeComfortMode(const AppExecFwk::ElementName &ad
     return ERR_OK;
 }
 
+#ifdef FEATURE_PC_ONLY
+int32_t DeviceSettingsProxy::SetScreenExtendPolicy(std::uint64_t screenId, ExtendPolicy extendPolicy)
+{
+    EDMLOGI("DeviceSettingsProxy::SetScreenExtendPolicy");
+    MessageParcel data;
+    data.WriteInterfaceToken(DESCRIPTOR);
+    // NEW IPC: first int32 after token is userId (see HandleNewInterfacePolicy).
+    data.WriteInt32(EdmConstants::DEFAULT_USER_ID);
+    data.WriteUint64(screenId);
+    data.WriteInt32(static_cast<int32_t>(extendPolicy));
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::EXTENDED_SCREEN_DISPLAY_MODE);
+    return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicyNew(funcCode, data);
+}
+#endif
+
 int32_t DeviceSettingsProxy::SetDefaultInputMethod(const AppExecFwk::ElementName &admin, const std::string &value)
 {
     EDMLOGD("DeviceSettingsProxy::SetDefaultInputMethod");

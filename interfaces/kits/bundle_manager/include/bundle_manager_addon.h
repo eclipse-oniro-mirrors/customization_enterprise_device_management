@@ -59,6 +59,13 @@ struct AsyncBundleStorageStatsCallbackInfo : AsyncCallbackInfo {
     std::vector<BundleStorageInfo> bundleStorageStats;
 };
 
+struct AsyncInhouseInstallCallbackInfo : AsyncCallbackInfo {
+    std::string manifest;
+    std::vector<std::pair<std::string, int32_t>> moduleInfos;
+    bool hasModuleInfos = false;
+    uint32_t accountId = 0;
+};
+
 #ifdef BUNDLE_FRAMEWORK_EDM_ENABLE
 struct AsyncInstallCallbackInfo : AsyncCallbackInfo {
     OHOS::AppExecFwk::ElementName elementName;
@@ -102,6 +109,7 @@ public:
         FuncOperateType operateType);
     static napi_value GetInstallationAllowedAppDistributionTypes(napi_env env, napi_callback_info info);
     static napi_value InstallMarketApps(napi_env env, napi_callback_info info);
+    static napi_value InstallInhouseApps(napi_env env, napi_callback_info info);
     static napi_value GetInstalledBundleStorageStats(napi_env env, napi_callback_info info);
     static napi_value SetDefaultApplication(napi_env env, napi_callback_info info);
     static napi_value GetDefaultApplicationBundleName(napi_env env, napi_callback_info info);
@@ -133,6 +141,13 @@ private:
         bool &hasUserId);
     static bool CheckAndParseUninstallParamType(napi_env env, size_t argc, napi_value *argv,
         AsyncUninstallCallbackInfo *asyncCallbackInfo);
+    static napi_value ParseInhouseAppInfo(napi_env env, napi_value appInfo,
+        AsyncInhouseInstallCallbackInfo *asyncCallbackInfo);
+    static napi_value ParseInhouseModuleInfos(napi_env env, napi_value jsModuleInfos,
+        std::vector<std::pair<std::string, int32_t>> &modules);
+    static bool ParseInhouseManifest(napi_env env, napi_value manifest, std::string &jsonString);
+    static void NativeInstallInhouseApps(napi_env env, void *data);
+    static void NativeInhouseInstallCallbackComplete(napi_env env, napi_status status, void *data);
     static void CreateAppDistributionTypeObject(napi_env env, napi_value value);
     static void CreateBundleInfoGetFlagObject(napi_env env, napi_value value);
     static void CreateDefaultApplicationTypeObject(napi_env env, napi_value value);

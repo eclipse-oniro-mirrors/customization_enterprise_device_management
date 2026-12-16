@@ -15,12 +15,14 @@
 
 #include "enabled_notification_bundles_plugin.h"
 
+#include "allowed_notification_bundles_serializer.h"
 #include "array_string_serializer.h"
 #include "edm_constants.h"
 #include "edm_errors.h"
 #include "edm_ipc_interface_code.h"
 #include "edm_log.h"
 #include "iplugin_manager.h"
+#include "ipolicy_manager.h"
 #include "notification_helper.h"
 
 namespace OHOS {
@@ -64,6 +66,10 @@ ErrCode EnabledNotificationBundlesPlugin::OnSetPolicy(std::vector<std::string> &
     if (afterMerge.size() > EdmConstants::NOTIFICATION_BUNDLES_MAX_SIZE) {
         EDMLOGE("EnabledNotificationBundlesPlugin OnSetPolicy merge oversize=%{public}zu", afterMerge.size());
         return EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
+    }
+    if (!CheckConflictWithAllowed(afterMerge, userId)) {
+        EDMLOGE("EnabledNotificationBundlesPlugin OnSetPolicy conflict with allowed notification bundles");
+        return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
     }
     ErrCode ret = PushMergedList(afterMerge, userId);
     if (ret != ERR_OK) {
@@ -117,6 +123,30 @@ ErrCode EnabledNotificationBundlesPlugin::OnAdminRemove(const std::string &admin
             ret, userId);
     }
     return ret;
+}
+
+bool EnabledNotificationBundlesPlugin::CheckConflictWithAllowed(const std::vector<std::string> &enabledBundles,
+    int32_t userId)
+{
+    std::string policyData;
+    IPolicyManager::GetInstance()->GetPolicy("", PolicyName::POLICY_ALLOWED_NOTIFICATION_BUNDLES,
+        policyData, EdmConstants::DEFAULT_USER_ID);
+    std::vector<AllowedNotificationBundlesType> allowedBundles;
+    if (!AllowedNotificationBundlesSerializer::GetInstance()->Deserialize(policyData, allowedBundles)) {
+        return false;
+    }
+    for (const auto &item : allowedBundles) {
+        if (item.userId != userId) {
+            continue;
+        }
+        for (const auto &bundleName : enabledBundles) {
+            if (item.trustList.find(bundleName) == item.trustList.end()) {
+                return false;
+            }
+        }
+        return true;
+    }
+    return true;
 }
 
 ErrCode EnabledNotificationBundlesPlugin::PushMergedList(const std::vector<std::string> &mergeData, int32_t userId)

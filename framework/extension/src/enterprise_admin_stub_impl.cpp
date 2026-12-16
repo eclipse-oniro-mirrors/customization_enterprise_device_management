@@ -99,6 +99,28 @@ bool EnterpriseAdminStubImpl::OnMarketAppsInstallStatusChanged(const std::string
     return true;
 }
 
+bool EnterpriseAdminStubImpl::OnInhouseAppsInstallStatusChanged(
+    const std::string &bundleName, int32_t accountId, int32_t status)
+{
+    auto extension = extension_.lock();
+    if (extension == nullptr) {
+        return false;
+    }
+    extension->OnInhouseAppsInstallStatusChanged(bundleName, accountId, status);
+    return true;
+}
+
+bool EnterpriseAdminStubImpl::OnVirtualAppInstallResult(const std::string &bundleName, int32_t accountId,
+    int32_t status, const std::string &errMsg)
+{
+    auto extension = extension_.lock();
+    if (extension == nullptr) {
+        return false;
+    }
+    extension->OnVirtualAppInstallResult(bundleName, accountId, status, errMsg);
+    return true;
+}
+
 bool EnterpriseAdminStubImpl::OnLogCollected(bool isSuccess)
 {
     auto extension = extension_.lock();

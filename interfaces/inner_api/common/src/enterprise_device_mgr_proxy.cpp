@@ -458,6 +458,12 @@ int32_t EnterpriseDeviceMgrProxy::HandleDevicePolicyNew(int32_t policyCode, Mess
 
 int32_t EnterpriseDeviceMgrProxy::HandleDevicePolicyNew(int32_t policyCode, MessageParcel &data, MessageParcel &reply)
 {
+    return HandleDevicePolicyNew(policyCode, data, reply, 0);
+}
+
+int32_t EnterpriseDeviceMgrProxy::HandleDevicePolicyNew(int32_t policyCode, MessageParcel &data,
+    MessageParcel &reply, int32_t timeoutMs)
+{
     EDMLOGD("EnterpriseDeviceMgrProxy::HandleDevicePolicyNew");
     if (!IsEdmExtEnabled() && !IsEdmEnabled()) {
         return EdmReturnErrCode::ADMIN_INACTIVE;
@@ -468,6 +474,9 @@ int32_t EnterpriseDeviceMgrProxy::HandleDevicePolicyNew(int32_t policyCode, Mess
     }
     HistogramsReport::ReportBoolean(policyCode);
     MessageOption option;
+    if (timeoutMs > 0) {
+        option.SetWaitTime(timeoutMs);
+    }
     EDMLOGD("EnterpriseDeviceMgrProxy::HandleDevicePolicyNew::sendRequest %{public}d", policyCode);
     ErrCode res = remote->SendRequest(policyCode, data, reply, option);
     if (FAILED(res)) {

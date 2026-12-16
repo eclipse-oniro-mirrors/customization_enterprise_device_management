@@ -111,6 +111,83 @@ HWTEST_F(ExternalStorageDeviceMountPolicyPluginTest, TestOnAdminRemove, TestSize
     ErrCode ret = plugin.OnAdminRemove(adminName, policyData, mergeData, DEFAULT_USER_ID);
     ASSERT_TRUE(ret == ERR_OK);
 }
+
+/**
+ * @tc.name: TestExecuteMountPolicyReadWrite
+ * @tc.desc: Test ExecuteMountPolicy with MOUNT_READ_WRITE policy.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ExternalStorageDeviceMountPolicyPluginTest, TestExecuteMountPolicyReadWrite, TestSize.Level1)
+{
+    ExternalStorageDeviceMountPolicyPlugin plugin;
+    ErrCode ret = plugin.ExecuteMountPolicy("volume_test",
+        static_cast<int32_t>(MountPolicy::MOUNT_READ_WRITE));
+    ASSERT_NE(ret, ERR_OK);
+}
+
+/**
+ * @tc.name: TestExecuteMountPolicyReadOnly
+ * @tc.desc: Test ExecuteMountPolicy with MOUNT_READ_ONLY policy.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ExternalStorageDeviceMountPolicyPluginTest, TestExecuteMountPolicyReadOnly, TestSize.Level1)
+{
+    ExternalStorageDeviceMountPolicyPlugin plugin;
+    ErrCode ret = plugin.ExecuteMountPolicy("volume_test",
+        static_cast<int32_t>(MountPolicy::MOUNT_READ_ONLY));
+    ASSERT_NE(ret, ERR_OK);
+}
+
+/**
+ * @tc.name: TestExecuteMountPolicyUnmount
+ * @tc.desc: Test ExecuteMountPolicy with UNMOUNT policy.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ExternalStorageDeviceMountPolicyPluginTest, TestExecuteMountPolicyUnmount, TestSize.Level1)
+{
+    ExternalStorageDeviceMountPolicyPlugin plugin;
+    ErrCode ret = plugin.ExecuteMountPolicy("volume_test",
+        static_cast<int32_t>(MountPolicy::UNMOUNT));
+    ASSERT_NE(ret, ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyMountReadWrite
+ * @tc.desc: Test OnHandlePolicy with MOUNT_READ_WRITE policy.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ExternalStorageDeviceMountPolicyPluginTest, TestOnHandlePolicyMountReadWrite, TestSize.Level1)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteString("volume_test");
+    data.WriteInt32(static_cast<int32_t>(MountPolicy::MOUNT_READ_WRITE));
+    std::shared_ptr<IPlugin> plugin = std::make_shared<ExternalStorageDeviceMountPolicyPlugin>();
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::EXTERNAL_STORAGE_DEVICE_MOUNT_POLICY);
+    HandlePolicyData handlePolicyData{"", "", false};
+    ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_NE(ret, ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyUnmount
+ * @tc.desc: Test OnHandlePolicy with UNMOUNT policy.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ExternalStorageDeviceMountPolicyPluginTest, TestOnHandlePolicyUnmount, TestSize.Level1)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteString("volume_test");
+    data.WriteInt32(static_cast<int32_t>(MountPolicy::UNMOUNT));
+    std::shared_ptr<IPlugin> plugin = std::make_shared<ExternalStorageDeviceMountPolicyPlugin>();
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::EXTERNAL_STORAGE_DEVICE_MOUNT_POLICY);
+    HandlePolicyData handlePolicyData{"", "", false};
+    ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_NE(ret, ERR_OK);
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

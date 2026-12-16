@@ -294,7 +294,11 @@ HWTEST_F(AbilityControllerTest, AppServiceConnectAbility_ReturnsError, TestSize.
     sptr<TestCallback> callback = new TestCallback();
     int32_t connectionId = -1;
     auto ret = controller->ConnectAbility(want, TEST_USER_ID, callback, BUNDLE_NAME, connectionId);
+#ifdef FEATURE_PHONE_PAD_ONLY
     EXPECT_NE(ret, ERR_OK);
+#else
+    EXPECT_EQ(ret, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
+#endif
 }
 
 /**
@@ -307,7 +311,11 @@ HWTEST_F(AbilityControllerTest, AppServiceDisconnectAbility_ReturnsConnectionNot
     EdmAbilityInfo abilityInfo(BUNDLE_NAME);
     auto controller = std::make_shared<AppServiceExtensionController>(abilityInfo);
     auto ret = controller->DisconnectAbility(99999);
+#ifdef FEATURE_PHONE_PAD_ONLY
     EXPECT_EQ(ret, EdmReturnErrCode::DISCONNECT_APP_SERVICE_EXTENSION_CONNECTION_NOT_EXIST);
+#else
+    EXPECT_EQ(ret, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
+#endif
 }
 } // namespace TEST
 } // namespace EDM

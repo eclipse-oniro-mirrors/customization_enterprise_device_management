@@ -66,6 +66,8 @@ public:
     ErrCode OnHandlePolicyPrepare(std::uint32_t funcCode, MessageParcel &data, MessageParcel &reply,
         HandlePolicyData &policyData, int32_t userId) override;
 
+    bool OnInstallTaskFinished(const std::string &bundleName, int32_t status) override;
+
     /*
      * Sets the handle of the policy processing object.
      *
@@ -170,6 +172,20 @@ protected:
      * @see SetOnHandlePolicyListener
      */
     typedef ErrCode (CT::*BiFunction)(DT &data, DT &currentData, DT &mergeData, int32_t userId);
+
+    /*
+     * This is a member function pointer type of CT class.
+     * Represents a function that accepts the policy data and the IPC reply parcel, so the listener
+     * can return a detailed error message together with the error code.
+     *
+     * @param data Input policy data parameter
+     * @param currentData In: data of the current admin,Out: Used to update the admin data.
+     * @param reply In: return message parcel for ipc,Out: parcel with return value or message.
+     * @return Whether the policy is handled successfully.
+     * @see SetOnHandlePolicyListener
+     */
+    typedef ErrCode (CT::*BiReplyFunction)(DT &data, DT &currentData, DT &mergeData, int32_t userId,
+        MessageParcel &reply);
 
     /*
      * This is a member function pointer type of CT class.
@@ -287,6 +303,15 @@ protected:
      * @param type Policy Data Processing Mode,default FuncOperateType::SET
      * @see FuncOperateType
      */
+    void SetOnHandlePolicyListener(BiReplyFunction &&listener, FuncOperateType type);
+
+    /*
+     * Registering Listening for HandlePolicy Events.
+     *
+     * @param listener Listening member function pointer of CT Class
+     * @param type Policy Data Processing Mode,default FuncOperateType::SET
+     * @see FuncOperateType
+     */
     void SetOnHandlePolicyListener(ReplyFunction &&listener, FuncOperateType type);
 
     /*
@@ -349,6 +374,7 @@ protected:
         Function function_ = nullptr;
         ReplyFunction replyfunction_ = nullptr;
         BiFunction biFunction_ = nullptr;
+        BiReplyFunction biReplyFunction_ = nullptr;
 
         HandlePolicyFunc() {}
 
@@ -363,6 +389,9 @@ protected:
 
         HandlePolicyFunc(HandlePolicy handlePolicy, BiFunction biFunction)
             : handlePolicy_(std::move(handlePolicy)), biFunction_(biFunction) {}
+
+        HandlePolicyFunc(HandlePolicy handlePolicy, BiReplyFunction biReplyFunction)
+            : handlePolicy_(std::move(handlePolicy)), biReplyFunction_(biReplyFunction) {}
     };
 
     // Member function callback object of the HandlePolicy event.

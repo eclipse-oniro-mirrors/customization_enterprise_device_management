@@ -214,6 +214,48 @@ HWTEST_F(EnterpriseConnManagerTest, MarketAppsInstallStatusChangedStrategy_Execu
     strategy->Execute(proxy);
 }
 
+HWTEST_F(EnterpriseConnManagerTest, InhouseAppsInstallStatusChangedStrategy_Execute_ProxyIsNull_Success,
+    TestSize.Level1)
+{
+    auto strategy = std::make_shared<InhouseAppsInstallStatusChangedStrategy>(TEST_BUNDLE, DEFAULT_USERID, 0);
+    ASSERT_NE(strategy, nullptr);
+    sptr<EnterpriseAdminProxy> proxy = nullptr;
+    strategy->Execute(proxy);
+}
+
+HWTEST_F(EnterpriseConnManagerTest, InhouseAppsInstallStatusChangedStrategy_Execute_ProxyIsValid_Success,
+    TestSize.Level1)
+{
+    auto strategy = std::make_shared<InhouseAppsInstallStatusChangedStrategy>(TEST_BUNDLE, DEFAULT_USERID, 0);
+    ASSERT_NE(strategy, nullptr);
+    sptr<EnterpriseAdminStubMock> stubMock = new EnterpriseAdminStubMock();
+    ASSERT_NE(stubMock, nullptr);
+    sptr<EnterpriseAdminProxy> proxy = new EnterpriseAdminProxy(stubMock);
+    ASSERT_NE(proxy, nullptr);
+    strategy->Execute(proxy);
+}
+
+HWTEST_F(EnterpriseConnManagerTest, VirtualAppInstallResultStrategy_Execute_ProxyIsNull_Success, TestSize.Level1)
+{
+    auto strategy = std::make_shared<VirtualAppInstallResultStrategy>(TEST_BUNDLE, 100, 0);
+    ASSERT_NE(strategy, nullptr);
+    sptr<EnterpriseAdminProxy> proxy = nullptr;
+    strategy->Execute(proxy);
+}
+
+HWTEST_F(EnterpriseConnManagerTest, VirtualAppInstallResultStrategy_Execute_ProxyIsValid_Success,
+    TestSize.Level1)
+{
+    auto strategy = std::make_shared<VirtualAppInstallResultStrategy>(TEST_BUNDLE, 100, -1,
+        "install failed: no enough storage");
+    ASSERT_NE(strategy, nullptr);
+    sptr<EnterpriseAdminStubMock> stubMock = new EnterpriseAdminStubMock();
+    ASSERT_NE(stubMock, nullptr);
+    sptr<EnterpriseAdminProxy> proxy = new EnterpriseAdminProxy(stubMock);
+    ASSERT_NE(proxy, nullptr);
+    strategy->Execute(proxy);
+}
+
 HWTEST_F(EnterpriseConnManagerTest, LogCollectedStrategy_Execute_ProxyIsNull_Success, TestSize.Level1)
 {
     auto strategy = std::make_shared<LogCollectedStrategy>(true);

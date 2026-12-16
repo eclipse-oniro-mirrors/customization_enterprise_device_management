@@ -160,6 +160,15 @@ namespace EdmReturnErrCode {
     constexpr uint32_t NETWORK_INTERFACE_NOT_EXIST = 9201080;
     constexpr uint32_t INSTALL_APP_DISTRIBUTION_TYPE_INCORRECT = 9201083;
     constexpr uint32_t INSTALL_APP_ACCOUNT_CONSTRAINT = 9201085;
+
+    // Inhouse silent install failure codes reported by the app market.
+    // A wrong distribution type is already covered by INSTALL_APP_DISTRIBUTION_TYPE_INCORRECT.
+    constexpr uint32_t INHOUSE_APP_MANIFEST_INVALID = 9201081;
+    constexpr uint32_t INHOUSE_APP_PACKAGE_INVALID = 9201082;
+    constexpr uint32_t INHOUSE_APP_TASK_CONFLICT = 9201084;
+    constexpr uint32_t MAIN_SCREEN_EXTEND_POLICY_NOT_ALLOWED = 9201086;
+    constexpr uint32_t SCREEN_NOT_EXIST = 9201087;
+    constexpr uint32_t VIRTUAL_MACHINE_NOT_STARTED = 9201088;
 };
 
 // Error code for SERVICE: 0x2000000,value:33554432

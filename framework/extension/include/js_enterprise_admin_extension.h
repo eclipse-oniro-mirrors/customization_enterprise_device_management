@@ -74,6 +74,11 @@ public:
 
     void OnMarketAppsInstallStatusChanged(const std::string &bundleName, int32_t status);
 
+    void OnVirtualAppInstallResult(const std::string &bundleName, int32_t accountId, int32_t status,
+        const std::string &errMsg);
+
+    void OnInhouseAppsInstallStatusChanged(const std::string &bundleName, int32_t accountId, int32_t status);
+
     void OnDeviceAdmin(uint32_t code, const std::string &bundleName);
 
     void OnLogCollected(bool isSuccess);
@@ -107,7 +112,8 @@ private:
 
     napi_value CreateUpdateInfoObject(napi_env env, const UpdateInfo &updateInfo);
 
-    napi_value CreateInstallationResultObject(napi_env env, const std::string &bundleName, int32_t status);
+    napi_value CreateInstallationResultObject(napi_env env, const std::string &bundleName, int32_t status,
+        const std::string &errMsg = "");
 
     napi_value CreateResultObject(napi_env env, int32_t success);
 

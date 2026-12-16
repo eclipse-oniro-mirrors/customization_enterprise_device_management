@@ -83,6 +83,7 @@ enum class RestrictionsFeature : int32_t {
     PARENT_CONTROL = 61,
     MULTI_WINDOW_DOCK = 62,
     SAFE_MODE = 63,
+    PAD_MODE = 64,
 };
 
 enum class RestrictionsFeatureForAccount : int32_t {

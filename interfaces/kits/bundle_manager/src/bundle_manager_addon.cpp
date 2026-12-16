@@ -29,6 +29,8 @@
 
 using namespace OHOS::EDM;
 
+const std::u16string DESCRIPTOR = u"ohos.edm.IEnterpriseDeviceMgr";
+
 constexpr const char* VENDOR = "vendor";
 constexpr const char* VERSION_CODE = "versionCode";
 constexpr const char* VERSION_NAME = "versionName";
@@ -137,6 +139,7 @@ napi_value BundleManagerAddon::InitProperties(napi_env env, napi_value exports, 
         DECLARE_NAPI_FUNCTION("getInstallationAllowedAppDistributionTypes",
             GetInstallationAllowedAppDistributionTypes),
         DECLARE_NAPI_FUNCTION("installMarketApps", InstallMarketApps),
+        DECLARE_NAPI_FUNCTION("installInhouseApp", InstallInhouseApps),
         DECLARE_NAPI_FUNCTION("getInstalledBundleStorageStats", GetInstalledBundleStorageStats),
         DECLARE_NAPI_FUNCTION("setDefaultApplication", SetDefaultApplication),
         DECLARE_NAPI_FUNCTION("getDefaultApplicationBundleName", GetDefaultApplicationBundleName),
@@ -995,6 +998,238 @@ napi_value BundleManagerAddon::InstallMarketApps(napi_env env, napi_callback_inf
         }
     }
     return nullptr;
+}
+
+napi_value BundleManagerAddon::ParseInhouseModuleInfos(napi_env env, napi_value jsModuleInfos,
+    std::vector<std::pair<std::string, int32_t>> &modules)
+{
+    bool isArray = false;
+    if (napi_is_array(env, jsModuleInfos, &isArray) != napi_ok || !isArray) {
+        EDMLOGE("ParseInhouseModuleInfos moduleInfos is not an array");
+        return nullptr;
+    }
+    uint32_t moduleCount = 0;
+    if (napi_get_array_length(env, jsModuleInfos, &moduleCount) != napi_ok ||
+        moduleCount > static_cast<uint32_t>(EdmConstants::DEFAULT_LOOP_MAX_SIZE)) {
+        EDMLOGE("ParseInhouseModuleInfos moduleInfos length is invalid");
+        return nullptr;
+    }
+    for (uint32_t i = 0; i < moduleCount; ++i) {
+        napi_value moduleInfo = nullptr;
+        if (napi_get_element(env, jsModuleInfos, i, &moduleInfo) != napi_ok ||
+            !MatchValueType(env, moduleInfo, napi_object)) {
+            EDMLOGE("ParseInhouseModuleInfos moduleInfos[%{public}u] is not an object", i);
+            return nullptr;
+        }
+        std::string name;
+        if (!JsObjectToString(env, moduleInfo, "name", true, name) || name.empty()) {
+            EDMLOGE("ParseInhouseModuleInfos moduleInfos[%{public}u] name is missing", i);
+            return nullptr;
+        }
+        int32_t fd = -1;
+        if (!JsObjectToInt(env, moduleInfo, "fd", true, fd) || fd < 0) {
+            EDMLOGE("ParseInhouseModuleInfos moduleInfos[%{public}u] fd is invalid", i);
+            return nullptr;
+        }
+        modules.emplace_back(name, fd);
+    }
+    napi_value result = nullptr;
+    if (napi_create_int32(env, NAPI_RETURN_ONE, &result) != napi_ok) {
+        return nullptr;
+    }
+    return result;
+}
+
+bool BundleManagerAddon::ParseInhouseManifest(napi_env env, napi_value manifest, std::string &jsonString)
+{
+    // The manifest is a nested object the caller copies from its inhouse publishing platform, and
+    // EDM forwards it as text without reading it. The runtime's own JSON.stringify is used so the
+    // object reaches the service exactly as written, instead of a field-by-field walk here that
+    // would have to be extended every time the downstream adds a manifest field.
+    napi_value global = nullptr;
+    if (napi_get_global(env, &global) != napi_ok || global == nullptr) {
+        EDMLOGE("ParseInhouseManifest get global object failed");
+        return false;
+    }
+    napi_value json = nullptr;
+    if (napi_get_named_property(env, global, "JSON", &json) != napi_ok || json == nullptr) {
+        EDMLOGE("ParseInhouseManifest get JSON object failed");
+        return false;
+    }
+    napi_value stringify = nullptr;
+    if (napi_get_named_property(env, json, "stringify", &stringify) != napi_ok || stringify == nullptr) {
+        EDMLOGE("ParseInhouseManifest get JSON stringify failed");
+        return false;
+    }
+    if (!MatchValueType(env, stringify, napi_function)) {
+        EDMLOGE("ParseInhouseManifest JSON stringify is not a function");
+        return false;
+    }
+    napi_value stringifyArgs[] = { manifest };
+    napi_value text = nullptr;
+    if (napi_call_function(env, json, stringify,
+        sizeof(stringifyArgs) / sizeof(stringifyArgs[0]), stringifyArgs, &text) != napi_ok || text == nullptr) {
+        EDMLOGE("ParseInhouseManifest stringify manifest failed");
+        return false;
+    }
+    return GetStringFromNAPI(env, text, jsonString) && !jsonString.empty();
+}
+
+napi_value BundleManagerAddon::ParseInhouseAppInfo(napi_env env, napi_value appInfo,
+    AsyncInhouseInstallCallbackInfo *asyncCallbackInfo)
+{
+    if (!MatchValueType(env, appInfo, napi_object)) {
+        EDMLOGE("ParseInhouseAppInfo appInfo is not an object");
+        return nullptr;
+    }
+    napi_value jsManifest = nullptr;
+    if (!GetJsProperty(env, appInfo, "manifest", jsManifest) ||
+        !MatchValueType(env, jsManifest, napi_object)) {
+        EDMLOGE("ParseInhouseAppInfo manifest is missing or not an object");
+        return nullptr;
+    }
+    std::string manifest;
+    if (!ParseInhouseManifest(env, jsManifest, manifest)) {
+        EDMLOGE("ParseInhouseAppInfo manifest is empty or cannot be converted");
+        return nullptr;
+    }
+    std::vector<std::pair<std::string, int32_t>> modules;
+    bool hasModuleInfos = false;
+    napi_value jsModuleInfos = nullptr;
+    if (GetJsProperty(env, appInfo, "moduleInfos", jsModuleInfos)) {
+        napi_valuetype type = napi_undefined;
+        if (napi_typeof(env, jsModuleInfos, &type) != napi_ok) {
+            EDMLOGE("ParseInhouseAppInfo moduleInfos type check failed");
+            return nullptr;
+        }
+        if (type != napi_undefined && type != napi_null) {
+            if (ParseInhouseModuleInfos(env, jsModuleInfos, modules) == nullptr) {
+                return nullptr;
+            }
+            hasModuleInfos = true;
+        }
+    }
+    asyncCallbackInfo->manifest = manifest;
+    asyncCallbackInfo->moduleInfos = modules;
+    asyncCallbackInfo->hasModuleInfos = hasModuleInfos;
+    napi_value result = nullptr;
+    if (napi_create_int32(env, NAPI_RETURN_ONE, &result) != napi_ok) {
+        return nullptr;
+    }
+    return result;
+}
+
+napi_value BundleManagerAddon::InstallInhouseApps(napi_env env, napi_callback_info info)
+{
+    EDMLOGI("NAPI_InstallInhouseApps called");
+    size_t argc = ARGS_SIZE_THREE;
+    napi_value argv[ARGS_SIZE_THREE] = {nullptr};
+    NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr));
+    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, argc >= ARGS_SIZE_TWO, "parameter count error", ErrcodeType::NUMBER);
+    auto asyncCallbackInfo = new (std::nothrow) AsyncInhouseInstallCallbackInfo();
+    if (asyncCallbackInfo == nullptr) {
+        return nullptr;
+    }
+    std::unique_ptr<AsyncInhouseInstallCallbackInfo> callbackPtr{asyncCallbackInfo};
+    asyncCallbackInfo->errcodeType = ErrcodeType::NUMBER;
+    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, ParseUint(env, asyncCallbackInfo->accountId, argv[ARR_INDEX_ONE]),
+        "The 1th parameter must be number.", ErrcodeType::NUMBER);
+    int32_t currentUserId = 0;
+    if (FAILED(AccountSA::OsAccountManager::GetOsAccountLocalIdFromProcess(currentUserId))) {
+        EDMLOGE("InstallInhouseApps: GetOsAccountLocalIdFromProcess failed");
+        napi_throw(env, CreateError(env, EdmReturnErrCode::UID_INVALID, ErrcodeType::NUMBER));
+        return nullptr;
+    }
+    // The request never targets another user's space, so a mismatched accountId is rejected rather
+    // than quietly retargeted onto the caller's own user.
+    if (static_cast<int32_t>(asyncCallbackInfo->accountId) != currentUserId) {
+        EDMLOGE("InstallInhouseApps: accountId %{public}d is not the current user %{public}d",
+            static_cast<int32_t>(asyncCallbackInfo->accountId), currentUserId);
+        napi_throw(env, CreateError(env, EdmReturnErrCode::UID_INVALID, ErrcodeType::NUMBER));
+        return nullptr;
+    }
+    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, ParseInhouseAppInfo(env, argv[ARR_INDEX_ZERO], asyncCallbackInfo),
+        "The 0th parameter must be object.", ErrcodeType::NUMBER);
+    if (argc > ARGS_SIZE_TWO) {
+        ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, ParseCallback(env, asyncCallbackInfo->callback,
+            argv[ARR_INDEX_TWO]), "The 2th parameter must be function.", ErrcodeType::NUMBER);
+    }
+    napi_value asyncWorkReturn = HandleAsyncWork(env, asyncCallbackInfo, "NativeInstallInhouseApps",
+        NativeInstallInhouseApps, NativeInhouseInstallCallbackComplete);
+    callbackPtr.release();
+    return asyncWorkReturn;
+}
+
+void BundleManagerAddon::NativeInstallInhouseApps(napi_env env, void *data)
+{
+    if (data == nullptr) {
+        EDMLOGE("NativeInstallInhouseApps data is nullptr");
+        return;
+    }
+    AsyncInhouseInstallCallbackInfo *asyncCallbackInfo = static_cast<AsyncInhouseInstallCallbackInfo *>(data);
+    auto proxy = BundleManagerProxy::GetBundleManagerProxy();
+    if (proxy == nullptr) {
+        EDMLOGE("can not get BundleManagerProxy");
+        asyncCallbackInfo->ret = EdmReturnErrCode::EXECUTE_TIME_OUT;
+        return;
+    }
+    MessageParcel parcel;
+    parcel.WriteInterfaceToken(DESCRIPTOR);
+    parcel.WriteInt32(static_cast<int32_t>(asyncCallbackInfo->accountId));
+    // Written in the exact order InstallInhouseAppsSerializer::GetPolicy reads it.
+    parcel.WriteString(asyncCallbackInfo->manifest);
+    parcel.WriteInt32(asyncCallbackInfo->hasModuleInfos ? 1 : 0);
+    parcel.WriteInt32(static_cast<int32_t>(asyncCallbackInfo->moduleInfos.size()));
+    for (const auto &module : asyncCallbackInfo->moduleInfos) {
+        parcel.WriteString(module.first);
+        parcel.WriteFileDescriptor(module.second);
+    }
+    asyncCallbackInfo->ret = proxy->InstallInhouseApps(parcel, asyncCallbackInfo->errMessage);
+}
+
+void BundleManagerAddon::NativeInhouseInstallCallbackComplete(napi_env env, napi_status status, void *data)
+{
+    if (data == nullptr) {
+        EDMLOGE("data is nullptr");
+        return;
+    }
+    AsyncInhouseInstallCallbackInfo *asyncCallbackInfo = static_cast<AsyncInhouseInstallCallbackInfo *>(data);
+    napi_value result = nullptr;
+    napi_get_null(env, &result);
+    napi_value error = nullptr;
+    if (asyncCallbackInfo->ret != ERR_OK) {
+        EDMLOGE("InstallInhouseApps failed, ret=%{public}d, msg=%{public}s", asyncCallbackInfo->ret,
+            asyncCallbackInfo->errMessage.c_str());
+        if (asyncCallbackInfo->errMessage.empty()) {
+            error = CreateError(env, asyncCallbackInfo->ret, asyncCallbackInfo->errcodeType);
+        } else {
+            error = CreateErrorByType(env, asyncCallbackInfo->ret, asyncCallbackInfo->errMessage,
+                asyncCallbackInfo->errcodeType);
+        }
+    }
+    if (asyncCallbackInfo->callback == nullptr) {
+        if (asyncCallbackInfo->ret == ERR_OK) {
+            napi_resolve_deferred(env, asyncCallbackInfo->deferred, result);
+        } else {
+            napi_reject_deferred(env, asyncCallbackInfo->deferred, error);
+        }
+    } else {
+        napi_value callbackValue[ARGS_SIZE_TWO] = {nullptr};
+        if (asyncCallbackInfo->ret == ERR_OK) {
+            callbackValue[ARR_INDEX_ZERO] = result;
+            callbackValue[ARR_INDEX_ONE] = result;
+        } else {
+            callbackValue[ARR_INDEX_ZERO] = error;
+            napi_get_null(env, &callbackValue[ARR_INDEX_ONE]);
+        }
+        napi_value callback = nullptr;
+        napi_value callbackResult = nullptr;
+        napi_get_reference_value(env, asyncCallbackInfo->callback, &callback);
+        napi_call_function(env, nullptr, callback, ARGS_SIZE_TWO, callbackValue, &callbackResult);
+        napi_delete_reference(env, asyncCallbackInfo->callback);
+    }
+    napi_delete_async_work(env, asyncCallbackInfo->asyncWork);
+    delete asyncCallbackInfo;
 }
 
 napi_value BundleManagerAddon::GetAllowedInstallBundlesSync(napi_env env, napi_callback_info info)

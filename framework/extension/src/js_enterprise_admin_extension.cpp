@@ -34,6 +34,7 @@ namespace EDM {
 constexpr size_t JS_NAPI_ARGC_ZERO = 0;
 constexpr size_t JS_NAPI_ARGC_ONE = 1;
 constexpr size_t JS_NAPI_ARGC_TWO = 2;
+constexpr size_t JS_NAPI_ARGC_THREE = 3;
 
 napi_value AttachEnterpriseAdminExtensionContext(napi_env env, void* value, void*)
 {
@@ -400,6 +401,49 @@ void JsEnterpriseAdminExtension::OnMarketAppsInstallStatusChanged(const std::str
         napi_value argv[] = { AbilityRuntime::CreateJsValue(env, bundleName),
                               CreateInstallationResultObject(env, bundleName, status) };
         CallObjectMethod("onMarketAppInstallResult", argv, JS_NAPI_ARGC_TWO);
+        napi_close_handle_scope(env, scope);
+    };
+    handler_->PostTask(task);
+}
+
+void JsEnterpriseAdminExtension::OnInhouseAppsInstallStatusChanged(
+    const std::string &bundleName, int32_t accountId, int32_t status)
+{
+    EDMLOGI("JsEnterpriseAdminExtension::OnInhouseAppsInstallStatusChanged");
+    auto task = [bundleName, accountId, status, this]() {
+        auto env = jsRuntime_.GetNapiEnv();
+        napi_handle_scope scope = nullptr;
+        auto napiStatus = napi_open_handle_scope(env, &scope);
+        if (napiStatus != napi_ok || scope == nullptr) {
+            EDMLOGE("OnInhouseAppsInstallStatusChanged failed to open handle scope, status=%{public}d", napiStatus);
+            return;
+        }
+        napi_value argv[] = { AbilityRuntime::CreateJsValue(env, bundleName),
+                              AbilityRuntime::CreateJsValue(env, accountId),
+                              CreateInstallationResultObject(env, bundleName, status) };
+        CallObjectMethod("onInhouseAppInstallResult", argv, JS_NAPI_ARGC_THREE);
+        napi_close_handle_scope(env, scope);
+    };
+    handler_->PostTask(task);
+}
+
+void JsEnterpriseAdminExtension::OnVirtualAppInstallResult(const std::string &bundleName, int32_t accountId,
+    int32_t status, const std::string &errMsg)
+{
+    EDMLOGI("JsEnterpriseAdminExtension::OnVirtualAppInstallResult status=%{public}d, errMsgLen=%{public}zu",
+        status, errMsg.size());
+    auto task = [bundleName, accountId, status, errMsg, this]() {
+        auto env = jsRuntime_.GetNapiEnv();
+        napi_handle_scope scope = nullptr;
+        auto napiStatus = napi_open_handle_scope(env, &scope);
+        if (napiStatus != napi_ok || scope == nullptr) {
+            EDMLOGE("OnVirtualAppInstallResult failed to open handle scope, status=%{public}d", napiStatus);
+            return;
+        }
+        napi_value argv[] = { AbilityRuntime::CreateJsValue(env, bundleName),
+                              AbilityRuntime::CreateJsValue(env, accountId),
+                              CreateInstallationResultObject(env, bundleName, status, errMsg) };
+        CallObjectMethod("onVirtualAppInstallResult", argv, JS_NAPI_ARGC_THREE);
         napi_close_handle_scope(env, scope);
     };
     handler_->PostTask(task);
@@ -872,12 +916,15 @@ napi_value JsEnterpriseAdminExtension::CreateUpdateInfoObject(napi_env env, cons
 }
 
 napi_value JsEnterpriseAdminExtension::CreateInstallationResultObject(napi_env env,
-    const std::string &bundleName, int32_t status)
+    const std::string &bundleName, int32_t status, const std::string &errMsg)
 {
     napi_value nInstallationResult = nullptr;
     NAPI_CALL(env, napi_create_object(env, &nInstallationResult));
 
     std::string message = bundleName + (status == 0 ? " installed successfully." : " installed failed.");
+    if (status != 0 && !errMsg.empty()) {
+        message = errMsg;
+    }
     napi_value nMessage = nullptr;
     NAPI_CALL(env, napi_create_string_utf8(env, message.c_str(), NAPI_AUTO_LENGTH, &nMessage));
     NAPI_CALL(env, napi_set_named_property(env, nInstallationResult, "message", nMessage));

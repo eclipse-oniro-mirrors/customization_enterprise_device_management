@@ -101,6 +101,43 @@ HWTEST_F(UnlockPolicyPluginTest, TestPluginInit, TestSize.Level1)
     std::shared_ptr<IPlugin> plugin = std::make_shared<UnlockPolicyPlugin>();
     ASSERT_NE(plugin, nullptr);
 }
+
+/**
+ * @tc.name: TestOnHandlePolicyScreenLockManagerFailure
+ * @tc.desc: Test OnHandlePolicy with an invalid accountId may trigger ScreenLockManager failure path.
+ * @tc.type: FUNC
+ */
+HWTEST_F(UnlockPolicyPluginTest, TestOnHandlePolicyScreenLockManagerFailure, TestSize.Level1)
+{
+    UnlockPolicyPlugin plugin;
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET, EdmInterfaceCode::UNLOCK_POLICY);
+    HandlePolicyData handlePolicyData{"", "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt32(static_cast<int32_t>(UnlockPolicyType::DEFAULT));
+    data.WriteInt32(-1);
+    ErrCode ret = plugin.OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnGetPolicyScreenLockManagerFailure
+ * @tc.desc: Test OnGetPolicy with an invalid accountId may trigger ScreenLockManager failure path.
+ * @tc.type: FUNC
+ */
+HWTEST_F(UnlockPolicyPluginTest, TestOnGetPolicyScreenLockManagerFailure, TestSize.Level1)
+{
+    UnlockPolicyPlugin plugin;
+    std::string policyData;
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt32(-1);
+    ErrCode ret = plugin.OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    reply.RewindRead(0);
+    int32_t replyErrCode = reply.ReadInt32();
+    ASSERT_EQ(replyErrCode, static_cast<int32_t>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED));
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

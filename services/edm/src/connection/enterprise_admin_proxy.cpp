@@ -127,6 +127,35 @@ bool EnterpriseAdminProxy::OnMarketAppsInstallStatusChanged(const std::string &b
     return SendRequest(COMMAND_ON_MARKET_INSTALL_STATUS_CHANGED, data);
 }
 
+bool EnterpriseAdminProxy::OnVirtualAppInstallResult(const std::string &bundleName, int32_t accountId,
+    int32_t status, const std::string &errMsg)
+{
+    MessageParcel data;
+    if (!data.WriteInterfaceToken(GetDescriptor())) {
+        EDMLOGE("EnterpriseAdminProxy::OnVirtualAppInstallResult write descriptor failed!");
+        return false;
+    }
+    data.WriteString(bundleName);
+    data.WriteInt32(accountId);
+    data.WriteInt32(status);
+    data.WriteString(errMsg);
+    return SendRequest(COMMAND_ON_VIRTUAL_APP_INSTALL_RESULT, data);
+}
+
+bool EnterpriseAdminProxy::OnInhouseAppsInstallStatusChanged(
+    const std::string &bundleName, int32_t accountId, int32_t status)
+{
+    MessageParcel data;
+    if (!data.WriteInterfaceToken(GetDescriptor())) {
+        EDMLOGE("EnterpriseAdminProxy::OnInhouseAppsInstallStatusChanged write descriptor failed!");
+        return false;
+    }
+    data.WriteString(bundleName);
+    data.WriteInt32(accountId);
+    data.WriteInt32(status);
+    return SendRequest(COMMAND_ON_INHOUSE_INSTALL_STATUS_CHANGED, data);
+}
+
 bool EnterpriseAdminProxy::OnAccount(uint32_t code, const int32_t accountId, const int32_t oldAccountId)
 {
     MessageParcel data;

@@ -80,6 +80,7 @@ std::vector<uint32_t> PermissionChecker::supportAdminNullPolicyCode_ = {
     EdmInterfaceCode::DISABLED_APP_CLONE,
     EdmInterfaceCode::DISALLOW_UNMUTE_DEVICE,
     EdmInterfaceCode::INSTALL_MARKET_APPS,
+    EdmInterfaceCode::INSTALL_INHOUSE_APPS,
     EdmInterfaceCode::DISALLOW_VIRTUAL_SERVICE,
     EdmInterfaceCode::POLICY_CODE_END + EdmConstants::PolicyCode::DISALLOW_SCREEN_SHOT,
     EdmInterfaceCode::POLICY_CODE_END + EdmConstants::PolicyCode::DISALLOW_SCREEN_RECORD,

@@ -276,6 +276,7 @@ eventGroupStates_: map<EventId, EventGroupState{handle, registeredKeys, eventFil
 | `AdminStrategy` | code | `proxy->OnAdmin(code)` |
 | `AdminPolicyChangedStrategy` | PolicyChangedEvent | `proxy->OnAdminPolicyChanged(event)` |
 | `MarketAppsInstallStatusChangedStrategy` | bundleName, status | `proxy->OnMarketAppsInstallStatusChanged(...)` |
+| `InhouseAppsInstallStatusChangedStrategy` | bundleName, accountId, status | `proxy->OnInhouseAppsInstallStatusChanged(...)` |
 | `LogCollectedStrategy` | isSuccess | `proxy->OnLogCollected(isSuccess)` |
 | `KeyEventStrategy` | keyEvent | `proxy->OnKeyEvent(keyEvent)` |
 
