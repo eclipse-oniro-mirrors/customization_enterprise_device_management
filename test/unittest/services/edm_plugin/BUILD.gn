@@ -679,6 +679,7 @@ ohos_unittest("ManageAutoStartAppsPluginTest") {
     "hilog:libhilog",
     "init:libbegetutil",
     "ipc:ipc_core",
+    "samgr:samgr_proxy",
     "udmf:udmf_client",
     "window_manager:session_manager_lite",
   ]
