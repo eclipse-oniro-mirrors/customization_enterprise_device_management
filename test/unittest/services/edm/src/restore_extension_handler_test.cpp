@@ -18,6 +18,9 @@
 #include <fcntl.h>
 #include <unistd.h>
 
+#include <cstdio>
+#include <cstdlib>
+
 #include <string>
 #include <vector>
 
@@ -354,6 +357,81 @@ HWTEST_F(RestoreExtensionHandlerTest, CheckExistingAdmin_TypeMismatchKeepSda_001
     ASSERT_EQ(outResult.errorCode,
         static_cast<int32_t>(EdmReturnErrCode::BACKUP_ADMIN_STATE_INCONSISTENT));
     ASSERT_TRUE(stillEnt); // 现有 admin 激活类型保持 SDA 不变
+}
+
+/**
+ * @tc.name: ValidateInputFd_OversizeRejected_001
+ * @tc.desc: ValidateInputFd rejects a regular file whose size exceeds the restore limit
+ *           (aligned with AP MAX_BACKUP_FILE_SIZE) with PARAM_ERROR.
+ * @tc.type: FUNC
+ */
+HWTEST_F(RestoreExtensionHandlerTest, ValidateInputFd_OversizeRejected_001, TestSize.Level1)
+{
+    constexpr int64_t testLimit = 20 + 4 * 1024 + 64 * 1024 + 4 * 1024 * 1024 + 384;
+    char path[] = "/data/local/tmp/edm_restore_oversize_XXXXXX";
+    int32_t fd = mkstemp(path);
+    ASSERT_GE(fd, 0);
+    ASSERT_EQ(ftruncate(fd, testLimit + 1), 0);
+    RestoreSummary summary;
+    bool ok = RestoreExtensionHandler::GetInstance()->ValidateInputFd(fd, summary);
+    close(fd);
+    unlink(path);
+    ASSERT_FALSE(ok);
+    ASSERT_EQ(summary.errorCode, static_cast<int32_t>(EdmReturnErrCode::PARAM_ERROR));
+}
+
+/**
+ * @tc.name: ValidateInputFd_ValidFdAccepted_001
+ * @tc.desc: ValidateInputFd accepts a small regular file and an empty file (empty backup
+ *           is a legal input written when no admin was activated).
+ * @tc.type: FUNC
+ */
+HWTEST_F(RestoreExtensionHandlerTest, ValidateInputFd_ValidFdAccepted_001, TestSize.Level1)
+{
+    char path[] = "/data/local/tmp/edm_restore_valid_XXXXXX";
+    int32_t fd = mkstemp(path);
+    ASSERT_GE(fd, 0);
+    ASSERT_EQ(write(fd, "abc", 3), 3);
+    RestoreSummary summary;
+    bool ok = RestoreExtensionHandler::GetInstance()->ValidateInputFd(fd, summary);
+    close(fd);
+    unlink(path);
+    ASSERT_TRUE(ok);
+    ASSERT_EQ(summary.errorCode, 0);
+
+    char emptyPath[] = "/data/local/tmp/edm_restore_empty_XXXXXX";
+    int32_t emptyFd = mkstemp(emptyPath);
+    ASSERT_GE(emptyFd, 0);
+    RestoreSummary emptySummary;
+    bool emptyOk = RestoreExtensionHandler::GetInstance()->ValidateInputFd(emptyFd, emptySummary);
+    close(emptyFd);
+    unlink(emptyPath);
+    ASSERT_TRUE(emptyOk);
+}
+
+/**
+ * @tc.name: CheckDebugAdminSkip_001
+ * @tc.desc: CheckDebugAdminSkip treats a backup record with isDebug=true as a non-blocking
+ *           skip: the hdc-activated admin's enable state is not restored.
+ * @tc.type: FUNC
+ */
+HWTEST_F(RestoreExtensionHandlerTest, CheckDebugAdminSkip_001, TestSize.Level1)
+{
+    AdminBackupItem item;
+    item.bundleName = "com.test.hdc.admin";
+    item.isDebug = true;
+    RestoreItem outResult;
+    bool handled = RestoreExtensionHandler::GetInstance()->CheckDebugAdminSkip(item, outResult);
+    ASSERT_TRUE(handled);
+    ASSERT_EQ(outResult.result, "SKIPPED");
+    ASSERT_TRUE(outResult.skipped);
+
+    AdminBackupItem normalItem;
+    normalItem.bundleName = "com.test.normal.admin";
+    RestoreItem normalResult;
+    bool normalHandled = RestoreExtensionHandler::GetInstance()->CheckDebugAdminSkip(normalItem,
+        normalResult);
+    ASSERT_FALSE(normalHandled);
 }
 
 } // namespace EDM

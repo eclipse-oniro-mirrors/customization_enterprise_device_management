@@ -30,6 +30,7 @@ namespace EdmConstants {
     constexpr int32_t SMS_SERVICE_UID = 1001;
     constexpr int32_t BLUETOOTH_SERVICE_UID = 1002;
     constexpr int32_t USERIAM_SERVICE_UID = 1088;
+    constexpr int32_t BACKUP_RESTORE_FRAMEWORK_UID = 1089;
     constexpr int32_t USB_SERVICE_UID = 1018;
     constexpr int32_t DISK_MANAGER_UID = 1091;
     constexpr int32_t RESOURCE_SCHEDULE_UID = 1096;
