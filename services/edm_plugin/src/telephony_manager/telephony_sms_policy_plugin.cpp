@@ -230,6 +230,10 @@ ErrCode TelephonySmsPolicyPlugin::RemoveCurrentAndMergePolicy(
     std::map<std::string, TelephonySmsPolicyType> &mergePolicies, const std::string &policyType,
     const int32_t flag, const std::vector<std::string> &addList)
 {
+    if (addList.empty()) {
+        EDMLOGE("TelephonySmsPolicyPlugin RemoveCurrentAndMergePolicy addList is empty.");
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
     auto iter = policies.find(policyType);
     if (iter == policies.end() || policies[policyType].policyFlag != flag) {
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
