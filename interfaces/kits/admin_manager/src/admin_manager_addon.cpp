@@ -1289,6 +1289,11 @@ void AdminManager::CreateManagedEventObject(napi_env env, napi_value value)
         static_cast<uint32_t>(ManagedEvent::USB_DEVICE_ADDED), &nUsbDeviceAdded));
     NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value,
         "MANAGED_EVENT_USB_DEVICE_ADDED", nUsbDeviceAdded));
+    napi_value nInterfaceStateChange;
+    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
+        static_cast<uint32_t>(ManagedEvent::INTERFACE_STATE_CHANGE), &nInterfaceStateChange));
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value,
+        "MANAGED_EVENT_INTERFACE_STATE_CHANGE", nInterfaceStateChange));
 }
 
 void AdminManager::CreateRunningModeObject(napi_env env, napi_value value)
