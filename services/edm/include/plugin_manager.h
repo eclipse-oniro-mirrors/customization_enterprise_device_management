@@ -66,6 +66,7 @@ public:
         int32_t userId);
     ErrCode RemoveAdminItem(const std::string &adminName, const std::string &policyName, const std::string &policyValue,
         int32_t userId);
+    ErrCode ReplayDisallowedRunningAppsOnInstall(const std::string &bundleName, int32_t userId);
     void CallOnOtherServiceStart(uint32_t interfaceCode, int32_t systemAbilityId);
     void CallOnHandlePolicy(uint32_t funcCode, const std::string &adminName,
         MessageParcel &data, int32_t userId);
@@ -126,6 +127,8 @@ private:
         uint32_t funcCode, const EdmEventData &data, int32_t userId);
     void DispatchWithoutAdmins(const std::shared_ptr<IPlugin> &plugin, uint32_t funcCode,
         const std::string &policyName, const EdmEventData &data, int32_t userId);
+    void CleanDisallowedRunningAppsOnReplayFailed(const std::string &policyName, const std::string &bundleName,
+        int32_t userId);
     std::shared_ptr<IPluginExecuteStrategy> CreateExecuteStrategy(ExecuteStrategy strategy);
     std::shared_ptr<IPluginExecuteStrategy> enhanceStrategy_ = std::make_shared<EnhanceExecuteStrategy>();
     std::shared_ptr<IPluginExecuteStrategy> singleStrategy_ = std::make_shared<SingleExecuteStrategy>();
