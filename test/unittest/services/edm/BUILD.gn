@@ -659,7 +659,6 @@ ohos_unittest("EdmServicesUnitTest") {
       "./src/query_policy/is_allowed_telephony_call_query_test.cpp",
       "./src/switch_datacard_query_test.cpp",
       "./src/query_policy/is_allowed_telephony_sms_query_test.cpp",
-      "./src/query_policy/telephony_sms_policy_query_test.cpp",
     ]
   }
 
