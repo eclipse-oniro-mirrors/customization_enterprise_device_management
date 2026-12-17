@@ -35,6 +35,9 @@ namespace EdmConstants {
     constexpr int32_t RESOURCE_SCHEDULE_UID = 1096;
     constexpr int32_t SAMGR_SERVICE_UID = 5555;
     constexpr int32_t COMMUNICATION_SERVICE_UID = 5523;
+    constexpr int32_t USB_ERRCODE_INTERFACE_INVALID_OPERATION = 88080385;
+    constexpr int32_t USB_ERRCODE_INTERFACE_INVALID_VALUE = 88080386;
+    constexpr int32_t USB_ERRCODE_INTERFACE_NAME_NOT_FOUND = 88080387;
     constexpr int32_t USB_ERRCODE_INTERFACE_NO_INIT = 88080389;
     constexpr uint32_t ALLOWED_USB_DEVICES_MAX_SIZE = 1000;
     constexpr uint32_t WIFI_LIST_MAX_SIZE = 200;

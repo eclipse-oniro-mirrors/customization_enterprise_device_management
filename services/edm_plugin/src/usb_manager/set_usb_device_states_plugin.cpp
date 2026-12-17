@@ -85,6 +85,12 @@ ErrCode SetUsbDeviceStatesPlugin::MapUsbRet(int32_t usbRet, const char *apiName)
         EDMLOGW("SetUsbDeviceStatesPlugin %{public}s: USB interface not init", apiName);
         return ERR_OK;
     }
+    if (usbRet == EdmConstants::USB_ERRCODE_INTERFACE_NAME_NOT_FOUND ||
+        usbRet == EdmConstants::USB_ERRCODE_INTERFACE_INVALID_VALUE ||
+        usbRet == EdmConstants::USB_ERRCODE_INTERFACE_INVALID_OPERATION) {
+        EDMLOGW("SetUsbDeviceStatesPlugin %{public}s: USB device or interface not exist", apiName);
+        return EdmReturnErrCode::USB_DEVICE_OR_INTERFACE_NOT_EXIST;
+    }
     if (usbRet != ERR_OK) {
         EDMLOGE("SetUsbDeviceStatesPlugin %{public}s failed, ret=%{public}d", apiName, usbRet);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
