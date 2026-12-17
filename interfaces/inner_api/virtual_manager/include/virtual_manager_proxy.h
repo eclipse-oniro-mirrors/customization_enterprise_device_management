@@ -44,11 +44,14 @@ public:
     int32_t GetDisallowedUninstallApps(MessageParcel &data, MessageParcel &reply);
     int32_t GetDisallowedUninstallAppSync(std::vector<std::string> &packageNames, int32_t accountId);
 
+    int32_t InstallVirtualApp(std::vector<std::string> &filePaths, int32_t accountId);
+
     int32_t AddOrRemoveDisallowedRunningApps(MessageParcel &data, FuncOperateType operateType);
     int32_t GetDisallowedRunningApps(MessageParcel &data, std::vector<std::string> &apps);
     int32_t GetDisallowedRunningApps(int32_t userId, QueryPolicy queryPolicy,
         std::vector<std::string> &apps);
 private:
+    static ErrCode OpenVirtualAppFile(const std::string &filePath, std::string &realPath, int32_t &fd);
     static std::shared_ptr<VirtualManagerProxy> instance_;
     static std::once_flag flag_;
 };

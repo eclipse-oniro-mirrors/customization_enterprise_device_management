@@ -109,6 +109,9 @@ public:
     static napi_value AddEnabledNotificationBundles(napi_env env, napi_callback_info info);
     static napi_value RemoveEnabledNotificationBundles(napi_env env, napi_callback_info info);
     static napi_value GetEnabledNotificationBundles(napi_env env, napi_callback_info info);
+    static napi_value AddAllowedOpticalDiscDriveApps(napi_env env, napi_callback_info info);
+    static napi_value RemoveAllowedOpticalDiscDriveApps(napi_env env, napi_callback_info info);
+    static napi_value GetAllowedOpticalDiscDriveApps(napi_env env, napi_callback_info info);
     static void CreateStandbyResourceTypeObject(napi_env env, napi_value value);
 
 private:
@@ -126,6 +129,8 @@ private:
     static napi_value AddOrRemoveOptimizationBatteryExclusionApps(napi_env env, napi_callback_info info,
         FuncOperateType operateType);
     static napi_value AddOrRemoveEnabledNotificationBundles(napi_env env, napi_callback_info info,
+        FuncOperateType operateType);
+    static napi_value AddOrRemoveAllowedOpticalDiscDriveApps(napi_env env, napi_callback_info info,
         FuncOperateType operateType);
     static bool EdmParseElementName(napi_env env, OHOS::EDM::EdmElementName &elementName, napi_value args);
     static napi_value EdmParseElementArray(napi_env env, std::vector<OHOS::EDM::EdmElementName> &elementArray,

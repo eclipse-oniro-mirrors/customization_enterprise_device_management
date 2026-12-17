@@ -103,6 +103,18 @@ public:
     virtual bool OnMarketAppsInstallStatusChanged(const std::string &bundleName, int32_t status) = 0;
 
     /**
+     * @brief 处理虚拟设备应用安装结果事件。
+     * @param bundleName 应用包名。
+     * @param accountId 调用方所在的用户ID。
+     * @param status 安装状态。
+     * @param errMsg 插件回传的详细错误信息，安装成功时为空串；
+     *               失败且非空时作为 JS 回调 result.message 的内容。
+     * @return 处理成功返回true，失败返回false。
+     */
+    virtual bool OnVirtualAppInstallResult(const std::string &bundleName, int32_t accountId, int32_t status,
+        const std::string &errMsg) = 0;
+
+    /**
      * @brief 处理企业内部应用静默安装状态变更事件。
      *        与 OnMarketAppsInstallStatusChanged 分开：静默安装按 OS 账号下发，
      *        应用侧需要据此区分结果属于哪个账号。
@@ -249,7 +261,9 @@ public:
         /** 网卡链路状态变更事件 */
         COMMAND_ON_NETWORK_INTERFACE_STATE_CHANGED = 27,
         /** 企业内部应用静默安装状态变更事件 */
-        COMMAND_ON_INHOUSE_INSTALL_STATUS_CHANGED = 28
+        COMMAND_ON_INHOUSE_INSTALL_STATUS_CHANGED = 28,
+        /** 虚拟设备应用安装结果事件 */
+        COMMAND_ON_VIRTUAL_APP_INSTALL_RESULT = 29
     };
 };
 } // namespace EDM

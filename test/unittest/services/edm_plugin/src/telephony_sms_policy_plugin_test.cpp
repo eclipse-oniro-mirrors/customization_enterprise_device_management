@@ -16,7 +16,12 @@
 #include <gmock/gmock.h>
 #include "ashmem.h"
 #include "iplugin_manager.h"
+
+#define private public
+#define protected public
 #include "telephony_sms_policy_plugin.h"
+#undef private
+#undef protected
 
 #include "core_service_client.h"
 #include "edm_constants.h"
@@ -35,6 +40,7 @@ namespace TEST {
 
 const std::string TEST_ADMIN_NAME = "testAdminName";
 const std::string PARAM_DISALLOWED_SMS = "persist.edm.sms_disable";
+const std::string PARAM_DISALLOWED_MMS = "persist.edm.mms_disable";
 
 class TelephonySmsPolicyPluginTest : public testing::Test {
    protected:
@@ -101,7 +107,7 @@ HWTEST_F(TelephonySmsPolicyPluginTest, TestAddSmsPolicyNumbersSuccess, TestSize.
     numbers.push_back("11111111");
     ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "incoming", 0, numbers));
     ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::ENTERPRISE_POLICES_DENIED);
+    ASSERT_EQ(ret, ERR_OK);
     std::string policyData;
     int32_t userId100 = 100;
     ret = plugin->GetOthersMergePolicyData(TEST_ADMIN_NAME, userId100, policyData);
@@ -124,7 +130,26 @@ HWTEST_F(TelephonySmsPolicyPluginTest, TestAddSmsPolicyNumbersViaAshmemSuccess, 
     numbers.push_back("11111111");
     ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "incoming", 0, numbers));
     ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == ERR_OK || EdmReturnErrCode::ENTERPRISE_POLICES_DENIED);
+    ASSERT_EQ(ret, ERR_OK);
+}
+
+/**
+ * @tc.name: TestAddSmsPolicyNumbersEmptyList
+ * @tc.desc: Adding SMS policy with an empty number list returns parameter verification failed.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestAddSmsPolicyNumbersEmptyList, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
+    HandlePolicyData handlePolicyData{"", "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> numbers;
+    ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "outgoing", 0, numbers));
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
 }
 
 /**
@@ -144,7 +169,27 @@ HWTEST_F(TelephonySmsPolicyPluginTest, TestRemoveSmsPolicyNumbersSuccess, TestSi
     ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "incoming", 0, numbers));
     uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
     ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::ENTERPRISE_POLICES_DENIED);
+    ASSERT_EQ(ret, ERR_OK);
+}
+
+/**
+ * @tc.name: TestRemoveSmsPolicyNumbersEmptyList
+ * @tc.desc: Removing SMS policy with an empty number list returns parameter verification failed.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestRemoveSmsPolicyNumbersEmptyList, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    std::string policyData = R"({"outgoing":{"policyFlag":0,"numberList":["11111111"]}})";
+    HandlePolicyData handlePolicyData{policyData, "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> numbers;
+    ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "outgoing", 0, numbers));
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
 }
 
 /**
@@ -195,13 +240,14 @@ HWTEST_F(TelephonySmsPolicyPluginTest, TestAddSmsPolicyTrustBlockConflict, TestS
 }
 
 /**
- * @tc.name: TestAddSmsPolicyInvalidPolicyFlag
- * @tc.desc: Test TelephonySmsPolicyPlugin::OnHandlePolicy rejects invalid policy flag.
+ * @tc.name: TestOnHandlePolicySmsAndMmsDisallowed
+ * @tc.desc: Test OnHandlePolicy when both PARAM_DISALLOWED_SMS and PARAM_DISALLOWED_MMS are true.
  * @tc.type: FUNC
  */
-HWTEST_F(TelephonySmsPolicyPluginTest, TestAddSmsPolicyInvalidPolicyFlag, TestSize.Level1)
+HWTEST_F(TelephonySmsPolicyPluginTest, TestOnHandlePolicySmsAndMmsDisallowed, TestSize.Level1)
 {
-    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    system::SetParameter(PARAM_DISALLOWED_SMS, "true");
+    system::SetParameter(PARAM_DISALLOWED_MMS, "true");
     std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
     uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
     HandlePolicyData handlePolicyData{"", "", false};
@@ -209,9 +255,209 @@ HWTEST_F(TelephonySmsPolicyPluginTest, TestAddSmsPolicyInvalidPolicyFlag, TestSi
     MessageParcel reply;
     std::vector<std::string> numbers;
     numbers.push_back("11111111");
-    ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "incoming", 2, numbers));
+    ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "incoming", 0, numbers));
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::ENTERPRISE_POLICES_DENIED);
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    system::SetParameter(PARAM_DISALLOWED_MMS, "false");
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyInvalidAshmemDataSize
+ * @tc.desc: Test OnHandlePolicy with invalid ashmem data size (<=0).
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestOnHandlePolicyInvalidAshmemDataSize, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    system::SetParameter(PARAM_DISALLOWED_MMS, "false");
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
+    HandlePolicyData handlePolicyData{"", "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteString("incoming");
+    data.WriteInt32(0);
+    data.WriteInt32(0);
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::EXECUTE_TIME_OUT);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyAshmemTooLarge
+ * @tc.desc: Test OnHandlePolicy with ashmem data size exceeding max capacity.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestOnHandlePolicyAshmemTooLarge, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    system::SetParameter(PARAM_DISALLOWED_MMS, "false");
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
+    HandlePolicyData handlePolicyData{"", "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteString("incoming");
+    data.WriteInt32(0);
+    data.WriteInt32(static_cast<int32_t>(EdmConstants::MAX_PARCEL_CAPACITY_OF_ASHMEM) + 1);
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::EXECUTE_TIME_OUT);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyNullAshmem
+ * @tc.desc: Test OnHandlePolicy when ReadAshmem returns null (data size positive but no ashmem written).
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestOnHandlePolicyNullAshmem, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    system::SetParameter(PARAM_DISALLOWED_MMS, "false");
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
+    HandlePolicyData handlePolicyData{"", "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteString("incoming");
+    data.WriteInt32(0);
+    data.WriteInt32(100);
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::EXECUTE_TIME_OUT);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyInvalidOperateType
+ * @tc.desc: Test OnHandlePolicy with invalid operate type (GET) returns EXECUTE_TIME_OUT.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestOnHandlePolicyInvalidOperateType, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    system::SetParameter(PARAM_DISALLOWED_MMS, "false");
+    MockPolicyManager mockPolicyManager;
+    IPolicyManager::policyManagerInstance_ = &mockPolicyManager;
+    std::string emptyPolicy = "";
+    EXPECT_CALL(mockPolicyManager, GetPolicy(_, _, _, _))
+        .WillRepeatedly(DoAll(SetArgReferee<2>(emptyPolicy), Return(ERR_OK)));
+
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::GET, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
+    HandlePolicyData handlePolicyData{"", "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> numbers;
+    numbers.push_back("11111111");
+    ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "incoming", 0, numbers));
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::EXECUTE_TIME_OUT);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: TestRemoveSmsPolicyTypeNotFound
+ * @tc.desc: Test removing a policy type that doesn't exist in current policies returns PARAMETER_VERIFICATION_FAILED.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestRemoveSmsPolicyTypeNotFound, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    system::SetParameter(PARAM_DISALLOWED_MMS, "false");
+    MockPolicyManager mockPolicyManager;
+    IPolicyManager::policyManagerInstance_ = &mockPolicyManager;
+    std::string emptyPolicy = "";
+    EXPECT_CALL(mockPolicyManager, GetPolicy(_, _, _, _))
+        .WillRepeatedly(DoAll(SetArgReferee<2>(emptyPolicy), Return(ERR_OK)));
+
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    std::string policyData = R"({"incoming":{"policyFlag":0,"numberList":["11111111"]}})";
+    HandlePolicyData handlePolicyData{policyData, "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> numbers;
+    numbers.push_back("11111111");
+    ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "outgoing", 0, numbers));
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
     ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
     ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: TestRemoveSmsPolicyFlagMismatch
+ * @tc.desc: Test removing a policy with mismatched flag returns PARAMETER_VERIFICATION_FAILED.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestRemoveSmsPolicyFlagMismatch, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    system::SetParameter(PARAM_DISALLOWED_MMS, "false");
+    MockPolicyManager mockPolicyManager;
+    IPolicyManager::policyManagerInstance_ = &mockPolicyManager;
+    std::string emptyPolicy = "";
+    EXPECT_CALL(mockPolicyManager, GetPolicy(_, _, _, _))
+        .WillRepeatedly(DoAll(SetArgReferee<2>(emptyPolicy), Return(ERR_OK)));
+
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    std::string policyData = R"({"incoming":{"policyFlag":0,"numberList":["11111111"]}})";
+    HandlePolicyData handlePolicyData{policyData, "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> numbers;
+    numbers.push_back("11111111");
+    ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "incoming",
+        static_cast<int32_t>(PolicyFlag::TRUST_LIST), numbers));
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: TestOnAdminRemoveValidMergeData
+ * @tc.desc: Test OnAdminRemove with valid merge data returns ERR_OK.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestOnAdminRemoveValidMergeData, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    system::SetParameter(PARAM_DISALLOWED_MMS, "false");
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    std::string mergeData = R"({"incoming":{"policyFlag":0,"numberList":["11111111"]}})";
+    ErrCode ret = plugin->OnAdminRemove(TEST_ADMIN_NAME, "", mergeData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnAdminRemoveInvalidMergeData
+ * @tc.desc: Test OnAdminRemove with invalid merge data (deserialize fails).
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestOnAdminRemoveInvalidMergeData, TestSize.Level1)
+{
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    std::string invalidMergeData = "invalid_json";
+    ErrCode ret = plugin->OnAdminRemove(TEST_ADMIN_NAME, "", invalidMergeData, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
+}
+
+/**
+ * @tc.name: TestIsTrustBlockConflictNoConflict
+ * @tc.desc: Test IsTrustBlockConflict returns false when same flag or policy type not found.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestIsTrustBlockConflictNoConflict, TestSize.Level1)
+{
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    std::map<std::string, TelephonySmsPolicyType> mergePolicies;
+    TelephonySmsPolicyType policyType;
+    policyType.policyFlag = static_cast<int32_t>(PolicyFlag::BLOCK_LIST);
+    policyType.numberList = {"11111111"};
+    mergePolicies["incoming"] = policyType;
+    bool result = plugin->IsTrustBlockConflict("incoming", static_cast<int32_t>(PolicyFlag::BLOCK_LIST), mergePolicies);
+    ASSERT_FALSE(result);
+    result = plugin->IsTrustBlockConflict("outgoing", static_cast<int32_t>(PolicyFlag::BLOCK_LIST), mergePolicies);
+    ASSERT_FALSE(result);
+>>>>>>> master
 }
 } // namespace TEST
 } // namespace EDM

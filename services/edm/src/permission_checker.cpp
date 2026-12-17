@@ -462,6 +462,9 @@ bool PermissionChecker::CheckSpecialPolicyCallQuery(uint32_t code)
             return uid == EdmConstants::SMS_SERVICE_UID;
         } else if (code == EdmInterfaceCode::IS_ALLOWED_TELEPHONY_CALL) {
             return uid == EdmConstants::COMMUNICATION_SERVICE_UID;
+        } else if (code == EdmInterfaceCode::ALLOWED_ODD_BURN_APPS ||
+            code == EdmInterfaceCode::ALLOWED_ODD_ERASE_APPS) {
+            return uid == EdmConstants::DISK_MANAGER_UID;
         }
     }
     return false;

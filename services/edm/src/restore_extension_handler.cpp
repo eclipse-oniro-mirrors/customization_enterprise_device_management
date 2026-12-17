@@ -44,6 +44,7 @@ constexpr int32_t MAX_SDA_AND_DA_COUNT = 10;
 
 const std::string RESULT_SUCCESS = "SUCCESS";
 const std::string RESULT_FAILED = "FAILED";
+const std::string RESULT_SKIPPED = "SKIPPED";
 
 std::shared_ptr<IEdmBundleManager> GetBundleMgr()
 {
@@ -149,13 +150,15 @@ ErrCode RestoreExtensionHandler::OnRestore(MessageParcel &data, MessageParcel &r
             } else {
                 ++summary.succeeded;
             }
+        } else if (result.skipped) {
+            ++summary.skipped;
         } else {
             ++summary.failed;
         }
         summary.details.push_back(std::move(result));
     }
-    EDMLOGI("OnRestore done, succeeded=%{public}d, duplicate=%{public}d, failed=%{public}d",
-        summary.succeeded, summary.duplicateCount, summary.failed);
+    EDMLOGI("OnRestore done, succeeded=%{public}d, duplicate=%{public}d, skipped=%{public}d, failed=%{public}d",
+        summary.succeeded, summary.duplicateCount, summary.skipped, summary.failed);
     WriteResult(reply, summary);
     return ERR_OK;
 }
@@ -173,8 +176,12 @@ bool RestoreExtensionHandler::CheckExistingAdmin(const AdminBackupItem &item, Re
         outResult.idempotent = true;
         return true;
     }
-    EDMLOGW("RestoreOneAdmin: %{public}s state inconsistent", item.bundleName.c_str());
-    outResult.result = RESULT_FAILED;
+    // The enabled admin type differs from the backup record: keep the current activation state
+    // unchanged, skip this item and do not count it as a failure.
+    EDMLOGW("RestoreOneAdmin: %{public}s state inconsistent, skip without changing current admin",
+        item.bundleName.c_str());
+    outResult.result = RESULT_SKIPPED;
+    outResult.skipped = true;
     outResult.errorCode = EdmReturnErrCode::BACKUP_ADMIN_STATE_INCONSISTENT;
     outResult.errorInfo = BackupErrorMapper::GetErrorMessage(EdmReturnErrCode::BACKUP_ADMIN_STATE_INCONSISTENT);
     return true;

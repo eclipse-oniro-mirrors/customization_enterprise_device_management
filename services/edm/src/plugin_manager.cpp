@@ -118,6 +118,7 @@ std::vector<uint32_t> PluginManager::deviceCoreSoCodes_ = {
     EdmInterfaceCode::DISALLOW_COMPANION_AI,
     EdmInterfaceCode::INSTALL_EXISTED,
     EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS,
+    EdmInterfaceCode::PAD_MODE,
 };
 
 std::vector<uint32_t> PluginManager::communicationSoCodes_ = {
@@ -184,6 +185,8 @@ std::vector<uint32_t> PluginManager::sysServiceSoCodes_ = {
     EdmInterfaceCode::OPTIMIZATION_BATTERY_EXCLUSION_APPS,
     EdmInterfaceCode::ENABLED_NOTIFICATION_BUNDLES,
     EdmInterfaceCode::INSTALL_DEVICE_CERTIFICATE,
+    EdmInterfaceCode::ALLOWED_ODD_BURN_APPS,
+    EdmInterfaceCode::ALLOWED_ODD_ERASE_APPS,
 };
 
 std::vector<uint32_t> PluginManager::needExtraSoCodes_ = {
@@ -199,7 +202,7 @@ std::vector<uint32_t> PluginManager::needExtraSoCodes_ = {
     EdmInterfaceCode::GET_PATCH_INFO, EdmInterfaceCode::DISALLOW_POWER_SAVING_MODE,
     EdmInterfaceCode::GET_SHARED_PATH_LIST, EdmInterfaceCode::DISALLOW_APP_LOCK,
     EdmInterfaceCode::INSTALL_INHOUSE_APPS, EdmInterfaceCode::DISALLOW_SAFE_MODE,
-    EdmInterfaceCode::DISALLOWED_RUNNING_APPS
+    EdmInterfaceCode::DISALLOWED_RUNNING_APPS, EdmInterfaceCode::VIRTUAL_INSTALL,
 };
 
 std::vector<uint32_t> PluginManager::watermarkSoCodes_ = {

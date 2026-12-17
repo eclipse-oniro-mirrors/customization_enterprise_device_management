@@ -32,6 +32,8 @@ class ExtraPolicyNotification final: public IExtraPolicyNotification {
 public:
     ErrCode Notify(const std::string &adminName, const int32_t userId, const bool isSuccess) override;
     ErrCode ReportKeyEvent(const std::string &adminName, const int32_t userId, const std::string &keyEvent) override;
+    ErrCode NotifyVirtualAppInstallResult(const std::string &adminName, const int32_t userId,
+        const VirtualAppInstallResult &installResult) override;
     bool NotifyPolicyChanged(const std::string &interfaceName, const std::string &parameters) override;
     bool NotifyControlPanelRestrictedChanged() override;
 private:

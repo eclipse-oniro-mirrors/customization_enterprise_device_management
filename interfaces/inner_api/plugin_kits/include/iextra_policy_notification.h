@@ -19,6 +19,7 @@
 #include <string>
 #include "edm_constants.h"
 #include "edm_errors.h"
+#include "virtual_app_install_result.h"
 
 namespace OHOS {
 namespace EDM {
@@ -32,6 +33,23 @@ public:
     }
 
     virtual ErrCode ReportKeyEvent(const std::string &adminName, int32_t userId, const std::string &keyEvent)
+    {
+        return ERR_OK;
+    }
+
+    /**
+     * @brief Notify the admin extension that a virtual app installation finished, the notification is
+     *        relayed to the JS callback onVirtualAppInstallResult(bundleName, accountId, result).
+     *        When the installation failed and result.errMsg is not empty, errMsg replaces
+     *        result.message of the JS callback.
+     * @param adminName Package name of the admin which initiated the virtual app installation.
+     * @param userId OS account id where the admin resides.
+     * @param installResult Installation result reported by the plugin, see VirtualAppInstallResult;
+     *        errMsg is truncated to EdmConstants::VIRTUAL_INSTALL_ERR_MSG_MAX_SIZE bytes.
+     * @return ERR_OK on success, other error codes on failure.
+     */
+    virtual ErrCode NotifyVirtualAppInstallResult(const std::string &adminName, int32_t userId,
+        const VirtualAppInstallResult &installResult)
     {
         return ERR_OK;
     }

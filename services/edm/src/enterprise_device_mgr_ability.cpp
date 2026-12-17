@@ -3321,7 +3321,7 @@ ErrCode EnterpriseDeviceMgrAbility::CheckConnectCallerPermission(std::string &bu
     }
     auto tokenId = IPCSkeleton::GetCallingTokenID();
     if (!GetPermissionChecker()->VerifyCallingPermission(
-        tokenId, EdmPermission::PERMISSION_ENTERPRISE_SET_ACCOUNT_POLICY)) {
+        tokenId, EdmPermission::PERMISSION_ENTERPRISE_INTERACT_ACROSS_LOCAL_ACCOUNTS)) {
         EDMLOGE("permission denied: %{public}s", bundleName.c_str());
         return EdmReturnErrCode::PERMISSION_DENIED;
     }

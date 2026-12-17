@@ -16,10 +16,13 @@
 #include "virtual_manager_addon.h"
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "edm_errors.h"
 #include "edm_log.h"
+#include "edm_utils.h"
 #include "napi_edm_adapter.h"
 
 using namespace OHOS::EDM;
@@ -36,6 +39,7 @@ napi_value VirtualManagerAddon::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("addDisallowedUninstallApps", AddDisallowedUninstallApps),
         DECLARE_NAPI_FUNCTION("removeDisallowedUninstallApps", RemoveDisallowedUninstallApps),
         DECLARE_NAPI_FUNCTION("getDisallowedUninstallApps", GetDisallowedUninstallApps),
+        DECLARE_NAPI_FUNCTION("installVirtualApp", InstallVirtualApp),
         DECLARE_NAPI_FUNCTION("addDisallowedRunningApps", AddDisallowedRunningApps),
         DECLARE_NAPI_FUNCTION("removeDisallowedRunningApps", RemoveDisallowedRunningApps),
         DECLARE_NAPI_FUNCTION("getDisallowedRunningApps", GetDisallowedRunningApps),
@@ -322,6 +326,101 @@ int32_t VirtualManagerAddon::ParsePackageNameArray(napi_env env, std::vector<std
         EdmUtils::ClearString(packageName);
     }
     return ERR_OK;
+}
+
+OHOS::ErrCode VirtualManagerAddon::ParseFilePathArray(napi_env env, napi_value arg,
+    std::vector<std::string> &filePaths)
+{
+    bool isArray = false;
+    if (napi_is_array(env, arg, &isArray) != napi_ok || !isArray) {
+        EDMLOGE("VirtualManagerAddon::ParseFilePathArray filePaths is not an array");
+        return EdmReturnErrCode::INVALID_PATH;
+    }
+    uint32_t arrayLength = 0;
+    if (napi_get_array_length(env, arg, &arrayLength) != napi_ok || arrayLength == 0) {
+        EDMLOGE("VirtualManagerAddon::ParseFilePathArray filePaths is empty or get length failed");
+        return EdmReturnErrCode::INVALID_PATH;
+    }
+    if (arrayLength > EdmConstants::VIRTUAL_INSTALL_APPS_MAX_SIZE) {
+        EDMLOGE("VirtualManagerAddon::ParseFilePathArray arrayLength=%{public}u is too large", arrayLength);
+        return EdmReturnErrCode::INSTALL_APP_PACKAGE_NUMBER_UPPER_LIMIT;
+    }
+    for (uint32_t i = 0; i < arrayLength; i++) {
+        napi_value value = nullptr;
+        napi_valuetype valueType = napi_undefined;
+        if (napi_get_element(env, arg, i, &value) != napi_ok ||
+            napi_typeof(env, value, &valueType) != napi_ok || valueType != napi_string) {
+            EDMLOGE("VirtualManagerAddon::ParseFilePathArray element is not a string, index=%{public}u", i);
+            return EdmReturnErrCode::INVALID_PATH;
+        }
+        size_t bufferSize = 0;
+        if (napi_get_value_string_utf8(env, value, nullptr, 0, &bufferSize) != napi_ok || bufferSize == 0) {
+            EDMLOGE("VirtualManagerAddon::ParseFilePathArray filePath is empty or get length failed, "
+                "index=%{public}u", i);
+            return EdmReturnErrCode::INVALID_PATH;
+        }
+        std::string filePath;
+        filePath.resize(bufferSize);
+        size_t copiedSize = 0;
+        if (napi_get_value_string_utf8(env, value, filePath.data(), bufferSize + 1, &copiedSize) != napi_ok) {
+            EDMLOGE("VirtualManagerAddon::ParseFilePathArray get filePath failed, index=%{public}u", i);
+            return EdmReturnErrCode::INVALID_PATH;
+        }
+        filePaths.push_back(filePath);
+        EdmUtils::ClearString(filePath);
+    }
+    return ERR_OK;
+}
+
+napi_value VirtualManagerAddon::InstallVirtualApp(napi_env env, napi_callback_info info)
+{
+    EDMLOGI("NAPI_InstallVirtualApp called");
+    size_t argc = ARGS_SIZE_TWO;
+    napi_value argv[ARGS_SIZE_TWO] = {nullptr};
+    NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr));
+    ASSERT_AND_THROW_PARAM_ERROR_BY_TYPE(env, argc >= ARGS_SIZE_TWO, "parameter count error", ErrcodeType::NUMBER);
+    auto asyncCallbackInfo = new (std::nothrow) AsyncVirtualInstallCallbackInfo();
+    if (asyncCallbackInfo == nullptr) {
+        EDMLOGE("VirtualManagerAddon::InstallVirtualApp allocate callback info failed");
+        return NapiThrowErrorAsync(env, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    }
+    std::unique_ptr<AsyncVirtualInstallCallbackInfo> callbackPtr{asyncCallbackInfo};
+    asyncCallbackInfo->errcodeType = ErrcodeType::NUMBER;
+    OHOS::ErrCode parseRet = ParseFilePathArray(env, argv[ARR_INDEX_ZERO], asyncCallbackInfo->filePaths);
+    if (FAILED(parseRet)) {
+        return NapiThrowErrorAsync(env, parseRet);
+    }
+    int32_t accountId = EdmConstants::DEFAULT_USER_ID;
+    if (napi_get_value_int32(env, argv[ARR_INDEX_ONE], &accountId) != napi_ok) {
+        EDMLOGE("VirtualManagerAddon::InstallVirtualApp account param is not a valid number");
+        return NapiThrowErrorAsync(env, EdmReturnErrCode::PARAM_ERROR);
+    }
+    asyncCallbackInfo->accountId = accountId;
+    napi_value asyncWorkReturn = HandleAsyncWork(env, asyncCallbackInfo, "NativeInstallVirtualApp",
+        NativeInstallVirtualApp, NativeVoidCallbackComplete);
+    callbackPtr.release();
+    return asyncWorkReturn;
+}
+
+void VirtualManagerAddon::NativeInstallVirtualApp(napi_env env, void *data)
+{
+    EDMLOGI("VirtualManagerAddon::NativeInstallVirtualApp called");
+    if (data == nullptr) {
+        EDMLOGE("VirtualManagerAddon::NativeInstallVirtualApp data is nullptr");
+        return;
+    }
+    auto asyncCallbackInfo = static_cast<AsyncVirtualInstallCallbackInfo *>(data);
+    auto virtualManagerProxy = VirtualManagerProxy::GetVirtualManagerProxy();
+    if (virtualManagerProxy == nullptr) {
+        EDMLOGE("VirtualManagerAddon::NativeInstallVirtualApp can not get VirtualManagerProxy");
+        asyncCallbackInfo->ret = EdmReturnErrCode::EXECUTE_TIME_OUT;
+        return;
+    }
+    asyncCallbackInfo->ret = virtualManagerProxy->InstallVirtualApp(asyncCallbackInfo->filePaths,
+        asyncCallbackInfo->accountId);
+    if (FAILED(asyncCallbackInfo->ret)) {
+        EDMLOGE("VirtualManagerAddon::NativeInstallVirtualApp failed, ret=%{public}d", asyncCallbackInfo->ret);
+    }
 }
 
 static napi_module g_virtualManagerModule = {

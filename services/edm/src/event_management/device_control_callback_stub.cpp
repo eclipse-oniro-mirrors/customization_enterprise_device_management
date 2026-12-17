@@ -15,6 +15,10 @@
 
 #include "device_control_callback_stub.h"
 
+#include <ipc_skeleton.h>
+
+#include "edm_access_token_manager_impl.h"
+#include "edm_constants.h"
 #include "edm_errors.h"
 #include "edm_log.h"
 #include "usb_device.h"
@@ -27,11 +31,34 @@ DeviceControlCallbackStub::DeviceControlCallbackStub(UsbDeviceControlEventAdapte
 {
 }
 
+bool DeviceControlCallbackStub::IsNativeCaller() const
+{
+    return EdmAccessTokenManagerImpl().IsNativeCall();
+}
+
+int32_t DeviceControlCallbackStub::GetCallerUid() const
+{
+    return IPCSkeleton::GetCallingUid();
+}
+
 int DeviceControlCallbackStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
     MessageOption &option)
 {
+    auto remoteDescriptor = data.ReadInterfaceToken();
+    if (GetDescriptor() != remoteDescriptor) {
+        EDMLOGE("DeviceControlCallbackStub::OnRemoteRequest failed, descriptor is not matched!");
+        return EdmReturnErrCode::PARAM_ERROR;
+    }
     if (code != USB_DEVICE_CONTROL_EVENT_CODE) {
         return IPCObjectStub::OnRemoteRequest(code, data, reply, option);
+    }
+    if (!IsNativeCaller()) {
+        EDMLOGE("DeviceControlCallbackStub::OnRemoteRequest failed, caller tokenType is not matched");
+        return EdmReturnErrCode::PERMISSION_DENIED;
+    }
+    if (GetCallerUid() != EdmConstants::USB_SERVICE_UID) {
+        EDMLOGE("DeviceControlCallbackStub::OnRemoteRequest failed, caller uid is not matched");
+        return EdmReturnErrCode::PERMISSION_DENIED;
     }
     USB::UsbDevice *device = USB::UsbDevice::Unmarshalling(data);
     if (device == nullptr) {

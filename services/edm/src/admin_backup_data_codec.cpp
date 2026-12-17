@@ -229,8 +229,25 @@ void WriteErrorInfo(cJSON *resultInfo, uint32_t errorCode, const std::string &er
     cJSON_AddItemToArray(resultInfo, obj);
 }
 
-void WriteCountInfo(cJSON *resultInfo, int32_t successCount, int32_t duplicateCount, int32_t failedCount,
-    const std::vector<std::string> &details)
+void WriteSkippedInfo(cJSON *resultInfo, int32_t skippedCount)
+{
+    cJSON *obj = cJSON_CreateObject();
+    if (obj == nullptr) {
+        return;
+    }
+    cJSON_AddStringToObject(obj, "type", "SkippedInfo");
+    // Keep BACKUP_PARTIAL_FAILED(9200035) in the result for log traceability; the overall
+    // result stays "0" because skipped items are non-blocking and not counted as failures.
+    cJSON_AddStringToObject(obj, "errorCode",
+        std::to_string(EdmReturnErrCode::BACKUP_PARTIAL_FAILED).c_str());
+    cJSON_AddStringToObject(obj, "errorInfo",
+        BackupErrorMapper::GetErrorMessage(EdmReturnErrCode::BACKUP_PARTIAL_FAILED).c_str());
+    cJSON_AddNumberToObject(obj, "skippedCount", skippedCount);
+    cJSON_AddItemToArray(resultInfo, obj);
+}
+
+void WriteCountInfo(cJSON *resultInfo, int32_t successCount, int32_t duplicateCount, int32_t skippedCount,
+    int32_t failedCount, const std::vector<std::string> &details)
 {
     cJSON *obj = cJSON_CreateObject();
     if (obj == nullptr) {
@@ -248,6 +265,7 @@ void WriteCountInfo(cJSON *resultInfo, int32_t successCount, int32_t duplicateCo
     cJSON_AddStringToObject(info, "backupInfo", "edmAdmin");
     cJSON_AddNumberToObject(info, "successCount", successCount);
     cJSON_AddNumberToObject(info, "duplicateCount", duplicateCount);
+    cJSON_AddNumberToObject(info, "skippedCount", skippedCount);
     cJSON_AddNumberToObject(info, "failedCount", failedCount);
     cJSON *detailArr = cJSON_CreateArray();
     if (detailArr != nullptr) {
@@ -297,7 +315,7 @@ std::vector<std::string> CollectFailDetails(const RestoreSummary &summary)
 {
     std::vector<std::string> failDetails;
     for (const auto &item : summary.details) {
-        if (item.errorCode != 0) {
+        if (!item.skipped && item.errorCode != 0) {
             failDetails.push_back(item.bundleName + ": " + std::to_string(item.errorCode));
         }
     }
@@ -352,7 +370,7 @@ std::string AdminBackupDataCodec::SerializeBackupResult(const BackupResult &resu
     // 备份为整体操作：任一步失败即整体失败，仅 ErrorInfo；成功时附 CountInfo
     WriteErrorInfo(resultInfo, static_cast<uint32_t>(result.errorCode), result.errorInfo);
     if (result.errorCode == 0) {
-        WriteCountInfo(resultInfo, result.adminCount, 0, 0, {});
+        WriteCountInfo(resultInfo, result.adminCount, 0, 0, 0, {});
     }
     return PrintResultInfo(root);
 }
@@ -367,7 +385,10 @@ std::string AdminBackupDataCodec::SerializeRestoreSummary(const RestoreSummary &
     bool partial = summary.failed > 0;
     uint32_t overall = partial ? EdmReturnErrCode::BACKUP_PARTIAL_FAILED : 0;
     WriteErrorInfo(resultInfo, overall, partial ? BackupErrorMapper::GetErrorMessage(overall) : summary.errorInfo);
-    WriteCountInfo(resultInfo, summary.succeeded, summary.duplicateCount, summary.failed,
+    if (!partial && summary.skipped > 0) {
+        WriteSkippedInfo(resultInfo, summary.skipped);
+    }
+    WriteCountInfo(resultInfo, summary.succeeded, summary.duplicateCount, summary.skipped, summary.failed,
         CollectFailDetails(summary));
     WriteRestoreDetail(resultInfo, summary.details);
     return PrintResultInfo(root);

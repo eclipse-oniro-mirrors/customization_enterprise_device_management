@@ -237,6 +237,31 @@ HWTEST_F(PasswordLastChangedTimePluginTest, TestOnGetPolicyAccountNotExists, Tes
     int32_t replyRet = reply.ReadInt32();
     ASSERT_EQ(replyRet, EdmReturnErrCode::UID_INVALID);
 }
+
+/**
+ * @tc.name: TestOnGetPolicyAccountExistsCheckError
+ * @tc.desc: Test OnGetPolicy returns UID_INVALID when CallIsOsAccountExists returns a failure error code,
+ *     even though isExist is true (FAILED(ret) short-circuit in the condition).
+ * @tc.type: FUNC
+ */
+HWTEST_F(PasswordLastChangedTimePluginTest, TestOnGetPolicyAccountExistsCheckError, TestSize.Level1)
+{
+    PasswordLastChangedTimePluginMock plugin;
+    plugin.isAccountExistResult = EdmReturnErrCode::EXECUTE_TIME_OUT;
+    plugin.isAccountExist = true;
+    std::string policyData;
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInt32(DEFAULT_USER_ID);
+    ErrCode ret = plugin.OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::UID_INVALID);
+    ASSERT_EQ(plugin.existsCallCount, 1);
+    ASSERT_EQ(plugin.lastExistsAccountId, DEFAULT_USER_ID);
+    ASSERT_EQ(plugin.callCount, 0);
+    reply.RewindRead(0);
+    int32_t replyRet = reply.ReadInt32();
+    ASSERT_EQ(replyRet, EdmReturnErrCode::UID_INVALID);
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

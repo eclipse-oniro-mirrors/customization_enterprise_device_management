@@ -60,6 +60,7 @@ ohos_unittest("EdmPluginPermissionUnitTest") {
     "hilog:libhilog",
     "relational_store:native_rdb",
     "safwk:system_ability_fwk",
+    "samgr:samgr_proxy",
     "udmf:udmf_client",
   ]
   if (drivers_interface_usb_edm_enable && enterprise_device_management_enable_disk_manager && usb_manager_edm_enable) {

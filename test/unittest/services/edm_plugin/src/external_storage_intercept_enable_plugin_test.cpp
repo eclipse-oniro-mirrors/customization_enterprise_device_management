@@ -201,6 +201,119 @@ HWTEST_F(ExternalStorageInterceptEnablePluginTest, TestCheckConflictPolicyUsbRea
     policyManager->SetPolicy(testAdminName, PolicyName::POLICY_USB_READ_ONLY, "", "", DEFAULT_USER_ID);
     IPolicyManager::policyManagerInstance_ = nullptr;
 }
+/**
+ * @tc.name: TestOnHandlePolicyDoneEnabledTrue
+ * @tc.desc: Test ExternalStorageInterceptEnablePlugin::OnHandlePolicyDone when policy is enabled (true).
+ * @tc.type: FUNC
+ */
+HWTEST_F(ExternalStorageInterceptEnablePluginTest, TestOnHandlePolicyDoneEnabledTrue, TestSize.Level1)
+{
+    const std::string testAdminName = "com.edm.test.demo";
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+
+    ErrCode res = policyManager->SetPolicy(testAdminName,
+        PolicyName::POLICY_EXTERNAL_STORAGE_INTERCEPT_ENABLE,
+        EdmConstants::CONST_TRUE, EdmConstants::CONST_TRUE, DEFAULT_USER_ID);
+    ASSERT_TRUE(res == ERR_OK);
+
+    ExternalStorageInterceptEnablePlugin plugin;
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::EXTERNAL_STORAGE_INTERCEPT_ENABLE);
+    plugin.OnHandlePolicyDone(funcCode, testAdminName, true, DEFAULT_USER_ID);
+
+    policyManager->SetPolicy(testAdminName,
+        PolicyName::POLICY_EXTERNAL_STORAGE_INTERCEPT_ENABLE, "", "", DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyDoneEnabledFalse
+ * @tc.desc: Test ExternalStorageInterceptEnablePlugin::OnHandlePolicyDone when policy is disabled (false).
+ * @tc.type: FUNC
+ */
+HWTEST_F(ExternalStorageInterceptEnablePluginTest, TestOnHandlePolicyDoneEnabledFalse, TestSize.Level1)
+{
+    const std::string testAdminName = "com.edm.test.demo";
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+
+    ErrCode res = policyManager->SetPolicy(testAdminName,
+        PolicyName::POLICY_EXTERNAL_STORAGE_INTERCEPT_ENABLE,
+        EdmConstants::CONST_FALSE, EdmConstants::CONST_FALSE, DEFAULT_USER_ID);
+    ASSERT_TRUE(res == ERR_OK);
+
+    ExternalStorageInterceptEnablePlugin plugin;
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::EXTERNAL_STORAGE_INTERCEPT_ENABLE);
+    plugin.OnHandlePolicyDone(funcCode, testAdminName, false, DEFAULT_USER_ID);
+
+    policyManager->SetPolicy(testAdminName,
+        PolicyName::POLICY_EXTERNAL_STORAGE_INTERCEPT_ENABLE, "", "", DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyDoneEmptyPolicy
+ * @tc.desc: Test ExternalStorageInterceptEnablePlugin::OnHandlePolicyDone when policy is empty.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ExternalStorageInterceptEnablePluginTest, TestOnHandlePolicyDoneEmptyPolicy, TestSize.Level1)
+{
+    const std::string testAdminName = "com.edm.test.demo";
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+
+    ExternalStorageInterceptEnablePlugin plugin;
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::EXTERNAL_STORAGE_INTERCEPT_ENABLE);
+    plugin.OnHandlePolicyDone(funcCode, testAdminName, false, DEFAULT_USER_ID);
+    plugin.OnAdminRemoveDone(testAdminName, "", DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
+/**
+ * @tc.name: TestPluginConstruction
+ * @tc.desc: Test ExternalStorageInterceptEnablePlugin construction and policy code.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ExternalStorageInterceptEnablePluginTest, TestPluginConstruction, TestSize.Level1)
+{
+    auto plugin = std::make_shared<ExternalStorageInterceptEnablePlugin>();
+    ASSERT_TRUE(plugin != nullptr);
+    ASSERT_TRUE(plugin->policyCode_ ==
+        static_cast<uint32_t>(EdmInterfaceCode::EXTERNAL_STORAGE_INTERCEPT_ENABLE));
+    ASSERT_TRUE(plugin->persistParam_ == EdmConstants::PARAM_EDM_ENABLE_EXTERNAL_STORAGE_MOUNT_INTERCEPT);
+}
+
+/**
+ * @tc.name: TestCheckConflictPolicyBothConflicts
+ * @tc.desc: Test CheckConflictPolicy when both disable usb and usb read only disabled are set.
+ * @tc.type: FUNC
+ */
+HWTEST_F(ExternalStorageInterceptEnablePluginTest, TestCheckConflictPolicyBothConflicts, TestSize.Level1)
+{
+    const std::string testAdminName = "com.edm.test.demo";
+    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
+    IPolicyManager::policyManagerInstance_ = policyManager.get();
+
+    ErrCode res1 = policyManager->SetPolicy(testAdminName, PolicyName::POLICY_DISABLE_USB,
+        EdmConstants::CONST_TRUE, EdmConstants::CONST_TRUE, DEFAULT_USER_ID);
+    ASSERT_TRUE(res1 == ERR_OK);
+    ErrCode res2 = policyManager->SetPolicy(testAdminName, PolicyName::POLICY_USB_READ_ONLY,
+        std::to_string(EdmConstants::STORAGE_USB_POLICY_DISABLED),
+        std::to_string(EdmConstants::STORAGE_USB_POLICY_DISABLED), DEFAULT_USER_ID);
+    ASSERT_TRUE(res2 == ERR_OK);
+
+    ExternalStorageInterceptEnablePlugin plugin;
+    ErrCode ret = plugin.CheckConflictPolicy(DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED);
+
+    policyManager->SetPolicy(testAdminName, PolicyName::POLICY_DISABLE_USB, "", "", DEFAULT_USER_ID);
+    policyManager->SetPolicy(testAdminName, PolicyName::POLICY_USB_READ_ONLY, "", "", DEFAULT_USER_ID);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
+
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

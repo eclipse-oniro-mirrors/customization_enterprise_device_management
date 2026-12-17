@@ -24,6 +24,8 @@ namespace EdmConstants {
     constexpr int32_t DECIMAL = 10;
     constexpr uint32_t APPID_MAX_SIZE = 200;
     constexpr uint32_t DISALLOWED_UNINSTALL_APPS_MAX_SIZE = 200;
+    constexpr uint32_t VIRTUAL_INSTALL_APPS_MAX_SIZE = 20;
+    constexpr uint32_t VIRTUAL_INSTALL_ERR_MSG_MAX_SIZE = 1024;
     constexpr int32_t DEFAULT_USER_ID = 100;
     constexpr int32_t SMS_SERVICE_UID = 1001;
     constexpr int32_t BLUETOOTH_SERVICE_UID = 1002;
@@ -48,6 +50,8 @@ namespace EdmConstants {
     constexpr uint32_t ALLOWED_ODD_BURN_USB_DEVICES_MAX_SIZE = 10000;
     constexpr uint32_t ALLOWED_HOTSPOT_CLIENT_LIST_MAX_SIZE = 1000;
     constexpr int32_t DISTRIBUTE_SERVICE_TYPE_COLLABORATION = 0;
+    constexpr int32_t ODD_CONTROL_TYPE_BURN = 0;
+    constexpr int32_t ODD_CONTROL_TYPE_ERASE = 1;
     constexpr uint32_t AUTO_START_APPS_MAX_SIZE = 10;
     constexpr uint32_t KEEP_ALIVE_APPS_MAX_SIZE = 10;
     constexpr uint32_t BLUETOOTH_LIST_MAX_SIZE = 1000;
@@ -387,6 +391,11 @@ enum class TimerOperationType : int32_t {
     RESYNC = 4,
 };
 
+enum class NetworkInterfaceState : int32_t {
+    UP = 0,
+    DOWN = 1,
+};
+
 namespace EdmPermission {
     const char* const PERMISSION_DENIED = "PERMISSION_DENIED";
     // api 9
@@ -520,6 +529,7 @@ namespace PolicyName {
     const char* const POLICY_DISALLOWED_INSTALL_APPS = "disallowed_install_apps";
     const char* const POLICY_ALLOWED_INSTALL_APPS = "allowed_install_apps";
     const char* const POLICY_DISALLOWED_UNINSTALL_APPS = "disallowed_uninstall_apps";
+    const char* const POLICY_VIRTUAL_INSTALL = "virtual_install";
     const char* const POLICY_DISALLOWED_RUNNING_APPS = "disallowed_running_apps";
     const char* const POLICY_DISALLOWED_USB_DEVICES = "disallowed_usb_devices";
     const char* const POLICY_DISALLOWED_PERMISSIVE_USB_DEVICES = "disallowed_permissive_usb_devices";
@@ -640,6 +650,8 @@ namespace PolicyName {
     const char* const POLICY_REMOVE_ALL_NOTIFICATIONS = "remove_all_notifications";
     const char* const POLICY_ENABLED_NOTIFICATION_BUNDLES = "enabled_notification_bundles";
     const char* const POLICY_REMOVE_NOTIFICATION = "remove_notification";
+    const char* const POLICY_ALLOWED_ODD_BURN_APPS = "allowed_odd_burn_apps";
+    const char* const POLICY_ALLOWED_ODD_ERASE_APPS = "allowed_odd_erase_apps";
     // closed-source
     const char* const POLICY_GET_DEVICE_ENCRYPTION_STATUS = "get_device_encryption_status";
     const char* const POLICY_GET_DISPLAY_VERSION = "get_display_version";
@@ -710,6 +722,7 @@ const char* const POLICY_DISABLE_SWITCH_DATACARD = "disable_switch_datacard";
     const char* const POLICY_INSTALL_EXISTED = "install_existed";
     const char* const POLICY_DISALLOW_SAFE_MODE = "disallow_safe_mode";
     const char* const POLICY_NETWORK_INTERFACE_STATE = "network_interface_state";
+    const char* const POLICY_PAD_MODE = "pad_mode";
 } // namespace PolicyName
 } // namespace EDM
 } // namespace OHOS

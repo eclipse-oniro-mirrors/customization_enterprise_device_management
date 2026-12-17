@@ -427,6 +427,28 @@ void JsEnterpriseAdminExtension::OnInhouseAppsInstallStatusChanged(
     handler_->PostTask(task);
 }
 
+void JsEnterpriseAdminExtension::OnVirtualAppInstallResult(const std::string &bundleName, int32_t accountId,
+    int32_t status, const std::string &errMsg)
+{
+    EDMLOGI("JsEnterpriseAdminExtension::OnVirtualAppInstallResult status=%{public}d, errMsgLen=%{public}zu",
+        status, errMsg.size());
+    auto task = [bundleName, accountId, status, errMsg, this]() {
+        auto env = jsRuntime_.GetNapiEnv();
+        napi_handle_scope scope = nullptr;
+        auto napiStatus = napi_open_handle_scope(env, &scope);
+        if (napiStatus != napi_ok || scope == nullptr) {
+            EDMLOGE("OnVirtualAppInstallResult failed to open handle scope, status=%{public}d", napiStatus);
+            return;
+        }
+        napi_value argv[] = { AbilityRuntime::CreateJsValue(env, bundleName),
+                              AbilityRuntime::CreateJsValue(env, accountId),
+                              CreateInstallationResultObject(env, bundleName, status, errMsg) };
+        CallObjectMethod("onVirtualAppInstallResult", argv, JS_NAPI_ARGC_THREE);
+        napi_close_handle_scope(env, scope);
+    };
+    handler_->PostTask(task);
+}
+
 void JsEnterpriseAdminExtension::OnLogCollected(bool isSuccess)
 {
     EDMLOGI("JsEnterpriseAdminExtension::OnLogCollected");
@@ -894,12 +916,15 @@ napi_value JsEnterpriseAdminExtension::CreateUpdateInfoObject(napi_env env, cons
 }
 
 napi_value JsEnterpriseAdminExtension::CreateInstallationResultObject(napi_env env,
-    const std::string &bundleName, int32_t status)
+    const std::string &bundleName, int32_t status, const std::string &errMsg)
 {
     napi_value nInstallationResult = nullptr;
     NAPI_CALL(env, napi_create_object(env, &nInstallationResult));
 
     std::string message = bundleName + (status == 0 ? " installed successfully." : " installed failed.");
+    if (status != 0 && !errMsg.empty()) {
+        message = errMsg;
+    }
     napi_value nMessage = nullptr;
     NAPI_CALL(env, napi_create_string_utf8(env, message.c_str(), NAPI_AUTO_LENGTH, &nMessage));
     NAPI_CALL(env, napi_set_named_property(env, nInstallationResult, "message", nMessage));
