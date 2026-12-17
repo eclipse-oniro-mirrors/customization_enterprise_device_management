@@ -679,6 +679,8 @@ ohos_shared_library("sys_service_plugin") {
   if (enterprise_device_management_support_all) {
     sources += [
       "./src/application_manager/allowed_notification_bundles_plugin.cpp",
+      "./src/application_manager/allowed_odd_burn_apps_plugin.cpp",
+      "./src/application_manager/allowed_odd_erase_apps_plugin.cpp",
       "./src/application_manager/clear_up_application_data_plugin.cpp",
       "./src/application_manager/enabled_notification_bundles_plugin.cpp",
       "./src/application_manager/manage_user_non_stop_apps_plugin.cpp",

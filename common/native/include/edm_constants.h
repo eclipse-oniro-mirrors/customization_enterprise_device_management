@@ -50,6 +50,8 @@ namespace EdmConstants {
     constexpr uint32_t ALLOWED_ODD_BURN_USB_DEVICES_MAX_SIZE = 10000;
     constexpr uint32_t ALLOWED_HOTSPOT_CLIENT_LIST_MAX_SIZE = 1000;
     constexpr int32_t DISTRIBUTE_SERVICE_TYPE_COLLABORATION = 0;
+    constexpr int32_t ODD_CONTROL_TYPE_BURN = 0;
+    constexpr int32_t ODD_CONTROL_TYPE_ERASE = 1;
     constexpr uint32_t AUTO_START_APPS_MAX_SIZE = 10;
     constexpr uint32_t KEEP_ALIVE_APPS_MAX_SIZE = 10;
     constexpr uint32_t BLUETOOTH_LIST_MAX_SIZE = 1000;
@@ -643,6 +645,8 @@ namespace PolicyName {
     const char* const POLICY_REMOVE_ALL_NOTIFICATIONS = "remove_all_notifications";
     const char* const POLICY_ENABLED_NOTIFICATION_BUNDLES = "enabled_notification_bundles";
     const char* const POLICY_REMOVE_NOTIFICATION = "remove_notification";
+    const char* const POLICY_ALLOWED_ODD_BURN_APPS = "allowed_odd_burn_apps";
+    const char* const POLICY_ALLOWED_ODD_ERASE_APPS = "allowed_odd_erase_apps";
     // closed-source
     const char* const POLICY_GET_DEVICE_ENCRYPTION_STATUS = "get_device_encryption_status";
     const char* const POLICY_GET_DISPLAY_VERSION = "get_display_version";

@@ -1000,5 +1000,63 @@ int32_t ApplicationManagerProxy::RemoveNotification(MessageParcel &data)
         EdmInterfaceCode::REMOVE_NOTIFICATION);
     return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicyNew(funcCode, data);
 }
+
+int32_t ApplicationManagerProxy::AddOrRemoveAllowedOddApps(MessageParcel &data, FuncOperateType operateType,
+    EdmInterfaceCode code)
+{
+    EDMLOGD("ApplicationManagerProxy::AddOrRemoveAllowedOddApps");
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW(static_cast<uint32_t>(operateType), code);
+    return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicyNew(funcCode, data);
+}
+
+int32_t ApplicationManagerProxy::GetAllowedOddApps(MessageParcel &data, std::vector<std::string> &apps,
+    EdmInterfaceCode code)
+{
+    EDMLOGD("ApplicationManagerProxy::GetAllowedOddApps");
+    auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
+    MessageParcel reply;
+    int32_t ret = proxy->GetPolicyNew(code, data, reply);
+    if (ret != ERR_OK) {
+        EDMLOGE("EnterpriseDeviceMgrProxy:GetPolicyNew fail. %{public}d", ret);
+        return ret;
+    }
+    reply.ReadStringVector(&apps);
+    return ERR_OK;
+}
+
+bool ApplicationManagerProxy::IsAllowedOddApp(int32_t controlType, const std::string &appIdentifier)
+{
+    EDMLOGI("ApplicationManagerProxy::IsAllowedOddApp controlType=%{public}d", controlType);
+    if (controlType != EdmConstants::ODD_CONTROL_TYPE_BURN && controlType != EdmConstants::ODD_CONTROL_TYPE_ERASE) {
+        EDMLOGE("ApplicationManagerProxy::IsAllowedOddApp invalid controlType");
+        return false;
+    }
+    auto proxy = EnterpriseDeviceMgrProxy::GetInstance();
+    if (proxy == nullptr) {
+        EDMLOGE("can not get EnterpriseDeviceMgrProxy");
+        return false;
+    }
+    if (!proxy->IsEdmEnabled()) {
+        EDMLOGI("The device is not under control.");
+        return true;
+    }
+    EdmInterfaceCode code = controlType == EdmConstants::ODD_CONTROL_TYPE_BURN ?
+        EdmInterfaceCode::ALLOWED_ODD_BURN_APPS : EdmInterfaceCode::ALLOWED_ODD_ERASE_APPS;
+    MessageParcel data;
+    MessageParcel reply;
+    data.WriteInterfaceToken(DESCRIPTOR);
+    data.WriteInt32(DEFAULT_USER_ID);
+    data.WriteInt32(static_cast<int32_t>(QueryPolicy::ALL));
+    int32_t ret = proxy->GetPolicyNew(code, data, reply);
+    if (ret != ERR_OK) {
+        EDMLOGW("ApplicationManagerProxy:IsAllowedOddApp GetPolicyNew fail. %{public}d", ret);
+        return false;
+    }
+    std::vector<std::string> apps;
+    reply.ReadStringVector(&apps);
+    bool isAllowed = apps.empty() || std::find(apps.begin(), apps.end(), appIdentifier) != apps.end();
+    EDMLOGI("ApplicationManagerProxy:IsAllowedOddApp result=%{public}d", isAllowed);
+    return isAllowed;
+}
 } // namespace EDM
 } // namespace OHOS
