@@ -457,7 +457,6 @@ HWTEST_F(TelephonySmsPolicyPluginTest, TestIsTrustBlockConflictNoConflict, TestS
     ASSERT_FALSE(result);
     result = plugin->IsTrustBlockConflict("outgoing", static_cast<int32_t>(PolicyFlag::BLOCK_LIST), mergePolicies);
     ASSERT_FALSE(result);
->>>>>>> master
 }
 } // namespace TEST
 } // namespace EDM
