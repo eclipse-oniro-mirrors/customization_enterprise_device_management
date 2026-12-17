@@ -34,6 +34,8 @@
 
 namespace OHOS {
 namespace EDM {
+class IPlugin;
+
 class DisallowedRunningAppsInstallRecovery {
 public:
     using OsAccountMgrProvider = std::function<std::shared_ptr<IEdmOsAccountManager>()>;
@@ -58,6 +60,8 @@ private:
 
     std::shared_ptr<AppExecFwk::EventHandler> GetOrCreateEventHandlerLocked();
     void ExecuteTask(const std::string &bundleName, int32_t userId);
+    ErrCode ReplayLocked(const std::shared_ptr<IPlugin> &plugin, uint32_t funcCode,
+        const std::string &bundleName, int32_t userId);
     void CleanPolicyOnReplayFailed(const std::string &policyName, const std::string &bundleName, int32_t userId);
 
     std::mutex mutex_;

@@ -766,6 +766,24 @@ ErrCode PluginManager::GetPolicy(uint32_t funcCode, const std::string &bundleNam
 }
 
 // LCOV_EXCL_START
+namespace {
+ErrCode DeleteAdminPolicyOnRemove(const std::string &adminName, const std::string &policyName,
+    const std::string &mergedPolicyData, int32_t userId)
+{
+    std::unordered_map<std::string, std::string> adminListMap;
+    ErrCode ret = PolicyManager::GetInstance()->GetAdminByPolicyName(policyName, adminListMap, userId);
+    ErrCode setRet = ((ret == ERR_EDM_POLICY_NOT_FOUND) || adminListMap.empty()) ?
+        PolicyManager::GetInstance()->SetPolicy("", policyName, "", "", userId) :
+        PolicyManager::GetInstance()->SetPolicy(adminName, policyName, "", mergedPolicyData, userId);
+    if (FAILED(setRet)) {
+        EDMLOGW("RemoveAdminItem: DeleteAdminPolicy failed, admin:%{public}s, policy:%{public}s, res:%{public}d.",
+            adminName.c_str(), policyName.c_str(), ret);
+        return ERR_EDM_DEL_ADMIN_FAILED;
+    }
+    return ERR_OK;
+}
+} // namespace
+
 ErrCode PluginManager::RemoveAdminItem(const std::string &adminName, const std::string &policyName,
     const std::string &policyValue, int32_t userId)
 {
@@ -794,28 +812,15 @@ ErrCode PluginManager::RemoveAdminItem(const std::string &adminName, const std::
         EDMLOGW("RemoveAdminItem: OnAdminRemove failed, admin:%{public}s, value:%{public}s, res:%{public}d.",
             adminName.c_str(), policyValue.c_str(), ret);
     }
-    if (plugin->NeedSavePolicy()) {
-        ErrCode setRet = ERR_OK;
-        std::unordered_map<std::string, std::string> adminListMap;
-        ret = PolicyManager::GetInstance()->GetAdminByPolicyName(policyName, adminListMap, userId);
-        if ((ret == ERR_EDM_POLICY_NOT_FOUND) || adminListMap.empty()) {
-            setRet = PolicyManager::GetInstance()->SetPolicy("", policyName, "", "", userId);
-        } else {
-            setRet = PolicyManager::GetInstance()->SetPolicy(adminName, policyName, "", mergedPolicyData, userId);
-        }
-
-        if (FAILED(setRet)) {
-            EDMLOGW("RemoveAdminItem: DeleteAdminPolicy failed, admin:%{public}s, policy:%{public}s, res:%{public}d.",
-                adminName.c_str(), policyName.c_str(), ret);
-            return ERR_EDM_DEL_ADMIN_FAILED;
-        }
+    if (plugin->NeedSavePolicy() &&
+        FAILED(DeleteAdminPolicyOnRemove(adminName, policyName, mergedPolicyData, userId))) {
+        return ERR_EDM_DEL_ADMIN_FAILED;
     }
     plugin->OnAdminRemoveDone(adminName, policyValue, userId);
     std::string currentMerge;
     PolicyManager::GetInstance()->GetPolicy("", policyName, currentMerge, userId);
     if (currentMerge.empty()) {
-        EDMLOGI("RemoveAdminItem: policy fully removed, unsubscribe events for %{public}s",
-            policyName.c_str());
+        EDMLOGI("RemoveAdminItem: policy fully removed, unsubscribe events for %{public}s", policyName.c_str());
         plugin->UnsubscribeEvent();
     }
     return ERR_OK;
