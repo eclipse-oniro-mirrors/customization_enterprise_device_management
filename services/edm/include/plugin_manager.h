@@ -18,6 +18,7 @@
 
 #include <chrono>
 #include <condition_variable>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -66,6 +67,8 @@ public:
         int32_t userId);
     ErrCode RemoveAdminItem(const std::string &adminName, const std::string &policyName, const std::string &policyValue,
         int32_t userId);
+    ErrCode ExecuteWithPolicyLock(uint32_t funcCode,
+        const std::function<ErrCode(const std::shared_ptr<IPlugin> &plugin)> &task);
     void CallOnOtherServiceStart(uint32_t interfaceCode, int32_t systemAbilityId);
     void CallOnHandlePolicy(uint32_t funcCode, const std::string &adminName,
         MessageParcel &data, int32_t userId);

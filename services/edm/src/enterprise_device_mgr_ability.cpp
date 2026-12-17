@@ -78,6 +78,7 @@
 #include "edm_sys_manager.h"
 #include "edm_timer_manager.h"
 #include "delay_unload_manager.h"
+#include "disallowed_running_apps_install_recovery.h"
 #include "admin_manager.h"
 #ifdef FEATURE_PHONE_PAD_ONLY
 #include "system_timer_manager.h"
@@ -879,6 +880,7 @@ void EnterpriseDeviceMgrAbility::OnCommonEventServiceStart()
             agCommonEventList[1], agCommonEventList[AG_PERMISSION_INDEX]));
         EDMLOGI("OnCommonEventServiceStart subscribe ag events success");
     }
+    DisallowedRunningAppsInstallRecovery::GetInstance().Start([this]() { return GetOsAccountMgr(); });
 #ifndef EDM_FUZZ_TEST
     MdmEventRelayer::GetInstance().RestoreAdminSubscriptions();
     PluginEventRouter::GetInstance().RestorePluginSubscriptions();
@@ -952,6 +954,7 @@ void EnterpriseDeviceMgrAbility::OnRemoveSystemAbility(int32_t systemAbilityId, 
 void EnterpriseDeviceMgrAbility::OnStop()
 {
     DelayUnloadManager::GetInstance()->CancelDelayUnload();
+    DisallowedRunningAppsInstallRecovery::GetInstance().Stop();
     PluginManager::GetInstance()->NotifyUnloadAllPlugin();
 }
 

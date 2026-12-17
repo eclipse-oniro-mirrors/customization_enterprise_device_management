@@ -38,6 +38,7 @@ enum class ConflictGroupId {
     GROUP_UPDATE_POLICY = 12,
     GROUP_CONTROL_NOTIFICATION_CENTER = 13,
     GROUP_VIRTUAL_APPS = 14,
+    GROUP_DISALLOWED_RUNNING_VIRTUAL_APPS = 15,
     END
 };
 
@@ -62,6 +63,7 @@ private:
     void RegisterConflictGroupUpdatePolicy();
     void RegisterConflictGroupControlNotificationCenter();
     void RegisterConflictGroupVirtualApps();
+    void RegisterConflictGroupDisallowedRunningVirtualApps();
     std::unordered_map<uint32_t, int32_t> policyToGroup_;
 };
 } // namespace EDM

@@ -36,7 +36,9 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <climits>
+#include <condition_variable>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -47,6 +49,8 @@
 #define private public
 #define protected public
 #include "basic_array_string_plugin.h"
+#include "disallowed_running_apps_install_recovery.h"
+#include "edm_rdb_data_manager.h"
 #include "enterprise_device_mgr_ability.h"
 #include "ipolicy_query.h"
 #include "permission_checker.h"
@@ -56,7 +60,9 @@
 
 #include "admin_manager.h"
 #include "array_string_serializer.h"
+#include "bundle_constants.h"
 #include "byod_admin.h"
+#include "common_event_data.h"
 #include "conflict_group_registry.h"
 #include "delay_unload_manager.h"
 #include "disallowed_running_apps_plugin.h"
@@ -68,6 +74,7 @@
 #include "edm_errors.h"
 #include "edm_ipc_interface_code.h"
 #include "edm_os_account_manager_impl_mock.h"
+#include "edm_rdb_filed_const.h"
 #include "enterprise_device_mgr_ability_mock.h"
 #include "external_manager_factory_mock.h"
 #include "func_code.h"
@@ -76,6 +83,7 @@
 #include "policy_manager.h"
 #include "policy_query_config_table.h"
 #include "policy_query_factory.h"
+#include "replace_execute_strategy.h"
 #include "super_device_admin.h"
 #include "utils.h"
 
@@ -146,6 +154,260 @@ std::string SerializeApps(const std::vector<std::string> &apps)
     std::string policyData;
     ArrayStringSerializer::GetInstance()->Serialize(apps, policyData);
     return policyData;
+}
+
+struct RunningAppsReplayCall {
+    uint32_t funcCode = 0;
+    int32_t userId = -1;
+    bool readOk = false;
+    std::vector<std::string> bundles;
+    std::string inputPolicyData;
+    std::string inputMergePolicyData;
+    size_t remainingBytes = 0;
+};
+
+/*
+ * 模拟厂商 REPLACE 扩展：通过真实的 ReplaceExecuteStrategy 被调用，记录入参并可注入成功、失败、
+ * 返回成功但结果不含目标包、以及阻塞执行等行为。
+ */
+class RunningAppsExtensionSimulator : public IPlugin {
+public:
+    enum class ResultMode {
+        SUCCESS,
+        FAIL,
+        SUCCESS_WITHOUT_BUNDLE,
+    };
+
+    RunningAppsExtensionSimulator()
+    {
+        SetPluginType(IPlugin::PluginType::EXTENSION);
+        SetBasicPluginCode(EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
+    }
+
+    void SetResultMode(ResultMode mode)
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        mode_ = mode;
+    }
+
+    void BlockNextCall()
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        blockNext_ = true;
+        blocked_ = false;
+        release_ = false;
+    }
+
+    bool WaitUntilBlocked(int timeoutMs = 5000)
+    {
+        std::unique_lock<std::mutex> lock(mutex_);
+        return blockedCv_.wait_for(lock, std::chrono::milliseconds(timeoutMs), [this]() { return blocked_; });
+    }
+
+    void ReleaseBlock()
+    {
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            release_ = true;
+        }
+        releaseCv_.notify_all();
+    }
+
+    std::vector<RunningAppsReplayCall> GetCalls()
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return calls_;
+    }
+
+    size_t GetCallCount()
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return calls_.size();
+    }
+
+    ErrCode OnHandlePolicy(std::uint32_t funcCode, MessageParcel &data, MessageParcel &reply,
+        HandlePolicyData &policyData, int32_t userId) override
+    {
+        (void)reply;
+        RunningAppsReplayCall call;
+        call.funcCode = funcCode;
+        call.userId = userId;
+        call.inputPolicyData = policyData.policyData;
+        call.inputMergePolicyData = policyData.mergePolicyData;
+        call.readOk = data.ReadStringVector(&call.bundles);
+        call.remainingBytes = data.GetReadableBytes();
+        ResultMode mode;
+        ErrCode returnCode;
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            calls_.push_back(call);
+            if (blockNext_) {
+                blockNext_ = false;
+                blocked_ = true;
+                blockedCv_.notify_all();
+                releaseCv_.wait(lock, [this]() { return release_; });
+            }
+            mode = mode_;
+            returnCode = returnCode_;
+        }
+        if (mode == ResultMode::SUCCESS) {
+            std::vector<std::string> result;
+            if (call.readOk) {
+                result = SortedUnique(call.bundles);
+            }
+            if (!result.empty()) {
+                std::string serialized = SerializeApps(result);
+                policyData.policyData = serialized;
+                policyData.mergePolicyData = serialized;
+                policyData.isChanged = true;
+            }
+            return ERR_OK;
+        }
+        if (mode == ResultMode::SUCCESS_WITHOUT_BUNDLE) {
+            std::string other = SerializeApps({std::string("com.edm.running.other")});
+            policyData.policyData = other;
+            policyData.mergePolicyData = other;
+            policyData.isChanged = true;
+            return ERR_OK;
+        }
+        return returnCode;
+    }
+
+private:
+    std::mutex mutex_;
+    std::condition_variable blockedCv_;
+    std::condition_variable releaseCv_;
+    std::vector<RunningAppsReplayCall> calls_;
+    ResultMode mode_ = ResultMode::SUCCESS;
+    ErrCode returnCode_ = ERR_EDM_HANDLE_POLICY_FAILED;
+    bool blockNext_ = false;
+    bool blocked_ = false;
+    bool release_ = false;
+};
+
+class FailingWriteRdbStore : public NativeRdb::RdbStore {
+public:
+    enum class FailMode {
+        ALL,
+        COMBINED_ONLY,
+    };
+
+    explicit FailingWriteRdbStore(std::shared_ptr<NativeRdb::RdbStore> delegate,
+        FailMode mode = FailMode::ALL)
+        : delegate_(std::move(delegate)), mode_(mode)
+    {}
+
+    ~FailingWriteRdbStore() override = default;
+
+    int InsertWithConflictResolution(int64_t &outRowId, const std::string &table,
+        const Row &row, Resolution resolution) override
+    {
+        if (ShouldFail(table)) {
+            (void)outRowId;
+            (void)row;
+            (void)resolution;
+            writeAttempts_.fetch_add(1);
+            return NativeRdb::E_ERROR;
+        }
+        return delegate_ == nullptr ? NativeRdb::E_ERROR :
+            delegate_->InsertWithConflictResolution(outRowId, table, row, resolution);
+    }
+
+    int Update(int &changedRows, const Row &row,
+        const NativeRdb::AbsRdbPredicates &predicates) override
+    {
+        if (ShouldFail(predicates.GetTableName())) {
+            (void)changedRows;
+            (void)row;
+            writeAttempts_.fetch_add(1);
+            return NativeRdb::E_ERROR;
+        }
+        return delegate_ == nullptr ? NativeRdb::E_ERROR : delegate_->Update(changedRows, row, predicates);
+    }
+
+    int Delete(int &deletedRows, const NativeRdb::AbsRdbPredicates &predicates) override
+    {
+        if (ShouldFail(predicates.GetTableName())) {
+            (void)deletedRows;
+            writeAttempts_.fetch_add(1);
+            return NativeRdb::E_ERROR;
+        }
+        return delegate_ == nullptr ? NativeRdb::E_ERROR : delegate_->Delete(deletedRows, predicates);
+    }
+
+    int GetVersion(int &version) override
+    {
+        return delegate_ == nullptr ? NativeRdb::E_ERROR : delegate_->GetVersion(version);
+    }
+
+    int SetVersion(int version) override
+    {
+        (void)version;
+        return NativeRdb::E_ERROR;
+    }
+
+    std::shared_ptr<NativeRdb::AbsSharedResultSet> Query(const NativeRdb::AbsRdbPredicates &predicates,
+        const Fields &columns = {}) override
+    {
+        return delegate_ == nullptr ? nullptr : delegate_->Query(predicates, columns);
+    }
+
+    int GetWriteAttempts() const
+    {
+        return writeAttempts_.load();
+    }
+
+private:
+    bool ShouldFail(const std::string &table) const
+    {
+        if (mode_ == FailMode::ALL) {
+            return true;
+        }
+        return table == EdmRdbFiledConst::DEVICE_COMBINED_POLICIES_RDB_TABLE_NAME;
+    }
+
+    std::shared_ptr<NativeRdb::RdbStore> delegate_;
+    FailMode mode_ = FailMode::ALL;
+    std::atomic<int> writeAttempts_{0};
+};
+
+class ScopedRdbStoreReplace {
+public:
+    explicit ScopedRdbStoreReplace(std::shared_ptr<NativeRdb::RdbStore> store)
+        : original_(EdmRdbDataManager::rdbStore_)
+    {
+        EdmRdbDataManager::rdbStore_ = std::move(store);
+    }
+
+    ~ScopedRdbStoreReplace()
+    {
+        EdmRdbDataManager::rdbStore_ = original_;
+    }
+
+private:
+    std::shared_ptr<NativeRdb::RdbStore> original_;
+};
+
+EventFwk::CommonEventData MakeBundleAddedEvent(const std::string &elementBundle,
+    const std::string &paramBundle, int32_t userId, bool includeUserId = true,
+    int32_t appIndex = 0, bool includeAppIndex = false)
+{
+    AAFwk::Want want;
+    if (!elementBundle.empty()) {
+        want.SetElementName(elementBundle, "EdmRunningAppsTestAbility");
+    }
+    if (!paramBundle.empty()) {
+        want.SetParam("bundleName", paramBundle);
+    }
+    if (includeUserId) {
+        want.SetParam(AppExecFwk::Constants::USER_ID, userId);
+    }
+    if (includeAppIndex) {
+        want.SetParam(AppExecFwk::Constants::APP_INDEX, appIndex);
+    }
+    EventFwk::CommonEventData data;
+    data.SetWant(want);
+    return data;
 }
 
 /*
@@ -1349,6 +1611,7 @@ const std::string RUNNING_APP_Y = "com.edm.running.e2e.y";
 const std::string RUNNING_APP_Z = "com.edm.running.e2e.z";
 constexpr int32_t RUNNING_USER_100 = 100;
 constexpr int32_t RUNNING_USER_101 = 101;
+constexpr int32_t RUNNING_ACCOUNT_ERROR_USER = 102;
 constexpr int32_t RUNNING_INVALID_USER = 999999;
 } // namespace
 
@@ -1364,6 +1627,7 @@ public:
 protected:
     void SetUp() override
     {
+        DisallowedRunningAppsInstallRecovery::GetInstance().WaitUntilIdle();
         VirtualAppsPolicyE2ETest::SetUp();
         ClearRunningPolicies();
         auto pluginManager = PluginManager::GetInstance();
@@ -1398,10 +1662,13 @@ protected:
         ASSERT_TRUE(pluginManager->AddPlugin(activePlugin_));
         ASSERT_EQ(pluginManager->pluginsCode_[EdmInterfaceCode::DISALLOWED_RUNNING_APPS], activePlugin_);
         ASSERT_EQ(pluginManager->pluginsName_[RUNNING_POLICY], activePlugin_);
+        DisallowedRunningAppsInstallRecovery::GetInstance().SetOsAccountMgrProvider(
+            [this]() { return edmMgr_->GetOsAccountMgr(); });
     }
 
     void TearDown() override
     {
+        DisallowedRunningAppsInstallRecovery::GetInstance().Stop();
         ClearRunningPolicies();
         auto pluginManager = PluginManager::GetInstance();
         if (activePlugin_ != nullptr) {
@@ -1454,6 +1721,36 @@ protected:
     {
         std::string policyValue;
         EXPECT_EQ(policyMgr_->GetPolicy(admin, RUNNING_POLICY, policyValue, userId), ERR_EDM_POLICY_NOT_FIND);
+    }
+
+    void ExpectMergedPolicyAbsent(int32_t userId)
+    {
+        std::string policyValue;
+        EXPECT_EQ(policyMgr_->GetPolicy("", RUNNING_POLICY, policyValue, userId), ERR_EDM_POLICY_NOT_FIND);
+    }
+
+    std::vector<std::string> ReadMergedRunningApps(int32_t userId)
+    {
+        std::vector<std::string> apps;
+        std::string policyValue;
+        if (SUCCEEDED(policyMgr_->GetPolicy("", RUNNING_POLICY, policyValue, userId)) && !policyValue.empty()) {
+            ArrayStringSerializer::GetInstance()->Deserialize(policyValue, apps);
+        }
+        return apps;
+    }
+
+    std::shared_ptr<RunningAppsExtensionSimulator> InstallRunningAppsExtension()
+    {
+        auto extension = std::make_shared<RunningAppsExtensionSimulator>();
+        activePlugin_->SetExtensionPlugin(extension);
+        activePlugin_->SetExecuteStrategy(std::make_shared<ReplaceExecuteStrategy>());
+        return extension;
+    }
+
+    void DispatchRunningBundleAdded(const EventFwk::CommonEventData &data)
+    {
+        DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(data);
+        DisallowedRunningAppsInstallRecovery::GetInstance().WaitUntilIdle();
     }
 
     ErrCode ChangeRunningAppsViaService(FuncOperateType operateType, const std::vector<std::string> &input,
@@ -1637,6 +1934,441 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsPermissionAndPolicyAuthoriz
     auto byodAdmin = MakeByodAdmin(E2E_ADMIN_BYOD, {PolicyName::POLICY_ALLOWED_INSTALL_APPS});
     EXPECT_EQ(permissionCheckerMock_->CheckHandlePolicyPermission(FuncOperateType::SET, byodAdmin, RUNNING_POLICY,
         E2E_VIRTUAL_PERMISSION, RUNNING_USER_100), EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED);
+}
+
+/**
+ * @tc.name: RunningAppsInstallReplaySingleAdminSuccessTest
+ * @tc.desc: T1: a matching BUNDLE_ADDED replays one single-item SET through the extension;
+ *           SELF and merged data stay unchanged.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplaySingleAdminSuccessTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+    auto calls = extension->GetCalls();
+    ASSERT_EQ(calls.size(), 1U);
+    EXPECT_EQ(calls[0].funcCode, POLICY_FUNC_CODE(static_cast<uint32_t>(FuncOperateType::SET),
+        EdmInterfaceCode::DISALLOWED_RUNNING_APPS));
+    EXPECT_EQ(calls[0].userId, RUNNING_USER_100);
+    EXPECT_TRUE(calls[0].readOk);
+    EXPECT_EQ(calls[0].bundles, std::vector<std::string>{RUNNING_APP_X});
+    EXPECT_EQ(calls[0].remainingBytes, 0U);
+    EXPECT_TRUE(calls[0].inputPolicyData.empty());
+    EXPECT_TRUE(calls[0].inputMergePolicyData.empty());
+    EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_X});
+    EXPECT_EQ(ReadMergedRunningApps(RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_X});
+    std::vector<std::string> queried;
+    ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
+        static_cast<int32_t>(QueryPolicy::ALL), true, queried, RUNNING_USER_100), ERR_OK);
+    EXPECT_EQ(queried, std::vector<std::string>{RUNNING_APP_X});
+}
+
+/**
+ * @tc.name: RunningAppsInstallReplayMultiAdminSingleCallTest
+ * @tc.desc: T2: merged list hit across multiple MDMs replays exactly once, not per admin.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplayMultiAdminSingleCallTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(StoreApps(E2E_ADMIN_B, RUNNING_POLICY, {RUNNING_APP_X, RUNNING_APP_Y},
+        {RUNNING_APP_X, RUNNING_APP_Y}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+    auto calls = extension->GetCalls();
+    ASSERT_EQ(calls.size(), 1U);
+    EXPECT_EQ(calls[0].bundles, std::vector<std::string>{RUNNING_APP_X});
+    EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_X});
+    EXPECT_EQ(ReadApps(E2E_ADMIN_B, RUNNING_POLICY, RUNNING_USER_100),
+        (std::vector<std::string>{RUNNING_APP_X, RUNNING_APP_Y}));
+    EXPECT_EQ(SortedUnique(ReadMergedRunningApps(RUNNING_USER_100)),
+        SortedUnique({RUNNING_APP_X, RUNNING_APP_Y}));
+}
+
+/**
+ * @tc.name: RunningAppsInstallReplayAccountIsolationTest
+ * @tc.desc: T3: only the event account list is checked and replayed; another account is untouched.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplayAccountIsolationTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_Y}, {RUNNING_APP_Y}, RUNNING_USER_101), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+    auto calls = extension->GetCalls();
+    ASSERT_EQ(calls.size(), 1U);
+    EXPECT_EQ(calls[0].userId, RUNNING_USER_100);
+    EXPECT_EQ(calls[0].bundles, std::vector<std::string>{RUNNING_APP_X});
+    EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_X});
+    EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_101), std::vector<std::string>{RUNNING_APP_Y});
+    EXPECT_EQ(ReadMergedRunningApps(RUNNING_USER_101), std::vector<std::string>{RUNNING_APP_Y});
+}
+
+/**
+ * @tc.name: RunningAppsInstallReplayAppIndexIgnoredTest
+ * @tc.desc: T4: appIndex > 0 is not filtered out and causes no extra request field.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplayAppIndexIgnoredTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100, true, 5, true));
+    auto calls = extension->GetCalls();
+    ASSERT_EQ(calls.size(), 1U);
+    EXPECT_EQ(calls[0].bundles, std::vector<std::string>{RUNNING_APP_X});
+    EXPECT_EQ(calls[0].remainingBytes, 0U);
+    EXPECT_EQ(calls[0].userId, RUNNING_USER_100);
+    EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_X});
+}
+
+/**
+ * @tc.name: RunningAppsBundleUpdatedDoesNotReplayTest
+ * @tc.desc: T5: BUNDLE_UPDATED handler does not invoke replay or write storage.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsBundleUpdatedDoesNotReplayTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    auto failingStore = std::make_shared<FailingWriteRdbStore>(EdmRdbDataManager::rdbStore_);
+    {
+        ScopedRdbStoreReplace replaceStore(failingStore);
+        edmMgr_->OnCommonEventPackageChanged(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+        DisallowedRunningAppsInstallRecovery::GetInstance().WaitUntilIdle();
+        EXPECT_EQ(extension->GetCallCount(), 0U);
+        EXPECT_EQ(failingStore->GetWriteAttempts(), 0);
+    }
+    EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_X});
+}
+
+/**
+ * @tc.name: RunningAppsInstallNotInMergedListTest
+ * @tc.desc: T6: package absent from merged list does not invoke the extension or write storage.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallNotInMergedListTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_Y}, {RUNNING_APP_Y}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    auto failingStore = std::make_shared<FailingWriteRdbStore>(EdmRdbDataManager::rdbStore_);
+    {
+        ScopedRdbStoreReplace replaceStore(failingStore);
+        DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+        EXPECT_EQ(extension->GetCallCount(), 0U);
+        EXPECT_EQ(failingStore->GetWriteAttempts(), 0);
+    }
+    EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_Y});
+    EXPECT_EQ(ReadMergedRunningApps(RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_Y});
+}
+
+/**
+ * @tc.name: RunningAppsInstallReplayFailureCleansAllAdminsTest
+ * @tc.desc: T7: failed replay is not retried and removes the package from every admin SELF list and the merged list.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplayFailureCleansAllAdminsTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X, RUNNING_APP_Y},
+        {RUNNING_APP_X, RUNNING_APP_Y}, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(StoreApps(E2E_ADMIN_B, RUNNING_POLICY, {RUNNING_APP_X, RUNNING_APP_Z},
+        {RUNNING_APP_X, RUNNING_APP_Y, RUNNING_APP_Z}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    extension->SetResultMode(RunningAppsExtensionSimulator::ResultMode::FAIL);
+    DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+    EXPECT_EQ(extension->GetCallCount(), 1U);
+    EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_Y});
+    EXPECT_EQ(ReadApps(E2E_ADMIN_B, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_Z});
+    EXPECT_EQ(SortedUnique(ReadMergedRunningApps(RUNNING_USER_100)), SortedUnique({RUNNING_APP_Y, RUNNING_APP_Z}));
+    std::vector<std::string> queried;
+    ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
+        static_cast<int32_t>(QueryPolicy::ALL), true, queried, RUNNING_USER_100), ERR_OK);
+    EXPECT_EQ(SortedUnique(queried), SortedUnique({RUNNING_APP_Y, RUNNING_APP_Z}));
+}
+
+/**
+ * @tc.name: RunningAppsInstallReplayFailureCleanupEdgeStatesTest
+ * @tc.desc: Failed replay removes an emptied admin SELF policy and can clear a stale merged-only entry.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplayFailureCleanupEdgeStatesTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    extension->SetResultMode(RunningAppsExtensionSimulator::ResultMode::FAIL);
+    DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+    EXPECT_EQ(extension->GetCallCount(), 1U);
+    ExpectAdminPolicyAbsent(E2E_ADMIN_A, RUNNING_USER_100);
+    ExpectMergedPolicyAbsent(RUNNING_USER_100);
+
+    ASSERT_EQ(policyMgr_->SetPolicy("", RUNNING_POLICY, "", SerializeApps({RUNNING_APP_X}), RUNNING_USER_100), ERR_OK);
+    DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+    EXPECT_EQ(extension->GetCallCount(), 2U);
+    ExpectMergedPolicyAbsent(RUNNING_USER_100);
+}
+
+/**
+ * @tc.name: RunningAppsInstallDuplicateEventsMergeTest
+ * @tc.desc: T8: duplicate events for the running task key are merged; a later event is processed again.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallDuplicateEventsMergeTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X, RUNNING_APP_Y},
+        {RUNNING_APP_X, RUNNING_APP_Y}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    auto eventX = MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100);
+    extension->BlockNextCall();
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(eventX);
+    bool blocked = extension->WaitUntilBlocked();
+    if (!blocked) {
+        extension->ReleaseBlock();
+        DisallowedRunningAppsInstallRecovery::GetInstance().WaitUntilIdle();
+    }
+    ASSERT_TRUE(blocked);
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(eventX);
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(eventX);
+    EXPECT_EQ(extension->GetCallCount(), 1U);
+    extension->ReleaseBlock();
+    DisallowedRunningAppsInstallRecovery::GetInstance().WaitUntilIdle();
+    EXPECT_EQ(extension->GetCallCount(), 1U);
+
+    DispatchRunningBundleAdded(eventX);
+    EXPECT_EQ(extension->GetCallCount(), 2U);
+
+    extension->BlockNextCall();
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(eventX);
+    blocked = extension->WaitUntilBlocked();
+    if (!blocked) {
+        extension->ReleaseBlock();
+        DisallowedRunningAppsInstallRecovery::GetInstance().WaitUntilIdle();
+    }
+    ASSERT_TRUE(blocked);
+    EXPECT_EQ(extension->GetCallCount(), 3U);
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(eventX);
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(
+        MakeBundleAddedEvent(RUNNING_APP_Y, "", RUNNING_USER_100));
+    EXPECT_EQ(extension->GetCallCount(), 3U);
+    extension->ReleaseBlock();
+    DisallowedRunningAppsInstallRecovery::GetInstance().WaitUntilIdle();
+    auto calls = extension->GetCalls();
+    ASSERT_EQ(calls.size(), 4U);
+    EXPECT_EQ(calls[3].bundles, std::vector<std::string>{RUNNING_APP_Y});
+}
+
+/**
+ * @tc.name: RunningAppsInstallReplayCancelledAfterRemoveTest
+ * @tc.desc: T9: replay rechecks the merged list under lock and cancels when a normal remove
+ *           or admin removal cleared it.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplayCancelledAfterRemoveTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X, RUNNING_APP_Y},
+        {RUNNING_APP_X, RUNNING_APP_Y}, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(ChangeRunningAppsViaService(FuncOperateType::REMOVE, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    EXPECT_EQ(DisallowedRunningAppsInstallRecovery::GetInstance().ReplayOnInstall(
+        RUNNING_APP_X, RUNNING_USER_100), ERR_OK);
+    EXPECT_EQ(extension->GetCallCount(), 0U);
+    EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_Y});
+    EXPECT_EQ(ReadMergedRunningApps(RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_Y});
+
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    RemoveRunningAdmin(E2E_ADMIN_A, RUNNING_USER_100);
+    ExpectAdminPolicyAbsent(E2E_ADMIN_A, RUNNING_USER_100);
+    ExpectMergedPolicyAbsent(RUNNING_USER_100);
+    EXPECT_EQ(DisallowedRunningAppsInstallRecovery::GetInstance().ReplayOnInstall(
+        RUNNING_APP_X, RUNNING_USER_100), ERR_OK);
+    EXPECT_EQ(extension->GetCallCount(), 0U);
+}
+
+/**
+ * @tc.name: RunningAppsInstallReplaySerializesWithAdminRemoveTest
+ * @tc.desc: T10: replay and admin removal use the same policy group lock; an in-flight replay never overwrites remove.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplaySerializesWithAdminRemoveTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    extension->BlockNextCall();
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(
+        MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+    bool blocked = extension->WaitUntilBlocked();
+    if (!blocked) {
+        extension->ReleaseBlock();
+        DisallowedRunningAppsInstallRecovery::GetInstance().WaitUntilIdle();
+    }
+    ASSERT_TRUE(blocked);
+
+    std::atomic<bool> started {false};
+    std::atomic<bool> done {false};
+    ErrCode removeRet = ERR_EDM_HANDLE_POLICY_FAILED;
+    std::thread removeThread([&started, &done, &removeRet]() {
+        started.store(true);
+        removeRet = PluginManager::GetInstance()->RemoveAdminItem(E2E_ADMIN_A, RUNNING_POLICY,
+            SerializeApps({RUNNING_APP_X}), RUNNING_USER_100);
+        done.store(true);
+    });
+    while (!started.load()) {
+        std::this_thread::yield();
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    EXPECT_FALSE(done.load());
+    extension->ReleaseBlock();
+    removeThread.join();
+    DisallowedRunningAppsInstallRecovery::GetInstance().WaitUntilIdle();
+    EXPECT_EQ(removeRet, ERR_OK);
+    EXPECT_EQ(extension->GetCallCount(), 1U);
+    ExpectAdminPolicyAbsent(E2E_ADMIN_A, RUNNING_USER_100);
+    ExpectMergedPolicyAbsent(RUNNING_USER_100);
+}
+
+/**
+ * @tc.name: RunningAppsInstallCleanupWriteFailureNoRetryTest
+ * @tc.desc: T11: when cleanup storage write fails, it logs and stops without retrying or touching another admin.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallCleanupWriteFailureNoRetryTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(StoreApps(E2E_ADMIN_B, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    extension->SetResultMode(RunningAppsExtensionSimulator::ResultMode::FAIL);
+    auto failingStore = std::make_shared<FailingWriteRdbStore>(EdmRdbDataManager::rdbStore_);
+    {
+        ScopedRdbStoreReplace replaceStore(failingStore);
+        DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+        EXPECT_EQ(extension->GetCallCount(), 1U);
+        int attempts = failingStore->GetWriteAttempts();
+        EXPECT_EQ(attempts, 2);
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        EXPECT_EQ(failingStore->GetWriteAttempts(), attempts);
+        EXPECT_EQ(extension->GetCallCount(), 1U);
+        EXPECT_EQ(ReadMergedRunningApps(RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_X});
+    }
+}
+
+/**
+ * @tc.name: RunningAppsInstallCleanupCombinedWriteFailureStopsTest
+ * @tc.desc: T11b: a combined-policy write failure stops cleanup even when the first admin write succeeds.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallCleanupCombinedWriteFailureStopsTest, TestSize.Level1)
+{
+    ASSERT_LT(E2E_ADMIN_A, E2E_ADMIN_B);
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    ASSERT_EQ(StoreApps(E2E_ADMIN_B, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    extension->SetResultMode(RunningAppsExtensionSimulator::ResultMode::FAIL);
+    auto failingStore = std::make_shared<FailingWriteRdbStore>(EdmRdbDataManager::rdbStore_,
+        FailingWriteRdbStore::FailMode::COMBINED_ONLY);
+    {
+        ScopedRdbStoreReplace replaceStore(failingStore);
+        DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+        EXPECT_EQ(extension->GetCallCount(), 1U);
+        EXPECT_EQ(failingStore->GetWriteAttempts(), 1);
+        ExpectAdminPolicyAbsent(E2E_ADMIN_A, RUNNING_USER_100);
+        EXPECT_EQ(ReadApps(E2E_ADMIN_B, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_X});
+        EXPECT_EQ(ReadMergedRunningApps(RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_X});
+    }
+}
+
+/**
+ * @tc.name: RunningAppsInstallReplaySuccessWithoutBundleCleansTest
+ * @tc.desc: T12: an extension that returns success without the target bundle is treated as failure and cleaned up.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplaySuccessWithoutBundleCleansTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X, RUNNING_APP_Y},
+        {RUNNING_APP_X, RUNNING_APP_Y}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    extension->SetResultMode(RunningAppsExtensionSimulator::ResultMode::SUCCESS_WITHOUT_BUNDLE);
+    DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+    EXPECT_EQ(extension->GetCallCount(), 1U);
+    EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_Y});
+    EXPECT_EQ(ReadMergedRunningApps(RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_Y});
+}
+
+/**
+ * @tc.name: RunningAppsInstallEventValidationAndFallbackTest
+ * @tc.desc: Invalid events are ignored before enqueue; empty element bundle falls back to want bundleName parameter.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallEventValidationAndFallbackTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists(RUNNING_INVALID_USER, _))
+        .WillRepeatedly(DoAll(SetArgReferee<1>(false), Return(ERR_OK)));
+    EXPECT_CALL(*osAccountMgrMock_, IsOsAccountExists(RUNNING_ACCOUNT_ERROR_USER, _))
+        .WillRepeatedly(DoAll(SetArgReferee<1>(true), Return(ERR_EDM_OPERATE_PARCEL)));
+    auto extension = InstallRunningAppsExtension();
+    DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", 0, false));
+    DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", -1, true));
+    DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", -5, true));
+    DispatchRunningBundleAdded(MakeBundleAddedEvent("", "", RUNNING_USER_100, true));
+    DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_INVALID_USER, true));
+    DispatchRunningBundleAdded(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_ACCOUNT_ERROR_USER, true));
+    EXPECT_EQ(extension->GetCallCount(), 0U);
+
+    DispatchRunningBundleAdded(MakeBundleAddedEvent("", RUNNING_APP_X, RUNNING_USER_100, true));
+    auto calls = extension->GetCalls();
+    ASSERT_EQ(calls.size(), 1U);
+    EXPECT_EQ(calls[0].bundles, std::vector<std::string>{RUNNING_APP_X});
+}
+
+/**
+ * @tc.name: RunningAppsNoStartupReconciliationTest
+ * @tc.desc: T13: tasks are in-memory and event-driven only; merely having a persisted policy triggers no replay.
+ *           In-process restart cannot be simulated; this verifies the absence of startup/BMS-ready reconciliation.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsNoStartupReconciliationTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    auto &recovery = DisallowedRunningAppsInstallRecovery::GetInstance();
+    recovery.WaitUntilIdle();
+    EXPECT_EQ(extension->GetCallCount(), 0U);
+    EXPECT_EQ(recovery.pendingTasks_, 0U);
+    EXPECT_TRUE(recovery.activeKeys_.empty());
+    EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_X});
+}
+
+/**
+ * @tc.name: RunningAppsConflictGroupIsolationTest
+ * @tc.desc: DISALLOWED_RUNNING_APPS uses a dedicated conflict group stripe rather than ConflictGroupId::NONE.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsConflictGroupIsolationTest, TestSize.Level1)
+{
+    int32_t groupId = ConflictGroupRegistry::GetInstance().GetConflictGroupId(
+        EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
+    EXPECT_EQ(groupId, static_cast<int32_t>(ConflictGroupId::GROUP_DISALLOWED_RUNNING_VIRTUAL_APPS));
+    EXPECT_NE(groupId, static_cast<int32_t>(ConflictGroupId::NONE));
+}
+
+/**
+ * @tc.name: RunningAppsInstallRecoveryStopDrainsAndIgnoresEventsTest
+ * @tc.desc: Stop() cleanly drains active tasks and ignores subsequent events until restarted.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallRecoveryStopDrainsAndIgnoresEventsTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    auto &recovery = DisallowedRunningAppsInstallRecovery::GetInstance();
+    recovery.Stop();
+    recovery.OnBundleAddedEvent(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+    recovery.WaitUntilIdle();
+    EXPECT_EQ(extension->GetCallCount(), 0U);
+    EXPECT_EQ(recovery.pendingTasks_, 0U);
+    EXPECT_TRUE(recovery.activeKeys_.empty());
 }
 } // namespace TEST
 } // namespace EDM
