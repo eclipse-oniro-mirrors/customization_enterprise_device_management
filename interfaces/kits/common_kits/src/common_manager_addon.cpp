@@ -58,7 +58,7 @@ napi_value CommonManagerAddon::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_PROPERTY("ManagedFeature", nManagedFeature),
         DECLARE_NAPI_PROPERTY("QueryPolicy", nQueryPolicy),
         DECLARE_NAPI_PROPERTY("NetworkInterfaceState", nNetworkInterfaceState),
-        DECLARE_NAPI_PROPERTY("SlotType", nSlotType),
+        DECLARE_NAPI_PROPERTY("NotificationType", nSlotType),
     };
     NAPI_CALL(env, napi_define_properties(env, exports, sizeof(property) / sizeof(property[0]), property));
     return exports;
