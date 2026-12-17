@@ -2346,7 +2346,7 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsConflictGroupIsolationTest,
 {
     int32_t groupId = ConflictGroupRegistry::GetInstance().GetConflictGroupId(
         EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
-    EXPECT_EQ(groupId, static_cast<int32_t>(ConflictGroupId::GROUP_DISALLOWED_RUNNING_APPS));
+    EXPECT_EQ(groupId, static_cast<int32_t>(ConflictGroupId::GROUP_VIRTUAL_DISALLOWED_RUNNING_APPS));
     EXPECT_NE(groupId, static_cast<int32_t>(ConflictGroupId::NONE));
 }
 
