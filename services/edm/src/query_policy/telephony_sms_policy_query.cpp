@@ -19,6 +19,7 @@
 #include "edm_constants.h"
 #include "telephony_sms_policy_serializer.h"
 #include "edm_log.h"
+#include "policy_flag.h"
 
 namespace OHOS {
 namespace EDM {
@@ -73,6 +74,11 @@ ErrCode TelephonySmsPolicyQuery::QueryPolicy(std::string &policyData, MessagePar
     const std::string smsType = data.ReadString();
     const int32_t flag = data.ReadInt32();
     EDMLOGI("TelephonySmsPolicyQuery::OnGetPolicy smsType:%{public}s, flag:%{public}d", smsType.c_str(), flag);
+    if (flag != static_cast<int32_t>(PolicyFlag::BLOCK_LIST) &&
+        flag != static_cast<int32_t>(PolicyFlag::TRUST_LIST)) {
+        EDMLOGE("TelephonySmsPolicyQuery::QueryPolicy invalid policy flag: %{public}d.", flag);
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
 
     auto serializer = TelephonySmsPolicySerializer::GetInstance();
     std::map<std::string, TelephonySmsPolicyType> policies;
