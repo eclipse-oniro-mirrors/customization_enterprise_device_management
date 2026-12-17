@@ -43,6 +43,9 @@ napi_value CommonManagerAddon::Init(napi_env env, napi_value exports)
     napi_value nQueryPolicy = nullptr;
     NAPI_CALL(env, napi_create_object(env, &nQueryPolicy));
     CreateQueryPolicyObject(env, nQueryPolicy);
+    napi_value nNetworkInterfaceState = nullptr;
+    NAPI_CALL(env, napi_create_object(env, &nNetworkInterfaceState));
+    CreateNetworkInterfaceStateObject(env, nNetworkInterfaceState);
     napi_value nSlotType = nullptr;
     NAPI_CALL(env, napi_create_object(env, &nSlotType));
     CreateSlotTypeObject(env, nSlotType);
@@ -54,6 +57,7 @@ napi_value CommonManagerAddon::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_PROPERTY("StartupScene", nStartupScene),
         DECLARE_NAPI_PROPERTY("ManagedFeature", nManagedFeature),
         DECLARE_NAPI_PROPERTY("QueryPolicy", nQueryPolicy),
+        DECLARE_NAPI_PROPERTY("NetworkInterfaceState", nNetworkInterfaceState),
         DECLARE_NAPI_PROPERTY("SlotType", nSlotType),
     };
     NAPI_CALL(env, napi_define_properties(env, exports, sizeof(property) / sizeof(property[0]), property));
@@ -195,6 +199,18 @@ void CommonManagerAddon::CreateQueryPolicyObject(napi_env env, napi_value value)
     NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
         static_cast<int32_t>(QueryPolicy::ALL), &nAll));
     NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "ALL", nAll));
+}
+
+void CommonManagerAddon::CreateNetworkInterfaceStateObject(napi_env env, napi_value value)
+{
+    napi_value nUp;
+    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
+        static_cast<uint32_t>(NetworkInterfaceState::UP), &nUp));
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "UP", nUp));
+    napi_value nDown;
+    NAPI_CALL_RETURN_VOID(env, napi_create_uint32(env,
+        static_cast<uint32_t>(NetworkInterfaceState::DOWN), &nDown));
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "DOWN", nDown));
 }
 
 void CommonManagerAddon::CreateSlotTypeObject(napi_env env, napi_value value)

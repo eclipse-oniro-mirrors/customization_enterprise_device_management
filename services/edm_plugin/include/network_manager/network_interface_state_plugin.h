@@ -16,6 +16,7 @@
 #ifndef SERVICES_EDM_PLUGIN_INCLUDE_NETWORK_MANAGER_NETWORK_INTERFACE_STATE_PLUGIN_H
 #define SERVICES_EDM_PLUGIN_INCLUDE_NETWORK_MANAGER_NETWORK_INTERFACE_STATE_PLUGIN_H
 
+#include "edm_constants.h"
 #include "iplugin.h"
 
 namespace OHOS {
@@ -28,8 +29,8 @@ public:
     ErrCode OnGetPolicy(std::string &policyData, MessageParcel &data, MessageParcel &reply, int32_t userId) override;
 
 protected:
-    virtual int32_t SetInterfaceState(const std::string &ifaceName, int32_t state);
-    virtual int32_t GetInterfaceState(const std::string &ifaceName, int32_t &state);
+    virtual int32_t SetInterfaceState(const std::string &ifaceName, NetworkInterfaceState state);
+    virtual int32_t GetInterfaceState(const std::string &ifaceName, NetworkInterfaceState &state);
 };
 } // namespace EDM
 } // namespace OHOS
