@@ -44,7 +44,7 @@ ConflictGroupRegistry::ConflictGroupRegistry()
     RegisterConflictGroupUpdatePolicy();
     RegisterConflictGroupControlNotificationCenter();
     RegisterConflictGroupVirtualApps();
-    RegisterConflictGroupVirtualDisallowedRunningApps();
+    RegisterConflictGroupDisallowedRunningVirtualApps();
 }
 
 void ConflictGroupRegistry::RegisterConflictGroupUsb()
@@ -185,11 +185,11 @@ void ConflictGroupRegistry::RegisterConflictGroupVirtualApps()
         static_cast<int32_t>(ConflictGroupId::GROUP_VIRTUAL_APPS);
 }
 
-void ConflictGroupRegistry::RegisterConflictGroupVirtualDisallowedRunningApps()
+void ConflictGroupRegistry::RegisterConflictGroupDisallowedRunningVirtualApps()
 {
-    // Group O: isolate virtual disallowed running apps SET/REMOVE/admin-remove/reinstall-replay from NONE stripe
+    // Group O: isolate disallowed running virtual apps SET/REMOVE/admin-remove/reinstall-replay from NONE stripe
     policyToGroup_[EdmInterfaceCode::DISALLOWED_RUNNING_APPS] =
-        static_cast<int32_t>(ConflictGroupId::GROUP_VIRTUAL_DISALLOWED_RUNNING_APPS);
+        static_cast<int32_t>(ConflictGroupId::GROUP_DISALLOWED_RUNNING_VIRTUAL_APPS);
 }
 
 int32_t ConflictGroupRegistry::GetConflictGroupId(uint32_t policyCode) const
