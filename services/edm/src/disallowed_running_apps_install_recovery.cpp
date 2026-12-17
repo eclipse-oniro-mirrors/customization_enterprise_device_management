@@ -125,6 +125,8 @@ bool BuildPolicyCleanupUpdates(const AdminValueItemsMap &adminValues, const Poli
         }
         mergedApps.insert(apps.begin(), apps.end());
     }
+    std::sort(plan.updates.begin(), plan.updates.end(),
+        [](const PolicyUpdate &lhs, const PolicyUpdate &rhs) { return lhs.adminName < rhs.adminName; });
     std::vector<std::string> mergedList(mergedApps.begin(), mergedApps.end());
     if (!serializer->Serialize(mergedList, plan.mergedPolicy)) {
         EDMLOGE("CleanPolicyOnReplayFailed: serialize merged policy failed, policy=%{public}s, userId=%{public}d",

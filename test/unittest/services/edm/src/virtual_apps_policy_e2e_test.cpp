@@ -2260,6 +2260,7 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallCleanupWriteFailureN
  */
 HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallCleanupCombinedWriteFailureStopsTest, TestSize.Level1)
 {
+    ASSERT_LT(E2E_ADMIN_A, E2E_ADMIN_B);
     ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
     ASSERT_EQ(StoreApps(E2E_ADMIN_B, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
     auto extension = InstallRunningAppsExtension();
