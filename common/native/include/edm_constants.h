@@ -389,6 +389,11 @@ enum class TimerOperationType : int32_t {
     RESYNC = 4,
 };
 
+enum class NetworkInterfaceState : int32_t {
+    UP = 0,
+    DOWN = 1,
+};
+
 namespace EdmPermission {
     const char* const PERMISSION_DENIED = "PERMISSION_DENIED";
     // api 9

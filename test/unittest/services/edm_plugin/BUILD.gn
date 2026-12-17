@@ -376,8 +376,7 @@ ohos_unittest("EdmPluginTest") {
     ]
   }
 
-  if (netmanager_base_edm_enable && netmanager_ext_edm_enable &&
-      enterprise_device_management_feature_pc_only) {
+  if (netmanager_base_edm_enable && netmanager_ext_edm_enable) {
     sources += [ "./src/network_interface_state_plugin_test.cpp" ]
   }
 
@@ -1090,8 +1089,7 @@ ohos_static_library("edm_all_plugin_static") {
     ]
   }
 
-  if (netmanager_base_edm_enable && netmanager_ext_edm_enable &&
-      enterprise_device_management_feature_pc_only) {
+  if (netmanager_base_edm_enable && netmanager_ext_edm_enable) {
     sources += [
       "../../../../services/edm_plugin/src/network_manager/network_interface_state_plugin.cpp",
     ]

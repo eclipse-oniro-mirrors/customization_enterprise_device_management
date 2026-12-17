@@ -501,14 +501,12 @@ ohos_shared_library("communication_plugin") {
         "./src/network_manager/firewall_rule_plugin.cpp",
         "./src/network_manager/global_proxy_plugin.cpp",
         "./src/network_manager/iptables_rule_plugin.cpp",
+        "./src/network_manager/network_interface_state_plugin.cpp",
         "./src/restrictions/disallowed_airplane_mode_plugin.cpp",
         "./src/utils/domain_filter_rule_serializer.cpp",
         "./src/utils/firewall_rule_serializer.cpp",
         "./src/utils/http_proxy_serializer.cpp",
       ]
-      if (enterprise_device_management_feature_pc_only) {
-        sources += [ "./src/network_manager/network_interface_state_plugin.cpp" ]
-      }
     }
 
     if (netmanager_ext_edm_enable) {
