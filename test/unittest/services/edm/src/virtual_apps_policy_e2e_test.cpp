@@ -1938,7 +1938,8 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsPermissionAndPolicyAuthoriz
 
 /**
  * @tc.name: RunningAppsInstallReplaySingleAdminSuccessTest
- * @tc.desc: T1: a matching BUNDLE_ADDED replays one single-item SET through the extension; SELF and merged data stay unchanged.
+ * @tc.desc: T1: a matching BUNDLE_ADDED replays one single-item SET through the extension;
+ *           SELF and merged data stay unchanged.
  * @tc.type: FUNC
  */
 HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplaySingleAdminSuccessTest, TestSize.Level1)
@@ -2160,7 +2161,8 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallDuplicateEventsMerge
 
 /**
  * @tc.name: RunningAppsInstallReplayCancelledAfterRemoveTest
- * @tc.desc: T9: replay rechecks the merged list under lock and cancels when a normal remove or admin removal cleared it.
+ * @tc.desc: T9: replay rechecks the merged list under lock and cancels when a normal remove
+ *           or admin removal cleared it.
  * @tc.type: FUNC
  */
 HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplayCancelledAfterRemoveTest, TestSize.Level1)
@@ -2206,7 +2208,7 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplaySerializesWith
     std::atomic<bool> started {false};
     std::atomic<bool> done {false};
     ErrCode removeRet = ERR_EDM_HANDLE_POLICY_FAILED;
-    std::thread removeThread([&]() {
+    std::thread removeThread([&started, &done, &removeRet]() {
         started.store(true);
         removeRet = PluginManager::GetInstance()->RemoveAdminItem(E2E_ADMIN_A, RUNNING_POLICY,
             SerializeApps({RUNNING_APP_X}), RUNNING_USER_100);
