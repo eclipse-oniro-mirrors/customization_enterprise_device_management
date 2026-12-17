@@ -752,6 +752,7 @@ ohos_unittest("EdmServicesUnitTest") {
 
   if (drivers_interface_usb_edm_enable && usb_manager_edm_enable) {
     defines += [ "USB_SERVICE_EDM_ENABLE" ]
+    sources += [ "./src/device_control_callback_stub_test.cpp" ]
   }
 
   if (drivers_interface_usb_edm_enable &&
@@ -811,6 +812,10 @@ ohos_unittest("EdmServicesUnitTest") {
     "time_service:time_client",
     "window_manager:sms",
   ]
+
+  if (drivers_interface_usb_edm_enable && usb_manager_edm_enable) {
+    external_deps += [ "usb_manager:usbsrv_client" ]
+  }
 
   if (os_account_edm_enable) {
     external_deps += [
