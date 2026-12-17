@@ -65,31 +65,41 @@ struct PolicyUpdate {
     std::string policyValue;
 };
 
-void CleanStaleMergedPolicy(PolicyManager &policyMgr, const std::string &policyName,
-    const std::string &bundleName, int32_t userId)
+struct PolicyCleanupContext {
+    const std::string &policyName;
+    const std::string &bundleName;
+    int32_t userId;
+};
+
+struct PolicyCleanupPlan {
+    std::vector<PolicyUpdate> updates;
+    std::string mergedPolicy;
+};
+
+void CleanStaleMergedPolicy(PolicyManager &policyMgr, const PolicyCleanupContext &ctx)
 {
     std::string mergedPolicy;
-    if (FAILED(policyMgr.GetPolicy("", policyName, mergedPolicy, userId)) ||
-        !PolicyDataContainsBundle(mergedPolicy, bundleName)) {
+    if (FAILED(policyMgr.GetPolicy("", ctx.policyName, mergedPolicy, ctx.userId)) ||
+        !PolicyDataContainsBundle(mergedPolicy, ctx.bundleName)) {
         EDMLOGI("CleanPolicyOnReplayFailed: no admin or merged policy contains bundle, "
             "bundle=%{public}s, policy=%{public}s, userId=%{public}d",
-            bundleName.c_str(), policyName.c_str(), userId);
+            ctx.bundleName.c_str(), ctx.policyName.c_str(), ctx.userId);
         return;
     }
-    ErrCode ret = policyMgr.SetPolicy("", policyName, "", "", userId);
+    ErrCode ret = policyMgr.SetPolicy("", ctx.policyName, "", "", ctx.userId);
     if (FAILED(ret)) {
         EDMLOGE("CleanPolicyOnReplayFailed: clear merged policy failed, policy=%{public}s, "
             "bundle=%{public}s, userId=%{public}d, ret=%{public}d",
-            policyName.c_str(), bundleName.c_str(), userId, ret);
+            ctx.policyName.c_str(), ctx.bundleName.c_str(), ctx.userId, ret);
         return;
     }
     EDMLOGI("CleanPolicyOnReplayFailed: cleared stale merged policy, policy=%{public}s, "
         "bundle=%{public}s, userId=%{public}d",
-        policyName.c_str(), bundleName.c_str(), userId);
+        ctx.policyName.c_str(), ctx.bundleName.c_str(), ctx.userId);
 }
 
-bool BuildPolicyCleanupUpdates(const AdminValueItemsMap &adminValues, const std::string &policyName,
-    const std::string &bundleName, int32_t userId, std::vector<PolicyUpdate> &updates, std::string &mergedPolicy)
+bool BuildPolicyCleanupUpdates(const AdminValueItemsMap &adminValues, const PolicyCleanupContext &ctx,
+    PolicyCleanupPlan &plan)
 {
     auto serializer = ArrayStringSerializer::GetInstance();
     std::set<std::string> mergedApps;
@@ -98,76 +108,76 @@ bool BuildPolicyCleanupUpdates(const AdminValueItemsMap &adminValues, const std:
         if (!serializer->Deserialize(entry.second, apps)) {
             EDMLOGE("CleanPolicyOnReplayFailed: deserialize admin policy failed, admin=%{public}s, "
                 "policy=%{public}s, userId=%{public}d",
-                entry.first.c_str(), policyName.c_str(), userId);
+                entry.first.c_str(), ctx.policyName.c_str(), ctx.userId);
             return false;
         }
-        auto removeIt = std::remove(apps.begin(), apps.end(), bundleName);
+        auto removeIt = std::remove(apps.begin(), apps.end(), ctx.bundleName);
         if (removeIt != apps.end()) {
             apps.erase(removeIt, apps.end());
             std::string newPolicyValue;
             if (!serializer->Serialize(apps, newPolicyValue)) {
                 EDMLOGE("CleanPolicyOnReplayFailed: serialize admin policy failed, admin=%{public}s, "
                     "policy=%{public}s, userId=%{public}d",
-                    entry.first.c_str(), policyName.c_str(), userId);
+                    entry.first.c_str(), ctx.policyName.c_str(), ctx.userId);
                 return false;
             }
-            updates.push_back(PolicyUpdate{entry.first, newPolicyValue});
+            plan.updates.push_back(PolicyUpdate{entry.first, newPolicyValue});
         }
         mergedApps.insert(apps.begin(), apps.end());
     }
     std::vector<std::string> mergedList(mergedApps.begin(), mergedApps.end());
-    if (!serializer->Serialize(mergedList, mergedPolicy)) {
+    if (!serializer->Serialize(mergedList, plan.mergedPolicy)) {
         EDMLOGE("CleanPolicyOnReplayFailed: serialize merged policy failed, policy=%{public}s, userId=%{public}d",
-            policyName.c_str(), userId);
+            ctx.policyName.c_str(), ctx.userId);
         return false;
     }
     return true;
 }
 
-void SyncMergedPolicyWithoutUpdates(PolicyManager &policyMgr, const std::string &policyName,
-    const std::string &bundleName, const std::string &mergedPolicy, int32_t userId)
+void SyncMergedPolicyWithoutUpdates(PolicyManager &policyMgr, const PolicyCleanupContext &ctx,
+    const std::string &mergedPolicy)
 {
     std::string currentMerged;
-    if (SUCCEEDED(policyMgr.GetPolicy("", policyName, currentMerged, userId)) &&
+    if (SUCCEEDED(policyMgr.GetPolicy("", ctx.policyName, currentMerged, ctx.userId)) &&
         currentMerged == mergedPolicy) {
         EDMLOGI("CleanPolicyOnReplayFailed: no admin policy contains bundle, merged policy unchanged, "
             "bundle=%{public}s, policy=%{public}s, userId=%{public}d",
-            bundleName.c_str(), policyName.c_str(), userId);
+            ctx.bundleName.c_str(), ctx.policyName.c_str(), ctx.userId);
         return;
     }
-    ErrCode ret = policyMgr.SetPolicy("", policyName, "", mergedPolicy, userId);
+    ErrCode ret = policyMgr.SetPolicy("", ctx.policyName, "", mergedPolicy, ctx.userId);
     if (FAILED(ret)) {
         EDMLOGE("CleanPolicyOnReplayFailed: update merged policy failed, policy=%{public}s, "
             "bundle=%{public}s, userId=%{public}d, ret=%{public}d",
-            policyName.c_str(), bundleName.c_str(), userId, ret);
+            ctx.policyName.c_str(), ctx.bundleName.c_str(), ctx.userId, ret);
         return;
     }
     EDMLOGI("CleanPolicyOnReplayFailed: synced merged policy without bundle, bundle=%{public}s, "
         "policy=%{public}s, userId=%{public}d",
-        bundleName.c_str(), policyName.c_str(), userId);
+        ctx.bundleName.c_str(), ctx.policyName.c_str(), ctx.userId);
 }
 
-void ApplyPolicyCleanupUpdates(PolicyManager &policyMgr, const std::string &policyName,
-    const std::string &bundleName, const std::vector<PolicyUpdate> &updates,
-    const std::string &mergedPolicy, int32_t userId)
+void ApplyPolicyCleanupUpdates(PolicyManager &policyMgr, const PolicyCleanupContext &ctx,
+    const PolicyCleanupPlan &plan)
 {
-    for (const auto &update : updates) {
-        ErrCode ret = policyMgr.SetPolicy(update.adminName, policyName, update.policyValue, mergedPolicy, userId);
+    for (const auto &update : plan.updates) {
+        ErrCode ret = policyMgr.SetPolicy(update.adminName, ctx.policyName, update.policyValue,
+            plan.mergedPolicy, ctx.userId);
         if (FAILED(ret)) {
             EDMLOGE("CleanPolicyOnReplayFailed: update policy failed, admin=%{public}s, "
                 "policy=%{public}s, bundle=%{public}s, userId=%{public}d, ret=%{public}d",
-                update.adminName.c_str(), policyName.c_str(), bundleName.c_str(), userId, ret);
+                update.adminName.c_str(), ctx.policyName.c_str(), ctx.bundleName.c_str(), ctx.userId, ret);
             return;
         }
-        if (!MergedPolicyMatches(policyMgr, policyName, mergedPolicy, userId)) {
+        if (!MergedPolicyMatches(policyMgr, ctx.policyName, plan.mergedPolicy, ctx.userId)) {
             EDMLOGE("CleanPolicyOnReplayFailed: merged policy sync verify failed, admin=%{public}s, "
                 "policy=%{public}s, bundle=%{public}s, userId=%{public}d",
-                update.adminName.c_str(), policyName.c_str(), bundleName.c_str(), userId);
+                update.adminName.c_str(), ctx.policyName.c_str(), ctx.bundleName.c_str(), ctx.userId);
             return;
         }
         EDMLOGI("CleanPolicyOnReplayFailed: removed bundle from admin policy, admin=%{public}s, "
             "policy=%{public}s, bundle=%{public}s, userId=%{public}d",
-            update.adminName.c_str(), policyName.c_str(), bundleName.c_str(), userId);
+            update.adminName.c_str(), ctx.policyName.c_str(), ctx.bundleName.c_str(), ctx.userId);
     }
 }
 } // namespace
@@ -453,20 +463,20 @@ void DisallowedRunningAppsInstallRecovery::CleanPolicyOnReplayFailed(const std::
             policyName.c_str(), userId, getRet);
         return;
     }
+    PolicyCleanupContext ctx{policyName, bundleName, userId};
     if (adminValues.empty()) {
-        CleanStaleMergedPolicy(*policyMgr, policyName, bundleName, userId);
+        CleanStaleMergedPolicy(*policyMgr, ctx);
         return;
     }
-    std::vector<PolicyUpdate> updates;
-    std::string mergedPolicy;
-    if (!BuildPolicyCleanupUpdates(adminValues, policyName, bundleName, userId, updates, mergedPolicy)) {
+    PolicyCleanupPlan plan;
+    if (!BuildPolicyCleanupUpdates(adminValues, ctx, plan)) {
         return;
     }
-    if (updates.empty()) {
-        SyncMergedPolicyWithoutUpdates(*policyMgr, policyName, bundleName, mergedPolicy, userId);
+    if (plan.updates.empty()) {
+        SyncMergedPolicyWithoutUpdates(*policyMgr, ctx, plan.mergedPolicy);
         return;
     }
-    ApplyPolicyCleanupUpdates(*policyMgr, policyName, bundleName, updates, mergedPolicy, userId);
+    ApplyPolicyCleanupUpdates(*policyMgr, ctx, plan);
 }
 } // namespace EDM
 } // namespace OHOS
