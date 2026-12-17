@@ -435,41 +435,6 @@ void EnterpriseDeviceMgrAbility::OnCommonEventPackageRemoved(const EventFwk::Com
     autoLock.unlock();
 }
 
-void EnterpriseDeviceMgrAbility::OnCommonEventBundleAddedForRunningApps(const EventFwk::CommonEventData &data)
-{
-    const AAFwk::Want &want = data.GetWant();
-    std::string bundleName = want.GetElement().GetBundleName();
-    if (bundleName.empty()) {
-        bundleName = want.GetStringParam(WANT_BUNDLE_NAME);
-    }
-    int32_t userId = want.GetIntParam(AppExecFwk::Constants::USER_ID, AppExecFwk::Constants::INVALID_USERID);
-    int32_t appIndex = want.GetIntParam(AppExecFwk::Constants::APP_INDEX,
-        AppExecFwk::Constants::DEFAULT_APP_INDEX);
-    if (bundleName.empty() || userId == AppExecFwk::Constants::INVALID_USERID || userId < 0) {
-        EDMLOGW("OnCommonEventBundleAddedForRunningApps skip invalid event, bundleName empty:%{public}d, "
-            "userId:%{public}d",
-            bundleName.empty() ? 1 : 0, userId);
-        return;
-    }
-    auto osAccountMgr = GetOsAccountMgr();
-    if (osAccountMgr == nullptr) {
-        EDMLOGE("OnCommonEventBundleAddedForRunningApps osAccountMgr is null");
-        return;
-    }
-    bool isUserExist = false;
-    ErrCode ret = osAccountMgr->IsOsAccountExists(userId, isUserExist);
-    if (FAILED(ret) || !isUserExist) {
-        EDMLOGW("OnCommonEventBundleAddedForRunningApps skip nonexistent account, userId=%{public}d, ret=%{public}d, "
-            "exist=%{public}d",
-            userId, ret, isUserExist ? 1 : 0);
-        return;
-    }
-    EDMLOGI("OnCommonEventBundleAddedForRunningApps enqueue, bundleName=%{public}s, userId=%{public}d, "
-        "appIndex=%{public}d",
-        bundleName.c_str(), userId, appIndex);
-    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAdded(bundleName, userId);
-}
-
 void EnterpriseDeviceMgrAbility::OnCommonEventPackageChanged(const EventFwk::CommonEventData &data)
 {
     EDMLOGI("OnCommonEventPackageChanged");
@@ -897,10 +862,7 @@ void EnterpriseDeviceMgrAbility::OnCommonEventServiceStart()
 
     saCoreHandles_.push_back(manager.Subscribe("EDM_SA", SubscriberType::SA_CORE,
         EventId{static_cast<uint32_t>(ManagedEvent::BUNDLE_ADDED)},
-        [this](const EdmEventData &data) {
-            UpdateMarketAppsState(data.commonEventData, APPS_STATE_ON_BMS_CHANGE);
-            OnCommonEventBundleAddedForRunningApps(data.commonEventData);
-        }));
+        [this](const EdmEventData &data) { UpdateMarketAppsState(data.commonEventData, APPS_STATE_ON_BMS_CHANGE); }));
 
     saCoreHandles_.push_back(manager.Subscribe("EDM_SA", SubscriberType::SA_CORE,
         EventId{static_cast<uint32_t>(ManagedEvent::BUNDLE_UPDATED)},
@@ -934,6 +896,7 @@ void EnterpriseDeviceMgrAbility::OnCommonEventServiceStart()
             agCommonEventList[1], agCommonEventList[AG_PERMISSION_INDEX]));
         EDMLOGI("OnCommonEventServiceStart subscribe ag events success");
     }
+    DisallowedRunningAppsInstallRecovery::GetInstance().Start([this]() { return GetOsAccountMgr(); });
 #ifndef EDM_FUZZ_TEST
     MdmEventRelayer::GetInstance().RestoreAdminSubscriptions();
     PluginEventRouter::GetInstance().RestorePluginSubscriptions();
@@ -1007,6 +970,7 @@ void EnterpriseDeviceMgrAbility::OnRemoveSystemAbility(int32_t systemAbilityId, 
 void EnterpriseDeviceMgrAbility::OnStop()
 {
     DelayUnloadManager::GetInstance()->CancelDelayUnload();
+    DisallowedRunningAppsInstallRecovery::GetInstance().Stop();
     PluginManager::GetInstance()->NotifyUnloadAllPlugin();
 }
 

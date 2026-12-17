@@ -1662,11 +1662,13 @@ protected:
         ASSERT_TRUE(pluginManager->AddPlugin(activePlugin_));
         ASSERT_EQ(pluginManager->pluginsCode_[EdmInterfaceCode::DISALLOWED_RUNNING_APPS], activePlugin_);
         ASSERT_EQ(pluginManager->pluginsName_[RUNNING_POLICY], activePlugin_);
+        DisallowedRunningAppsInstallRecovery::GetInstance().SetOsAccountMgrProvider(
+            [this]() { return edmMgr_->GetOsAccountMgr(); });
     }
 
     void TearDown() override
     {
-        DisallowedRunningAppsInstallRecovery::GetInstance().WaitUntilIdle();
+        DisallowedRunningAppsInstallRecovery::GetInstance().Stop();
         ClearRunningPolicies();
         auto pluginManager = PluginManager::GetInstance();
         if (activePlugin_ != nullptr) {
@@ -1747,7 +1749,7 @@ protected:
 
     void DispatchRunningBundleAdded(const EventFwk::CommonEventData &data)
     {
-        edmMgr_->OnCommonEventBundleAddedForRunningApps(data);
+        DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(data);
         DisallowedRunningAppsInstallRecovery::GetInstance().WaitUntilIdle();
     }
 
@@ -2119,15 +2121,15 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallDuplicateEventsMerge
     auto extension = InstallRunningAppsExtension();
     auto eventX = MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100);
     extension->BlockNextCall();
-    edmMgr_->OnCommonEventBundleAddedForRunningApps(eventX);
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(eventX);
     bool blocked = extension->WaitUntilBlocked();
     if (!blocked) {
         extension->ReleaseBlock();
         DisallowedRunningAppsInstallRecovery::GetInstance().WaitUntilIdle();
     }
     ASSERT_TRUE(blocked);
-    edmMgr_->OnCommonEventBundleAddedForRunningApps(eventX);
-    edmMgr_->OnCommonEventBundleAddedForRunningApps(eventX);
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(eventX);
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(eventX);
     EXPECT_EQ(extension->GetCallCount(), 1U);
     extension->ReleaseBlock();
     DisallowedRunningAppsInstallRecovery::GetInstance().WaitUntilIdle();
@@ -2137,7 +2139,7 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallDuplicateEventsMerge
     EXPECT_EQ(extension->GetCallCount(), 2U);
 
     extension->BlockNextCall();
-    edmMgr_->OnCommonEventBundleAddedForRunningApps(eventX);
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(eventX);
     blocked = extension->WaitUntilBlocked();
     if (!blocked) {
         extension->ReleaseBlock();
@@ -2145,8 +2147,8 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallDuplicateEventsMerge
     }
     ASSERT_TRUE(blocked);
     EXPECT_EQ(extension->GetCallCount(), 3U);
-    edmMgr_->OnCommonEventBundleAddedForRunningApps(eventX);
-    edmMgr_->OnCommonEventBundleAddedForRunningApps(
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(eventX);
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(
         MakeBundleAddedEvent(RUNNING_APP_Y, "", RUNNING_USER_100));
     EXPECT_EQ(extension->GetCallCount(), 3U);
     extension->ReleaseBlock();
@@ -2167,7 +2169,7 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplayCancelledAfter
         {RUNNING_APP_X, RUNNING_APP_Y}, RUNNING_USER_100), ERR_OK);
     ASSERT_EQ(ChangeRunningAppsViaService(FuncOperateType::REMOVE, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
     auto extension = InstallRunningAppsExtension();
-    EXPECT_EQ(PluginManager::GetInstance()->ReplayDisallowedRunningAppsOnInstall(
+    EXPECT_EQ(DisallowedRunningAppsInstallRecovery::GetInstance().ReplayOnInstall(
         RUNNING_APP_X, RUNNING_USER_100), ERR_OK);
     EXPECT_EQ(extension->GetCallCount(), 0U);
     EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_Y});
@@ -2177,7 +2179,7 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplayCancelledAfter
     RemoveRunningAdmin(E2E_ADMIN_A, RUNNING_USER_100);
     ExpectAdminPolicyAbsent(E2E_ADMIN_A, RUNNING_USER_100);
     ExpectMergedPolicyAbsent(RUNNING_USER_100);
-    EXPECT_EQ(PluginManager::GetInstance()->ReplayDisallowedRunningAppsOnInstall(
+    EXPECT_EQ(DisallowedRunningAppsInstallRecovery::GetInstance().ReplayOnInstall(
         RUNNING_APP_X, RUNNING_USER_100), ERR_OK);
     EXPECT_EQ(extension->GetCallCount(), 0U);
 }
@@ -2192,7 +2194,7 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallReplaySerializesWith
     ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
     auto extension = InstallRunningAppsExtension();
     extension->BlockNextCall();
-    edmMgr_->OnCommonEventBundleAddedForRunningApps(
+    DisallowedRunningAppsInstallRecovery::GetInstance().OnBundleAddedEvent(
         MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
     bool blocked = extension->WaitUntilBlocked();
     if (!blocked) {
@@ -2330,10 +2332,40 @@ HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsNoStartupReconciliationTest
     auto &recovery = DisallowedRunningAppsInstallRecovery::GetInstance();
     recovery.WaitUntilIdle();
     EXPECT_EQ(extension->GetCallCount(), 0U);
-    EXPECT_TRUE(recovery.queue_.empty());
+    EXPECT_EQ(recovery.pendingTasks_, 0U);
     EXPECT_TRUE(recovery.activeKeys_.empty());
-    EXPECT_FALSE(recovery.processing_);
     EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_X});
+}
+
+/**
+ * @tc.name: RunningAppsConflictGroupIsolationTest
+ * @tc.desc: DISALLOWED_RUNNING_APPS uses a dedicated conflict group stripe rather than ConflictGroupId::NONE.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsConflictGroupIsolationTest, TestSize.Level1)
+{
+    int32_t groupId = ConflictGroupRegistry::GetInstance().GetConflictGroupId(
+        EdmInterfaceCode::DISALLOWED_RUNNING_APPS);
+    EXPECT_EQ(groupId, static_cast<int32_t>(ConflictGroupId::GROUP_DISALLOWED_RUNNING_APPS));
+    EXPECT_NE(groupId, static_cast<int32_t>(ConflictGroupId::NONE));
+}
+
+/**
+ * @tc.name: RunningAppsInstallRecoveryStopDrainsAndIgnoresEventsTest
+ * @tc.desc: Stop() cleanly drains active tasks and ignores subsequent events until restarted.
+ * @tc.type: FUNC
+ */
+HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsInstallRecoveryStopDrainsAndIgnoresEventsTest, TestSize.Level1)
+{
+    ASSERT_EQ(StoreApps(E2E_ADMIN_A, RUNNING_POLICY, {RUNNING_APP_X}, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
+    auto extension = InstallRunningAppsExtension();
+    auto &recovery = DisallowedRunningAppsInstallRecovery::GetInstance();
+    recovery.Stop();
+    recovery.OnBundleAddedEvent(MakeBundleAddedEvent(RUNNING_APP_X, "", RUNNING_USER_100));
+    recovery.WaitUntilIdle();
+    EXPECT_EQ(extension->GetCallCount(), 0U);
+    EXPECT_EQ(recovery.pendingTasks_, 0U);
+    EXPECT_TRUE(recovery.activeKeys_.empty());
 }
 } // namespace TEST
 } // namespace EDM

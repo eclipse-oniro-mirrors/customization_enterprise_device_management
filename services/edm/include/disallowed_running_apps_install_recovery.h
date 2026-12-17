@@ -18,44 +18,55 @@
 
 #include <condition_variable>
 #include <cstdint>
-#include <deque>
+#include <functional>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <string>
-#include <thread>
 #include <utility>
+
+#include "common_event_data.h"
+#include "edm_errors.h"
+#include "event_handler.h"
+#include "event_runner.h"
+#include "iedm_os_account_manager.h"
+#include "subscription_handle.h"
 
 namespace OHOS {
 namespace EDM {
 class DisallowedRunningAppsInstallRecovery {
 public:
+    using OsAccountMgrProvider = std::function<std::shared_ptr<IEdmOsAccountManager>()>;
+
     static DisallowedRunningAppsInstallRecovery &GetInstance();
 
+    void Start(OsAccountMgrProvider osAccountMgrProvider);
+    void Stop();
+    void SetOsAccountMgrProvider(OsAccountMgrProvider osAccountMgrProvider);
+    void OnBundleAddedEvent(const EventFwk::CommonEventData &data);
     void OnBundleAdded(const std::string &bundleName, int32_t userId);
+    ErrCode ReplayOnInstall(const std::string &bundleName, int32_t userId);
     void WaitUntilIdle();
 
 private:
     using TaskKey = std::pair<int32_t, std::string>;
-    struct Task {
-        int32_t userId;
-        std::string bundleName;
-    };
 
-    DisallowedRunningAppsInstallRecovery();
+    DisallowedRunningAppsInstallRecovery() = default;
     ~DisallowedRunningAppsInstallRecovery();
     DisallowedRunningAppsInstallRecovery(const DisallowedRunningAppsInstallRecovery &) = delete;
     DisallowedRunningAppsInstallRecovery &operator=(const DisallowedRunningAppsInstallRecovery &) = delete;
 
-    void WorkerLoop();
-    void ProcessTask(const Task &task);
+    std::shared_ptr<AppExecFwk::EventHandler> GetOrCreateEventHandlerLocked();
+    void ExecuteTask(const std::string &bundleName, int32_t userId);
+    void CleanPolicyOnReplayFailed(const std::string &policyName, const std::string &bundleName, int32_t userId);
 
-    std::thread worker_;
     std::mutex mutex_;
-    std::condition_variable taskCv_;
     std::condition_variable idleCv_;
-    std::deque<Task> queue_;
+    std::shared_ptr<AppExecFwk::EventHandler> eventHandler_;
+    std::shared_ptr<SubscriptionHandle> subscriptionHandle_;
+    OsAccountMgrProvider osAccountMgrProvider_;
     std::set<TaskKey> activeKeys_;
-    bool processing_ = false;
+    size_t pendingTasks_ = 0;
     bool stopped_ = false;
 };
 } // namespace EDM

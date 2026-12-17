@@ -197,7 +197,6 @@ public:
     void OnCommonEventUserRemoved(const EventFwk::CommonEventData &data);
     void OnCommonEventPackageRemoved(const EventFwk::CommonEventData &data);
     void OnCommonEventPackageChanged(const EventFwk::CommonEventData &data);
-    void OnCommonEventBundleAddedForRunningApps(const EventFwk::CommonEventData &data);
     void OnCommonEventBmsReady(const EventFwk::CommonEventData &data);
     void OnCommonEventKioskMode(const EventFwk::CommonEventData &data, bool isModeOn);
     void OnCommonEventSimStateChanged(const EventFwk::CommonEventData &data);
