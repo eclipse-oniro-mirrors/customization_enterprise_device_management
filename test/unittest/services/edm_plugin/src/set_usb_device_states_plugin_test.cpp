@@ -97,7 +97,8 @@ HWTEST_F(SetUsbDeviceStatesPluginTest, TestOnHandlePolicyDeviceLevelCallUsb, Tes
     HandlePolicyData handlePolicyData{"", "", false};
     ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
     ASSERT_TRUE(ret == ERR_OK ||
-        ret == EdmReturnErrCode::SYSTEM_ABNORMALLY);
+        ret == EdmReturnErrCode::SYSTEM_ABNORMALLY ||
+        ret == EdmReturnErrCode::USB_DEVICE_OR_INTERFACE_NOT_EXIST);
 }
 
 /**
@@ -125,7 +126,8 @@ HWTEST_F(SetUsbDeviceStatesPluginTest, TestOnHandlePolicyInterfaceLevelCallUsb, 
     HandlePolicyData handlePolicyData{"", "", false};
     ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
     ASSERT_TRUE(ret == ERR_OK ||
-        ret == EdmReturnErrCode::SYSTEM_ABNORMALLY);
+        ret == EdmReturnErrCode::SYSTEM_ABNORMALLY ||
+        ret == EdmReturnErrCode::USB_DEVICE_OR_INTERFACE_NOT_EXIST);
 }
 
 /**

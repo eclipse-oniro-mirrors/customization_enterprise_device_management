@@ -170,6 +170,7 @@ namespace EdmReturnErrCode {
     constexpr uint32_t SCREEN_NOT_EXIST = 9201087;
     constexpr uint32_t VIRTUAL_MACHINE_NOT_STARTED = 9201088;
     constexpr uint32_t INSTALL_APP_PACKAGE_NUMBER_UPPER_LIMIT = 9201089;
+    constexpr uint32_t USB_DEVICE_OR_INTERFACE_NOT_EXIST = 9201090;
 };
 
 // Error code for SERVICE: 0x2000000,value:33554432
