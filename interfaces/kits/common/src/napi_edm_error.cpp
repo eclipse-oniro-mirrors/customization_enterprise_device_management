@@ -186,6 +186,10 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::VIRTUAL_MACHINE_NOT_STARTED, "The virtual machine has not been started."},
     {EdmReturnErrCode::INSTALL_APP_PACKAGE_NUMBER_UPPER_LIMIT,
         "The number of installation packages exceeds the upper limit."},
+    {EdmReturnErrCode::HOTSPOT_PASSWORD_LENGTH_OR_CHAR_TYPE_INVALID,
+        "The hotspot password length or character type is invalid."},
+    {EdmReturnErrCode::SET_HOTSPOT_PASSWORD_FAILED,
+        "Failed to set the hotspot password."},
 };
 
 napi_value CreateError(napi_env env, ErrCode errorCode, ErrcodeType errcodeType)

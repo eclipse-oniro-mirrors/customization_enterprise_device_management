@@ -60,6 +60,7 @@ const std::string PERMISSION_ACCESS_USER_TRUSTED_CERT = "ohos.permission.ACCESS_
 const std::string PERMISSION_ACCESS_USER_AUTH_INTERNAL = "ohos.permission.ACCESS_USER_AUTH_INTERNAL";
 const std::string PERMISSION_SET_WIFI_INFO = "ohos.permission.SET_WIFI_INFO";
 const std::string PERMISSION_GET_WIFI_INFO = "ohos.permission.GET_WIFI_INFO";
+const std::string PERMISSION_GET_WIFI_CONFIG = "ohos.permission.GET_WIFI_CONFIG";
 const std::string PERMISSION_MANAGE_WIFI_CONNECTION = "ohos.permission.MANAGE_WIFI_CONNECTION";
 const std::string PERMISSION_MANAGE_SETTINGS = "ohos.permission.MANAGE_SETTINGS";
 const std::string PERMISSION_MICROPHONE_CONTROL = "ohos.permission.MICROPHONE_CONTROL";
@@ -160,6 +161,7 @@ void Utils::SetEdmPermissions()
         PERMISSION_ACCESS_USER_AUTH_INTERNAL.c_str(),
         PERMISSION_GET_WIFI_INFO.c_str(),
         PERMISSION_SET_WIFI_INFO.c_str(),
+        PERMISSION_GET_WIFI_CONFIG.c_str(),
         PERMISSION_MANAGE_WIFI_CONNECTION.c_str(),
         PERMISSION_MANAGE_SETTINGS.c_str(),
         PERMISSION_MICROPHONE_CONTROL.c_str(),

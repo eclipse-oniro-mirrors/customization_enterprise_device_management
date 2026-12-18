@@ -306,6 +306,7 @@ enum EdmInterfaceCode : uint32_t {
     PAD_MODE = 1254,
     ALLOWED_ODD_BURN_APPS = 1255,
     ALLOWED_ODD_ERASE_APPS = 1256,
+    SET_HOTSPOT_PASSWORD = 1257,
     POLICY_CODE_END = 3000,
 };
 } // namespace EDM

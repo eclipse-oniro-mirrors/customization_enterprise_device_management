@@ -210,6 +210,14 @@ int32_t DeviceSettingsProxy::SetWallPaper(MessageParcel &data, std::string &errM
     return ret;
 }
 
+int32_t DeviceSettingsProxy::SetHotspotPassword(MessageParcel &data)
+{
+    EDMLOGD("DeviceSettingsProxy::SetHotspotPassword");
+    std::uint32_t funcCode = POLICY_FUNC_CODE_NEW((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::SET_HOTSPOT_PASSWORD);
+    return EnterpriseDeviceMgrProxy::GetInstance()->HandleDevicePolicyNew(funcCode, data);
+}
+
 int32_t DeviceSettingsProxy::SetEyeComfortMode(const AppExecFwk::ElementName &admin, const std::string &value)
 {
     EDMLOGD("DeviceSettingsProxy::SetEyeComfortMode");

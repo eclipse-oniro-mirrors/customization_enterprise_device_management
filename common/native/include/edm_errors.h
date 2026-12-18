@@ -171,6 +171,8 @@ namespace EdmReturnErrCode {
     constexpr uint32_t VIRTUAL_MACHINE_NOT_STARTED = 9201088;
     constexpr uint32_t INSTALL_APP_PACKAGE_NUMBER_UPPER_LIMIT = 9201089;
     constexpr uint32_t USB_DEVICE_OR_INTERFACE_NOT_EXIST = 9201090;
+    constexpr uint32_t SET_HOTSPOT_PASSWORD_FAILED = 9201091;
+    constexpr uint32_t HOTSPOT_PASSWORD_LENGTH_OR_CHAR_TYPE_INVALID = 9201092;
 };
 
 // Error code for SERVICE: 0x2000000,value:33554432
