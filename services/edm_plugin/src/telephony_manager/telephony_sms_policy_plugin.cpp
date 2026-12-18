@@ -105,6 +105,11 @@ ErrCode TelephonySmsPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
     FuncOperateType type = FuncCodeUtils::ConvertOperateType(typeCode);
     const std::string smsType = data.ReadString();
     const int32_t flag = data.ReadInt32();
+    if (flag != static_cast<int32_t>(PolicyFlag::BLOCK_LIST) &&
+        flag != static_cast<int32_t>(PolicyFlag::TRUST_LIST)) {
+        EDMLOGE("TelephonySmsPolicyPlugin::OnHandlePolicy invalid policy flag: %{public}d.", flag);
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
     std::vector<std::string> addList;
     ErrCode readRet = ReadSmsNumberListFromAshmem(data, addList);
     if (readRet != ERR_OK) {

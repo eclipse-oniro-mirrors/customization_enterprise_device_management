@@ -263,6 +263,27 @@ HWTEST_F(TelephonySmsPolicyPluginTest, TestOnHandlePolicySmsAndMmsDisallowed, Te
 }
 
 /**
+ * @tc.name: TestOnHandlePolicyInvalidPolicyFlag
+ * @tc.desc: Test OnHandlePolicy rejects invalid policy flag (not BLOCK_LIST or TRUST_LIST).
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestOnHandlePolicyInvalidPolicyFlag, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    system::SetParameter(PARAM_DISALLOWED_MMS, "false");
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
+    HandlePolicyData handlePolicyData{"", "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> numbers;
+    numbers.push_back("11111111");
+    ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "incoming", 2, numbers));
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
  * @tc.name: TestOnHandlePolicyInvalidAshmemDataSize
  * @tc.desc: Test OnHandlePolicy with invalid ashmem data size (<=0).
  * @tc.type: FUNC
