@@ -223,6 +223,7 @@ namespace EdmConstants {
         constexpr uint32_t GET_PATCH_INFO = 46;
         constexpr uint32_t GET_SHARED_PATH_LIST = 47;
         constexpr uint32_t INSTALL_INHOUSE_APPS = 48;
+        constexpr uint32_t PAD_MODE = 50;
     }
 
     namespace KeepAlive {

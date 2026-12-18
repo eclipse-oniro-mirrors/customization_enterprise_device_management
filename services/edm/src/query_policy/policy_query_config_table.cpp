@@ -751,8 +751,6 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         false
 #endif
     }},
-    {EdmInterfaceCode::PAD_MODE, {PolicyName::POLICY_PAD_MODE,
-        PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOW_SAFE_MODE, {PolicyName::POLICY_DISALLOW_SAFE_MODE,
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS, {PolicyName::POLICY_DISALLOWED_UNINSTALL_APPS,
@@ -793,6 +791,10 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         true
 #endif
     }},
+    {static_cast<uint32_t>(EdmInterfaceCode::POLICY_CODE_END +
+        EdmConstants::PolicyCode::PAD_MODE),
+        {PolicyName::POLICY_PAD_MODE, PolicyDataType::BOOL,
+        PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
 };
 
 constexpr size_t CONFIG_TABLE_SIZE = sizeof(CONFIG_TABLE) / sizeof(CONFIG_TABLE[0]);
