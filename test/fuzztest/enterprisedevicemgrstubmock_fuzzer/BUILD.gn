@@ -343,6 +343,8 @@ ohos_static_library("edmservice_fuzz_static") {
         "../../../services/edm_plugin/src/account_manager/add_os_account_plugin.cpp",
         "../../../services/edm_plugin/src/account_manager/disallow_add_local_account_plugin.cpp",
         "../../../services/edm_plugin/src/account_manager/disallow_add_os_account_by_user_plugin.cpp",
+        "../../../services/edm_plugin/src/restrictions/disallow_screen_record_for_account_plugin.cpp",
+        "../../../services/edm_plugin/src/restrictions/disallow_screen_shot_for_account_plugin.cpp",
       ]
       defines += [ "OS_ACCOUNT_EDM_ENABLE" ]
     }
@@ -354,8 +356,6 @@ ohos_static_library("edmservice_fuzz_static") {
       ]
       sources += [
         "../../../services/edm_plugin/src/restrictions/disable_sudo_plugin.cpp",
-        "../../../services/edm_plugin/src/restrictions/disallow_screen_record_for_account_plugin.cpp",
-        "../../../services/edm_plugin/src/restrictions/disallow_screen_shot_for_account_plugin.cpp",
         "../../../services/edm_plugin/src/restrictions/disallowed_device_sudo_plugin.cpp",
       ]
       defines += [ "SUDO_EDM_ENABLE" ]
