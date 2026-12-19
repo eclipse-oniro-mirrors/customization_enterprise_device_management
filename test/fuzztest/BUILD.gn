@@ -83,6 +83,7 @@ group("fuzztest") {
     "getinstalledbundlestoragestatsquery_fuzzer:GetInstalledBundleStorageStatsQueryFuzzTest",
     "managefreezeexemptedappsplugin_fuzzer:ManageFreezeExemptedAppsPluginFuzzTest",
     "disallowapplockplugin_fuzzer:DisallowAppLockPluginFuzzTest",
+    "getpatchinfoplugin_fuzzer:GetPatchInfoPluginFuzzTest",
   ]
 
   if (enterprise_device_management_feature_phone_pad_only) {
