@@ -98,6 +98,9 @@ HWTEST_F(LanguageManagerTest, TestGetEnterpriseName_ReturnEnterpriseName, TestSi
         .adminType_ = AdminType::ENT};
     AdminManager::GetInstance()->SetAdminValue(DEFAULT_USERID, adminInfo);
     std::string result = LanguageManager::GetEnterpriseName();
+    // Remove the admin from the database as well: ClearAdmins only wipes memory, and a leaked
+    // database row is loaded back by the fallback reload in later runs.
+    AdminManager::GetInstance()->DeleteAdmin(adminInfo.packageName_, DEFAULT_USERID, adminInfo.adminType_);
     AdminManager::GetInstance()->ClearAdmins();
     EXPECT_EQ(result, "exampleName");
 }
@@ -161,6 +164,9 @@ HWTEST_F(LanguageManagerTest, TestGetValueFromLocal_ReturnEnterpriseName, TestSi
     AdminManager::GetInstance()->SetAdminValue(DEFAULT_USERID, adminInfo);
     std::string result;
     bool ret = LanguageManager::GetValueFromLocal(result);
+    // Remove the admin from the database as well: ClearAdmins only wipes memory, and a leaked
+    // database row is loaded back by the fallback reload in later runs.
+    AdminManager::GetInstance()->DeleteAdmin(adminInfo.packageName_, DEFAULT_USERID, adminInfo.adminType_);
     AdminManager::GetInstance()->ClearAdmins();
     if (ret) {
         ASSERT_TRUE(!result.empty());
