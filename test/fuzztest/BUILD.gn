@@ -78,6 +78,7 @@ group("fuzztest") {
     "manageusernonstopappsplugin_fuzzer:ManageUserNonStopAppsPluginFuzzTest",
     "adminpoliciesstoragerdbupdate_fuzzer:AdminPoliciesStorageRdbUpdateFuzzTest",
     "installenterpriseresignaturecertificateplugin_fuzzer:InstallEnterpriseReSignatureCertificatePluginFuzzTest",
+    "getenterpriseresignaturecertificateplugin_fuzzer:GetEnterpriseReSignatureCertificatePluginFuzzTest",
     "setallowedkioskappsplugin_fuzzer:SetAllowedKioskAppsPluginFuzzTest",
     "setwatermarkimageplugin_fuzzer:SetWatermarkImagePluginFuzzTest",
     "getinstalledbundlestoragestatsquery_fuzzer:GetInstalledBundleStorageStatsQueryFuzzTest",
