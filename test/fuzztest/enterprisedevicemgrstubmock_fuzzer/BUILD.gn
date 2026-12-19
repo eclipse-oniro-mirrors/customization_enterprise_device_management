@@ -634,12 +634,17 @@ ohos_static_library("edmservice_fuzz_static") {
         "../../../services/edm_plugin/src/bundle_manager/install_local_enterprise_app_enabled_for_account_plugin.cpp",
         "../../../services/edm_plugin/src/bundle_manager/install_local_enterprise_app_enabled_plugin.cpp",
         "../../../services/edm_plugin/src/device_info/get_patch_info_plugin.cpp",
+        "../../../services/edm_plugin/src/device_settings/extended_screen_display_mode_plugin.cpp",
         "../../../services/edm_plugin/src/restrictions/disable_hdc_remote_plugin.cpp",
         "../../../services/edm_plugin/src/restrictions/disallowed_usb_storage_device_write_plugin.cpp",
         "../../../services/edm_plugin/src/security_manager/device_security_level_policy_plugin.cpp",
         "../../../services/edm_plugin/src/utils/install_local_enterprise_app_policy_utils.cpp",
       ]
       defines += [ "FEATURE_PC_ONLY" ]
+      external_deps += [
+        "graphic_2d:librender_service_base",
+        "window_manager:libdm",
+      ]
     }
 
     if (useriam_edm_enable && os_account_edm_enable &&
