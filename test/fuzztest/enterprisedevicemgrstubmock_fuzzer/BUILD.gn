@@ -291,6 +291,7 @@ ohos_static_library("edmservice_fuzz_static") {
       "../../../services/edm_plugin/src/device_settings/control_panel_quick_toggle_list_plugin.cpp",
       "../../../services/edm_plugin/src/device_settings/control_panel_restricted_plugin.cpp",
       "../../../services/edm_plugin/src/device_settings/control_panel_top_toggle_list_plugin.cpp",
+      "../../../services/edm_plugin/src/device_settings/power_mode_settings_plugin.cpp",
       "../../../services/edm_plugin/src/device_settings/power_policy_plugin.cpp",
       "../../../services/edm_plugin/src/device_settings/screen_off_time_plugin.cpp",
       "../../../services/edm_plugin/src/device_settings/set_device_name_plugin.cpp",
@@ -327,6 +328,7 @@ ohos_static_library("edmservice_fuzz_static") {
       "../../../services/edm_plugin/src/system_manager/allowed_printer_ip_addresses_util.cpp",
       "../../../services/edm_plugin/src/system_manager/local_hota_domain_plugin.cpp",
       "../../../services/edm_plugin/src/utils/allowed_app_distribution_types_utils.cpp",
+      "../../../services/edm_plugin/src/utils/battery_utils.cpp",
       "../../../services/edm_plugin/src/utils/permission_managed_state_serializer.cpp",
     ]
 
