@@ -391,6 +391,7 @@ ohos_static_library("edmservice_fuzz_static") {
         "../../../services/edm/src/query_policy/disallowed_wifi_list_query.cpp",
         "../../../services/edm_plugin/src/utils/wifi_device_config_serializer.cpp",
         "../../../services/edm_plugin/src/utils/wifi_policy_utils.cpp",
+        "../../../services/edm_plugin/src/device_settings/set_hotspot_password_plugin.cpp",
         "../../../services/edm_plugin/src/wifi_manager/allowed_hotspot_client_list_plugin.cpp",
         "../../../services/edm_plugin/src/wifi_manager/allowed_wifi_list_plugin.cpp",
         "../../../services/edm_plugin/src/wifi_manager/disallowed_wifi_list_plugin.cpp",

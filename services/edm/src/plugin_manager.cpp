@@ -164,6 +164,7 @@ std::vector<uint32_t> PluginManager::communicationSoCodes_ = {
     EdmInterfaceCode::GET_USB_DEVICE_INFOS,
     EdmInterfaceCode::SET_USB_DEVICE_STATES,
     EdmInterfaceCode::NETWORK_INTERFACE_STATE,
+    EdmInterfaceCode::SET_HOTSPOT_PASSWORD,
 };
 
 std::vector<uint32_t> PluginManager::sysServiceSoCodes_ = {

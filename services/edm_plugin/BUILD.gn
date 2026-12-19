@@ -406,6 +406,7 @@ ohos_shared_library("communication_plugin") {
         "./src/restrictions/disallowed_p2p_plugin.cpp",
         "./src/utils/wifi_device_config_serializer.cpp",
         "./src/utils/wifi_policy_utils.cpp",
+        "./src/device_settings/set_hotspot_password_plugin.cpp",
         "./src/wifi_manager/allowed_hotspot_client_list_plugin.cpp",
         "./src/wifi_manager/allowed_wifi_list_plugin.cpp",
         "./src/wifi_manager/disallowed_wifi_list_plugin.cpp",
@@ -883,6 +884,11 @@ ohos_shared_library("need_extra_plugin") {
   if (nfc_edm_enable) {
     external_deps += [ "nfc:nfc_inner_kits_controller" ]
     defines += [ "NFC_EDM_ENABLE" ]
+  }
+
+  if (wifi_edm_enable) {
+    external_deps += [ "wifi:wifi_sdk" ]
+    defines += [ "WIFI_EDM_ENABLE" ]
   }
 
   if (enterprise_device_management_feature_pc_only) {

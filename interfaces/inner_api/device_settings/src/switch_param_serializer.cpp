@@ -21,6 +21,7 @@ const std::string NEARLINK = "NEARLINK";
 const std::string BLUETOOTH = "BLUETOOTH";
 const std::string WIFI = "WIFI";
 const std::string NFC = "NFC";
+const std::string HOTSPOT = "HOTSPOT";
 const std::string UNKNOWN = "UNKNOWN";
 const std::string ON = "ON";
 const std::string OFF = "OFF";
@@ -37,6 +38,8 @@ std::string SwitchParamSerializer::SwitchKeyToString(SwitchKey key)
             return WIFI;
         case SwitchKey::NFC:
             return NFC;
+        case SwitchKey::HOTSPOT:
+            return HOTSPOT;
         default:
             return UNKNOWN;
     }
@@ -69,6 +72,9 @@ SwitchKey SwitchParamSerializer::StringToSwitchKey(const std::string& str)
     }
     if (str == NFC) {
         return SwitchKey::NFC;
+    }
+    if (str == HOTSPOT) {
+        return SwitchKey::HOTSPOT;
     }
     return SwitchKey::UNKNOWN;
 }
@@ -161,7 +167,7 @@ bool SwitchParamSerializer::GetPolicy(MessageParcel &data, std::vector<SwitchPar
 {
     int32_t key = data.ReadInt32();
     SwitchParam param;
-    if (key >= static_cast<int32_t>(SwitchKey::NEARLINK) && key <= static_cast<int32_t>(SwitchKey::NFC)) {
+    if (key > static_cast<int32_t>(SwitchKey::UNKNOWN) && key < static_cast<int32_t>(SwitchKey::END)) {
         param.key = static_cast<SwitchKey>(key);
     }
     

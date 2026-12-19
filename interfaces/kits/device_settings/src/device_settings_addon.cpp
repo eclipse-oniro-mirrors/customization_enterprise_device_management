@@ -28,6 +28,7 @@
 #include "edm_ipc_interface_code.h"
 #include "edm_log.h"
 #include "napi_edm_adapter.h"
+#include "securec.h"
 #include "switch_param.h"
 #ifdef OS_ACCOUNT_EDM_ENABLE
 #include "os_account_manager.h"
@@ -38,6 +39,9 @@ namespace OHOS {
 namespace EDM {
 namespace {
 constexpr uint32_t MAX_CONTROL_PANEL_TOGGLE_LIST_SIZE = 1000;
+// 热点密码长度限制，与插件侧HOTSPOT_PASSWORD_MIN_LENGTH/HOTSPOT_PASSWORD_MAX_LENGTH保持一致
+constexpr size_t HOTSPOT_PASSWORD_MIN_LENGTH = 8;
+constexpr size_t HOTSPOT_PASSWORD_MAX_LENGTH = 63;
 
 struct ControlPanelToggleItem {
     const char *name;
@@ -452,6 +456,9 @@ void DeviceSettingsAddon::CreateSwitchKeyObject(napi_env env, napi_value value)
     napi_value nNfc;
     NAPI_CALL_RETURN_VOID(env, napi_create_int32(env, static_cast<int32_t>(SwitchKey::NFC), &nNfc));
     NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "NFC", nNfc));
+    napi_value nHotspot;
+    NAPI_CALL_RETURN_VOID(env, napi_create_int32(env, static_cast<int32_t>(SwitchKey::HOTSPOT), &nHotspot));
+    NAPI_CALL_RETURN_VOID(env, napi_set_named_property(env, value, "HOTSPOT", nHotspot));
 }
 
 void DeviceSettingsAddon::CreateSwitchStatusObject(napi_env env, napi_value value)
@@ -523,6 +530,7 @@ napi_value DeviceSettingsAddon::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION(OverrideInterfaceName::DeviceSettings::GET_SWITCH_STATUS, GetSwitchStatus),
         DECLARE_NAPI_FUNCTION("setEnterpriseDisplayInfo", SetEnterpriseDisplayInfo),
         DECLARE_NAPI_FUNCTION("getEnterpriseDisplayInfo", GetEnterpriseDisplayInfo),
+        DECLARE_NAPI_FUNCTION("setHotspotPassword", SetHotspotPassword),
         DECLARE_NAPI_FUNCTION("setControlPanelRestricted", SetControlPanelRestricted),
         DECLARE_NAPI_FUNCTION("getControlPanelRestricted", GetControlPanelRestricted),
         DECLARE_NAPI_FUNCTION("setControlPanelQuickToggleListForAccount", SetControlPanelQuickToggleListForAccount),
@@ -1243,6 +1251,7 @@ void DeviceSettingsAddon::NativeSetWallPaper(napi_env env, void* data, bool isHo
 
 napi_value DeviceSettingsAddon::SetSwitchStatus(napi_env env, napi_callback_info info)
 {
+    EDMLOGI("NAPI_SetSwitchStatus called");
     AddonMethodSign addonMethodSign;
     addonMethodSign.name = "SetSwitchStatus";
     addonMethodSign.argsType = {EdmAddonCommonType::ELEMENT, EdmAddonCommonType::INT32, EdmAddonCommonType::INT32};
@@ -1333,6 +1342,57 @@ napi_value DeviceSettingsAddon::GetEnterpriseDisplayInfo(napi_env env, napi_call
     NAPI_CALL(env, napi_create_string_utf8(env, enterpriseName.c_str(), enterpriseName.size(), &nEnterpriseName));
     NAPI_CALL(env, napi_set_named_property(env, result, EdmConstants::ENTERPRISE_DISPLAY_INFO_NAME, nEnterpriseName));
     return result;
+}
+
+napi_value DeviceSettingsAddon::SetHotspotPassword(napi_env env, napi_callback_info info)
+{
+    EDMLOGI("NAPI_SetHotspotPassword called");
+    // 密码属于敏感数据，与APN密码采用相同的IPC方式写入：先写密码长度，再以C字符串写入，
+    // 避免std::string堆拷贝导致密码残留在内存中
+    auto convertHotspotPassword2Data = [](napi_env env, napi_value argv, MessageParcel &data,
+        const AddonMethodSign &methodSign) -> ErrCode {
+        // 两段式读取：第一次传空缓冲只探测密码字节长度(不含'\0')，第二次按长度读取数据
+        size_t pwdLen = 0;
+        if (napi_get_value_string_utf8(env, argv, nullptr, 0, &pwdLen) != napi_ok) {
+            EDMLOGE("SetHotspotPassword get password length failed.");
+            return EdmReturnErrCode::HOTSPOT_PASSWORD_LENGTH_OR_CHAR_TYPE_INVALID;
+        }
+        if (pwdLen < HOTSPOT_PASSWORD_MIN_LENGTH || pwdLen > HOTSPOT_PASSWORD_MAX_LENGTH) {
+            EDMLOGE("SetHotspotPassword password length is invalid, length:%{public}zu.", pwdLen);
+            return EdmReturnErrCode::HOTSPOT_PASSWORD_LENGTH_OR_CHAR_TYPE_INVALID;
+        }
+        std::vector<char> password(pwdLen + 1, '\0');
+        if (napi_get_value_string_utf8(env, argv, password.data(), pwdLen + 1, nullptr) != napi_ok) {
+            EDMLOGE("SetHotspotPassword get password value failed.");
+            errno_t clearErr = memset_s(password.data(), password.size(), '\0', password.size());
+            if (clearErr != EOK) {
+                EDMLOGE("SetHotspotPassword memset_s failed: %{public}d", clearErr);
+            }
+            return EdmReturnErrCode::HOTSPOT_PASSWORD_LENGTH_OR_CHAR_TYPE_INVALID;
+        }
+        data.WriteInt32(static_cast<int32_t>(pwdLen));
+        data.WriteCString(password.data());
+        errno_t err = memset_s(password.data(), password.size(), '\0', password.size());
+        if (err != EOK) {
+            EDMLOGE("SetHotspotPassword memset_s failed: %{public}d", err);
+        }
+        return ERR_OK;
+    };
+    AddonMethodSign addonMethodSign;
+    addonMethodSign.name = "SetHotspotPassword";
+    addonMethodSign.argsType = {EdmAddonCommonType::STRING};
+    addonMethodSign.argsConvert = {convertHotspotPassword2Data};
+    addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
+    addonMethodSign.errcodeType = ErrcodeType::NUMBER;
+    AdapterAddonData adapterAddonData{};
+    if (JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData) == nullptr) {
+        return nullptr;
+    }
+    int32_t retCode = DeviceSettingsProxy::GetDeviceSettingsProxy()->SetHotspotPassword(adapterAddonData.data);
+    if (FAILED(retCode)) {
+        napi_throw(env, CreateError(env, retCode, ErrcodeType::NUMBER));
+    }
+    return nullptr;
 }
 
 static napi_value ConvertInt32VectorToJs(napi_env env, const std::vector<int32_t> &int32Vector)
