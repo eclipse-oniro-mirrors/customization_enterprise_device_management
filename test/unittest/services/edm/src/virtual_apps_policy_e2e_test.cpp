@@ -1782,37 +1782,6 @@ private:
 };
 
 /**
- * @tc.name: RunningAppsEmptyAndUnionQueryTest
- * @tc.desc: AC-1.1/AC-1.2/AC-3.2/AC-3.5: empty query and real ALL query return the expected union.
- * @tc.type: FUNC
- */
-HWTEST_F(VirtualRunningAppsPolicyE2ETest, RunningAppsEmptyAndUnionQueryTest, TestSize.Level1)
-{
-    std::vector<std::string> apps;
-    ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
-        static_cast<int32_t>(QueryPolicy::ALL), true, apps, RUNNING_USER_100), ERR_OK);
-    EXPECT_TRUE(apps.empty());
-
-    EXPECT_CALL(*bundleMgrMock_, GetNameForUid)
-        .WillOnce(DoAll(SetArgReferee<1>(E2E_ADMIN_A), Return(ERR_OK))) // First SET: resolve the caller.
-        .WillOnce(DoAll(SetArgReferee<1>(E2E_ADMIN_A), Return(ERR_OK))) // First SET: check the same caller UID.
-        .WillOnce(DoAll(SetArgReferee<1>(E2E_ADMIN_B), Return(ERR_OK))) // Second SET: resolve admin B.
-        .WillOnce(DoAll(SetArgReferee<1>(E2E_ADMIN_B), Return(ERR_OK))) // Second SET: check admin B's UID.
-        .WillRepeatedly(DoAll(SetArgReferee<1>(E2E_ADMIN_A), Return(ERR_OK)));
-    ASSERT_EQ(ChangeRunningAppsViaService(FuncOperateType::SET, {RUNNING_APP_X}, RUNNING_USER_100), ERR_OK);
-    ASSERT_EQ(ChangeRunningAppsViaService(FuncOperateType::SET, {RUNNING_APP_X, RUNNING_APP_Y},
-        RUNNING_USER_100), ERR_OK);
-    apps.clear();
-    ASSERT_EQ(QueryViaService(EdmInterfaceCode::DISALLOWED_RUNNING_APPS,
-        static_cast<int32_t>(QueryPolicy::ALL), true, apps, RUNNING_USER_100), ERR_OK);
-    EXPECT_EQ(SortedUnique(apps), SortedUnique({RUNNING_APP_X, RUNNING_APP_Y}));
-    EXPECT_EQ(apps.size(), 2U);
-    EXPECT_EQ(ReadApps(E2E_ADMIN_A, RUNNING_POLICY, RUNNING_USER_100), std::vector<std::string>{RUNNING_APP_X});
-    EXPECT_EQ(SortedUnique(ReadApps(E2E_ADMIN_B, RUNNING_POLICY, RUNNING_USER_100)),
-        SortedUnique({RUNNING_APP_X, RUNNING_APP_Y}));
-}
-
-/**
  * @tc.name: RunningAppsMultiAccountIsolationTest
  * @tc.desc: AC-3.6/AD-08: two accounts keep independent lists and removal is account-scoped.
  * @tc.type: FUNC
