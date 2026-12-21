@@ -73,6 +73,7 @@ group("fuzztest") {
     "setbrowserpoliciesplugin_fuzzer:SetBrowserPoliciesPluginFuzzTest",
     "setdevicenameplugin_fuzzer:SetDeviceNamePluginFuzzTest",
     "setkeycodeplugin_fuzzer:SetKeyCodePluginFuzzTest",
+    "settingsconverter_fuzzer:SettingsConverterFuzzTest",
     "snapshotskipplugin_fuzzer:SnapshotSkipPluginFuzzTest",
     "usbreadonlyplugin_fuzzer:UsbReadOnlyPluginFuzzTest",
     "disableusermtpclientplugin_fuzzer:DisableUserMtpClientPluginFuzzTest",
