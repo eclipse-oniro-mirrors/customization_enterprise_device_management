@@ -15,6 +15,11 @@
 
 #include "restore_extension_handler.h"
 
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
 #include <memory>
 #include <mutex>
 #include <string>
@@ -25,6 +30,8 @@
 #include "admin_provisioning_proxy.h"
 #include "admin_type.h"
 #include "backup_error_mapper.h"
+#include "bundle_constants.h"
+#include "bundle_info.h"
 #include "edm_constants.h"
 #include "edm_log.h"
 #include "enable_source.h"
@@ -41,6 +48,7 @@ namespace EDM {
 namespace {
 constexpr const char* PARAM_IS_ENTERPRISE_DEVICE = "const.edm.is_enterprise_device";
 constexpr int32_t MAX_SDA_AND_DA_COUNT = 10;
+constexpr int64_t MAX_RESTORE_FILE_SIZE = 10 * 1024 * 1024;
 
 const std::string RESULT_SUCCESS = "SUCCESS";
 const std::string RESULT_FAILED = "FAILED";
@@ -82,11 +90,42 @@ bool RestoreExtensionHandler::ValidateRestoreDevice(RestoreSummary &summary)
 #endif
 }
 
+bool RestoreExtensionHandler::ValidateInputFd(int32_t fd, RestoreSummary &summary)
+{
+    struct stat st {};
+    if (fd < 0 || fstat(fd, &st) != 0) {
+        EDMLOGE("OnRestore: invalid backup fd, errno=%{public}d", errno);
+        summary.errorCode = EdmReturnErrCode::PARAM_ERROR;
+        summary.errorInfo = "invalid backup file fd";
+        return false;
+    }
+    if (S_ISREG(st.st_mode) && st.st_size > MAX_RESTORE_FILE_SIZE) {
+        EDMLOGE("OnRestore: backup file size=%{public}lld exceeds limit", static_cast<long long>(st.st_size));
+        summary.errorCode = EdmReturnErrCode::PARAM_ERROR;
+        summary.errorInfo = "backup file size exceeds limit";
+        return false;
+    }
+    return true;
+}
+
+bool RestoreExtensionHandler::CheckDebugAdminSkip(const AdminBackupItem &item, RestoreItem &outResult)
+{
+    if (!item.isDebug) {
+        return false;
+    }
+    EDMLOGW("RestoreOneAdmin: %{public}s is hdc activated debug admin, skip restore", item.bundleName.c_str());
+    outResult.result = RESULT_SKIPPED;
+    outResult.skipped = true;
+    outResult.errorInfo = "hdc activated debug admin is not restored";
+    return true;
+}
+
 bool RestoreExtensionHandler::ReadAndVerify(int32_t fd, std::vector<AdminBackupItem> &admins,
     RestoreSummary &summary)
 {
     std::vector<uint8_t> rawData;
-    ErrCode readRet = AdminBackupDataCodec::GetInstance()->ReadAll(fd, rawData);
+    ErrCode readRet = AdminBackupDataCodec::GetInstance()->ReadAll(fd, rawData,
+        static_cast<size_t>(MAX_RESTORE_FILE_SIZE));
     if (FAILED(readRet)) {
         EDMLOGE("OnRestore: ReadAll failed, ret=%{public}d", readRet);
         summary.errorCode = EdmReturnErrCode::PARAM_ERROR;
@@ -123,8 +162,20 @@ ErrCode RestoreExtensionHandler::OnRestore(MessageParcel &data, MessageParcel &r
     std::string restoreInfo = data.ReadString();
     (void)restoreInfo;
 
+    if (!BackupErrorMapper::IsCalledByBackupRestoreFramework()) {
+        EDMLOGE("OnRestore: caller is not backup restore framework, reject");
+        WriteResult(reply, EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED,
+            BackupErrorMapper::GetErrorMessage(EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED));
+        return ERR_OK;
+    }
+
     RestoreSummary summary;
     if (!ValidateRestoreDevice(summary)) {
+        WriteResult(reply, static_cast<uint32_t>(summary.errorCode), summary.errorInfo);
+        return ERR_OK;
+    }
+
+    if (!ValidateInputFd(fd, summary)) {
         WriteResult(reply, static_cast<uint32_t>(summary.errorCode), summary.errorInfo);
         return ERR_OK;
     }
@@ -141,9 +192,23 @@ ErrCode RestoreExtensionHandler::OnRestore(MessageParcel &data, MessageParcel &r
         return ERR_OK;
     }
 
+    RestoreAllAdmins(admins, summary);
+    WriteResult(reply, summary);
+    return ERR_OK;
+}
+
+void RestoreExtensionHandler::RestoreAllAdmins(const std::vector<AdminBackupItem> &admins,
+    RestoreSummary &summary)
+{
     std::unique_lock<std::shared_mutex> autoLock(EnterpriseDeviceMgrAbility::adminLock_);
     for (const auto &item : admins) {
-        RestoreItem result = RestoreOneAdmin(item);
+        RestoreItem result;
+        if (CheckDebugAdminSkip(item, result)) {
+            ++summary.skipped;
+            summary.details.push_back(std::move(result));
+            continue;
+        }
+        result = RestoreOneAdmin(item);
         if (result.result == RESULT_SUCCESS) {
             if (result.idempotent) {
                 ++summary.duplicateCount;
@@ -159,8 +224,6 @@ ErrCode RestoreExtensionHandler::OnRestore(MessageParcel &data, MessageParcel &r
     }
     EDMLOGI("OnRestore done, succeeded=%{public}d, duplicate=%{public}d, skipped=%{public}d, failed=%{public}d",
         summary.succeeded, summary.duplicateCount, summary.skipped, summary.failed);
-    WriteResult(reply, summary);
-    return ERR_OK;
 }
 
 bool RestoreExtensionHandler::CheckExistingAdmin(const AdminBackupItem &item, RestoreItem &outResult)
@@ -230,6 +293,10 @@ RestoreItem RestoreExtensionHandler::RestoreOneAdmin(const AdminBackupItem &item
         return result;
     }
 
+    if (CheckEnterpriseMdmApp(bundleMgr, item, result)) {
+        return result;
+    }
+
     if (CheckExistingAdmin(item, result)) {
         return result;
     }
@@ -252,12 +319,40 @@ RestoreItem RestoreExtensionHandler::RestoreOneAdmin(const AdminBackupItem &item
     return result;
 }
 
+bool RestoreExtensionHandler::CheckEnterpriseMdmApp(const std::shared_ptr<IEdmBundleManager> &bundleMgr,
+    const AdminBackupItem &item, RestoreItem &outResult)
+{
+    AppExecFwk::BundleInfo bundleInfo;
+    if (!bundleMgr->GetBundleInfo(item.bundleName, AppExecFwk::BundleFlag::GET_BUNDLE_DEFAULT, bundleInfo,
+        item.userId)) {
+        EDMLOGE("RestoreOneAdmin: get bundle info failed, %{public}s", item.bundleName.c_str());
+        outResult.result = RESULT_FAILED;
+        outResult.errorCode = static_cast<int32_t>(BackupErrorMapper::ToBackupResultCode(
+            EdmReturnErrCode::EXECUTE_TIME_OUT));
+        outResult.errorInfo = BackupErrorMapper::GetErrorMessage(EdmReturnErrCode::EXECUTE_TIME_OUT);
+        return true;
+    }
+    bool isReleaseType = bundleInfo.applicationInfo.appProvisionType ==
+        AppExecFwk::Constants::APP_PROVISION_TYPE_RELEASE;
+    bool isEnterpriseMdm = bundleInfo.applicationInfo.appDistributionType ==
+        AppExecFwk::Constants::APP_DISTRIBUTION_TYPE_ENTERPRISE_MDM;
+    if (!isReleaseType || !isEnterpriseMdm) {
+        EDMLOGW("RestoreOneAdmin: %{public}s is not release provision type or enterprise_mdm distribution type, "
+            "skip restore", item.bundleName.c_str());
+        outResult.result = RESULT_SKIPPED;
+        outResult.skipped = true;
+        outResult.errorInfo = "admin app is not release provision type or enterprise_mdm distribution type";
+        return true;
+    }
+    return false;
+}
+
 ErrCode RestoreExtensionHandler::EnableAdminFromBackup(const AdminBackupItem &item)
 {
     AppExecFwk::ElementName admin;
     admin.SetBundleName(item.bundleName);
     admin.SetAbilityName(item.abilityName);
-    EntInfo entInfo("", "");
+    EntInfo entInfo(item.entName, item.entDesc);
     AdminType adminType = static_cast<AdminType>(item.adminType);
     EnableSource enableSource = static_cast<EnableSource>(item.enableSource);
     auto ability = EnterpriseDeviceMgrAbility::GetInstance();

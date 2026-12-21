@@ -111,7 +111,7 @@ public:
 HWTEST_F(AdminBackupDataCodecTest, SerializeDeserialize_001, TestSize.Level1)
 {
     BackupPayload payload;
-    payload.version = 1;
+    payload.version = CURRENT_BACKUP_PAYLOAD_VERSION;
     AdminBackupItem item;
     item.bundleName = "com.test.admin";
     item.abilityName = "TestAdminExtAbility";
@@ -119,6 +119,13 @@ HWTEST_F(AdminBackupDataCodecTest, SerializeDeserialize_001, TestSize.Level1)
     item.adminType = static_cast<int32_t>(AdminType::NORMAL);
     item.enableSource = 0; // DEPLOY
     item.isDebug = false;
+    item.entName = "TestEnt";
+    item.entDesc = "TestEntDesc";
+    item.permissions = {"ohos.permission.1", "ohos.permission.2"};
+    item.managedEvents = {1, 2};
+    item.parentAdminName = "com.test.parent";
+    item.accessiblePolicies = {"policy.a", "policy.b"};
+    item.runningMode = 1;
     payload.admins.push_back(item);
 
     std::vector<uint8_t> bytes;
@@ -127,7 +134,7 @@ HWTEST_F(AdminBackupDataCodecTest, SerializeDeserialize_001, TestSize.Level1)
 
     BackupPayload out;
     ASSERT_TRUE(AdminBackupDataCodec::GetInstance()->Deserialize(bytes, out));
-    ASSERT_EQ(out.version, 1);
+    ASSERT_EQ(out.version, CURRENT_BACKUP_PAYLOAD_VERSION);
     ASSERT_EQ(out.admins.size(), 1u);
     ASSERT_EQ(out.admins[0].bundleName, "com.test.admin");
     ASSERT_EQ(out.admins[0].abilityName, "TestAdminExtAbility");
@@ -135,6 +142,37 @@ HWTEST_F(AdminBackupDataCodecTest, SerializeDeserialize_001, TestSize.Level1)
     ASSERT_EQ(out.admins[0].adminType, static_cast<int32_t>(AdminType::NORMAL));
     ASSERT_EQ(out.admins[0].enableSource, 0);
     ASSERT_FALSE(out.admins[0].isDebug);
+    ASSERT_EQ(out.admins[0].entName, "TestEnt");
+    ASSERT_EQ(out.admins[0].entDesc, "TestEntDesc");
+    ASSERT_EQ(out.admins[0].permissions.size(), 2u);
+    ASSERT_EQ(out.admins[0].permissions[0], "ohos.permission.1");
+    ASSERT_EQ(out.admins[0].managedEvents.size(), 2u);
+    ASSERT_EQ(out.admins[0].managedEvents[1], 2);
+    ASSERT_EQ(out.admins[0].parentAdminName, "com.test.parent");
+    ASSERT_EQ(out.admins[0].accessiblePolicies.size(), 2u);
+    ASSERT_EQ(out.admins[0].runningMode, 1);
+}
+
+/**
+ * @tc.name: Deserialize_MissingExtendedFields_001
+ * @tc.desc: Deserialize a payload without extended fields succeeds; extended fields keep
+ *           their default values.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AdminBackupDataCodecTest, Deserialize_MissingExtendedFields_001, TestSize.Level1)
+{
+    std::string json = R"({"version":1,"deviceId":"sn123","admins":[{"bundleName":"com.test.v1",)"
+        R"("abilityName":"V1Ability","userId":100,"adminType":1,"enableSource":0,"isDebug":false}]})";
+    std::vector<uint8_t> bytes(json.begin(), json.end());
+    BackupPayload out;
+    ASSERT_TRUE(AdminBackupDataCodec::GetInstance()->Deserialize(bytes, out));
+    ASSERT_EQ(out.version, 1);
+    ASSERT_EQ(out.admins.size(), 1u);
+    ASSERT_EQ(out.admins[0].bundleName, "com.test.v1");
+    ASSERT_EQ(out.admins[0].adminType, 1);
+    ASSERT_TRUE(out.admins[0].entName.empty());
+    ASSERT_TRUE(out.admins[0].permissions.empty());
+    ASSERT_EQ(out.admins[0].runningMode, 0);
 }
 
 /**
@@ -222,7 +260,7 @@ HWTEST_F(AdminBackupDataCodecTest, Deserialize_001, TestSize.Level1)
  */
 HWTEST_F(AdminBackupDataCodecTest, Deserialize_002, TestSize.Level1)
 {
-    std::string json = R"({"version":2,"deviceId":"x","admins":[]})";
+    std::string json = R"({"version":3,"deviceId":"x","admins":[]})";
     std::vector<uint8_t> bytes(json.begin(), json.end());
     BackupPayload out;
     ASSERT_FALSE(AdminBackupDataCodec::GetInstance()->Deserialize(bytes, out));

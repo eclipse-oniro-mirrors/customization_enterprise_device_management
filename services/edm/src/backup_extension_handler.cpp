@@ -113,7 +113,7 @@ void BackupExtensionHandler::CollectBackupAdmins(BackupPayload &payload)
         std::shared_lock<std::shared_mutex> autoLock(EnterpriseDeviceMgrAbility::adminLock_);
         AdminManager::GetInstance()->GetAllAdmins(allAdmins);
     }
-    payload.version = 1;
+    payload.version = CURRENT_BACKUP_PAYLOAD_VERSION;
     payload.deviceId = system::GetParameter("const.product.sn", "");
     if (payload.deviceId.empty()) {
         EDMLOGW("CollectBackupAdmins: device sn is empty, use fallback");
@@ -129,6 +129,11 @@ void BackupExtensionHandler::CollectBackupAdmins(BackupPayload &payload)
                 continue;
             }
             seenBundle.insert(admin->adminInfo_.packageName_);
+            if (admin->adminInfo_.isDebug_) {
+                EDMLOGW("CollectBackupAdmins: %{public}s is hdc activated debug admin, skip backup",
+                    admin->adminInfo_.packageName_.c_str());
+                continue;
+            }
             AdminBackupItem item;
             item.bundleName = admin->adminInfo_.packageName_;
             item.abilityName = admin->adminInfo_.className_;
@@ -136,6 +141,15 @@ void BackupExtensionHandler::CollectBackupAdmins(BackupPayload &payload)
             item.adminType = static_cast<int32_t>(admin->adminInfo_.adminType_);
             item.enableSource = static_cast<int32_t>(admin->adminInfo_.enableSource_);
             item.isDebug = admin->adminInfo_.isDebug_;
+            item.entName = admin->adminInfo_.entInfo_.enterpriseName;
+            item.entDesc = admin->adminInfo_.entInfo_.description;
+            item.permissions = admin->adminInfo_.permission_;
+            for (const auto &event : admin->adminInfo_.managedEvents_) {
+                item.managedEvents.push_back(static_cast<int32_t>(event));
+            }
+            item.parentAdminName = admin->adminInfo_.parentAdminName_;
+            item.accessiblePolicies = admin->adminInfo_.accessiblePolicies_;
+            item.runningMode = static_cast<int32_t>(admin->adminInfo_.runningMode_);
             payload.admins.push_back(std::move(item));
         }
     }
@@ -170,6 +184,12 @@ ErrCode BackupExtensionHandler::OnBackup(MessageParcel &data, MessageParcel &rep
 {
     std::string backupInfo = data.ReadString();
     (void)backupInfo;
+
+    if (!BackupErrorMapper::IsCalledByBackupRestoreFramework()) {
+        EDMLOGE("OnBackup: caller is not backup restore framework, reject");
+        ReplyBackupResult(reply, EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED, 0);
+        return ERR_OK;
+    }
 
     BackupPayload payload;
     CollectBackupAdmins(payload);

@@ -19,6 +19,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <cerrno>
 #include <cstring>
 #include <memory>
 
@@ -32,7 +33,7 @@ namespace EDM {
 
 namespace {
 constexpr int32_t READ_BUFFER_SIZE = 64 * 1024; // 64 KiB
-constexpr int32_t SUPPORTED_BACKUP_PAYLOAD_VERSION = 1;
+constexpr int32_t MAX_DETAIL_COUNT = 50;
 constexpr const char* KEY_VERSION = "version";
 constexpr const char* KEY_DEVICE_ID = "deviceId";
 constexpr const char* KEY_ADMINS = "admins";
@@ -42,6 +43,13 @@ constexpr const char* KEY_USER_ID = "userId";
 constexpr const char* KEY_ADMIN_TYPE = "adminType";
 constexpr const char* KEY_ENABLE_SOURCE = "enableSource";
 constexpr const char* KEY_IS_DEBUG = "isDebug";
+constexpr const char* KEY_ENT_NAME = "entName";
+constexpr const char* KEY_ENT_DESC = "entDesc";
+constexpr const char* KEY_PERMISSIONS = "permissions";
+constexpr const char* KEY_MANAGED_EVENTS = "managedEvents";
+constexpr const char* KEY_PARENT_ADMIN = "parentAdminName";
+constexpr const char* KEY_ACCESSIBLE_POLICIES = "accessiblePolicies";
+constexpr const char* KEY_RUNNING_MODE = "runningMode";
 } // namespace
 
 AdminBackupDataCodec* AdminBackupDataCodec::GetInstance()
@@ -67,21 +75,25 @@ bool AdminBackupDataCodec::Serialize(const BackupPayload &payload, std::vector<u
         EDMLOGE("Serialize: create admins array failed");
         return false;
     }
-    cJSON_AddItemToObject(root, KEY_ADMINS, admins);
+    if (!cJSON_AddItemToObject(root, KEY_ADMINS, admins)) {
+        cJSON_Delete(admins);
+        cJSON_Delete(root);
+        EDMLOGE("Serialize: add admins array failed");
+        return false;
+    }
     for (const auto &item : payload.admins) {
-        cJSON *obj = cJSON_CreateObject();
+        cJSON *obj = CreateAdminJson(item);
         if (obj == nullptr) {
             cJSON_Delete(root);
             EDMLOGE("Serialize: create admin obj failed");
             return false;
         }
-        cJSON_AddStringToObject(obj, KEY_BUNDLE_NAME, item.bundleName.c_str());
-        cJSON_AddStringToObject(obj, KEY_ABILITY_NAME, item.abilityName.c_str());
-        cJSON_AddNumberToObject(obj, KEY_USER_ID, item.userId);
-        cJSON_AddNumberToObject(obj, KEY_ADMIN_TYPE, item.adminType);
-        cJSON_AddNumberToObject(obj, KEY_ENABLE_SOURCE, item.enableSource);
-        cJSON_AddBoolToObject(obj, KEY_IS_DEBUG, static_cast<cJSON_bool>(item.isDebug));
-        cJSON_AddItemToArray(admins, obj);
+        if (!cJSON_AddItemToArray(admins, obj)) {
+            cJSON_Delete(obj);
+            cJSON_Delete(root);
+            EDMLOGE("Serialize: add admin obj failed");
+            return false;
+        }
     }
     char *jsonStr = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
@@ -95,8 +107,82 @@ bool AdminBackupDataCodec::Serialize(const BackupPayload &payload, std::vector<u
     return true;
 }
 
-namespace {
-void ParseAdminItem(cJSON *item, AdminBackupItem &admin)
+void AdminBackupDataCodec::AddStringArrayToObject(cJSON *obj, const char *key,
+    const std::vector<std::string> &values)
+{
+    cJSON *arr = cJSON_CreateArray();
+    if (arr == nullptr) {
+        EDMLOGE("AddStringArrayToObject: create array failed, key=%{public}s", key);
+        return;
+    }
+    for (const auto &value : values) {
+        cJSON *node = cJSON_CreateString(value.c_str());
+        if (node == nullptr) {
+            continue;
+        }
+        if (!cJSON_AddItemToArray(arr, node)) {
+            cJSON_Delete(node);
+        }
+    }
+    if (!cJSON_AddItemToObject(obj, key, arr)) {
+        EDMLOGE("AddStringArrayToObject: add array to object failed, key=%{public}s", key);
+        cJSON_Delete(arr);
+    }
+}
+
+cJSON *AdminBackupDataCodec::CreateAdminJson(const AdminBackupItem &item)
+{
+    cJSON *obj = cJSON_CreateObject();
+    if (obj == nullptr) {
+        return nullptr;
+    }
+    cJSON_AddStringToObject(obj, KEY_BUNDLE_NAME, item.bundleName.c_str());
+    cJSON_AddStringToObject(obj, KEY_ABILITY_NAME, item.abilityName.c_str());
+    cJSON_AddNumberToObject(obj, KEY_USER_ID, item.userId);
+    cJSON_AddNumberToObject(obj, KEY_ADMIN_TYPE, item.adminType);
+    cJSON_AddNumberToObject(obj, KEY_ENABLE_SOURCE, item.enableSource);
+    cJSON_AddBoolToObject(obj, KEY_IS_DEBUG, static_cast<cJSON_bool>(item.isDebug));
+    cJSON_AddStringToObject(obj, KEY_ENT_NAME, item.entName.c_str());
+    cJSON_AddStringToObject(obj, KEY_ENT_DESC, item.entDesc.c_str());
+    AddStringArrayToObject(obj, KEY_PERMISSIONS, item.permissions);
+    cJSON *events = cJSON_CreateArray();
+    if (events != nullptr) {
+        for (int32_t event : item.managedEvents) {
+            cJSON *node = cJSON_CreateNumber(event);
+            if (node == nullptr) {
+                continue;
+            }
+            if (!cJSON_AddItemToArray(events, node)) {
+                cJSON_Delete(node);
+            }
+        }
+        if (!cJSON_AddItemToObject(obj, KEY_MANAGED_EVENTS, events)) {
+            EDMLOGE("CreateAdminJson: add managed events failed, %{public}s", item.bundleName.c_str());
+            cJSON_Delete(events);
+        }
+    }
+    cJSON_AddStringToObject(obj, KEY_PARENT_ADMIN, item.parentAdminName.c_str());
+    AddStringArrayToObject(obj, KEY_ACCESSIBLE_POLICIES, item.accessiblePolicies);
+    cJSON_AddNumberToObject(obj, KEY_RUNNING_MODE, item.runningMode);
+    return obj;
+}
+
+void AdminBackupDataCodec::ParseStringArray(cJSON *item, const char *key, std::vector<std::string> &out)
+{
+    cJSON *arr = cJSON_GetObjectItem(item, key);
+    if (arr == nullptr || !cJSON_IsArray(arr)) {
+        return;
+    }
+    cJSON *node = nullptr;
+    cJSON_ArrayForEach(node, arr)
+    {
+        if (cJSON_IsString(node)) {
+            out.push_back(node->valuestring);
+        }
+    }
+}
+
+void AdminBackupDataCodec::ParseBaseFields(cJSON *item, AdminBackupItem &admin)
 {
     cJSON *bn = cJSON_GetObjectItem(item, KEY_BUNDLE_NAME);
     if (bn != nullptr && cJSON_IsString(bn)) {
@@ -123,7 +209,47 @@ void ParseAdminItem(cJSON *item, AdminBackupItem &admin)
         admin.isDebug = cJSON_IsTrue(dbg);
     }
 }
-} // namespace
+
+void AdminBackupDataCodec::ParseExtendedFields(cJSON *item, AdminBackupItem &admin)
+{
+    cJSON *entName = cJSON_GetObjectItem(item, KEY_ENT_NAME);
+    if (entName != nullptr && cJSON_IsString(entName)) {
+        admin.entName = entName->valuestring;
+    }
+    cJSON *entDesc = cJSON_GetObjectItem(item, KEY_ENT_DESC);
+    if (entDesc != nullptr && cJSON_IsString(entDesc)) {
+        admin.entDesc = entDesc->valuestring;
+    }
+    ParseStringArray(item, KEY_PERMISSIONS, admin.permissions);
+    cJSON *events = cJSON_GetObjectItem(item, KEY_MANAGED_EVENTS);
+    if (events != nullptr && cJSON_IsArray(events)) {
+        cJSON *node = nullptr;
+        cJSON_ArrayForEach(node, events)
+        {
+            if (cJSON_IsNumber(node)) {
+                admin.managedEvents.push_back(node->valueint);
+            }
+        }
+    }
+    cJSON *parent = cJSON_GetObjectItem(item, KEY_PARENT_ADMIN);
+    if (parent != nullptr && cJSON_IsString(parent)) {
+        admin.parentAdminName = parent->valuestring;
+    }
+    ParseStringArray(item, KEY_ACCESSIBLE_POLICIES, admin.accessiblePolicies);
+    cJSON *runningMode = cJSON_GetObjectItem(item, KEY_RUNNING_MODE);
+    if (runningMode != nullptr && cJSON_IsNumber(runningMode)) {
+        admin.runningMode = runningMode->valueint;
+    }
+}
+
+void AdminBackupDataCodec::ParseAdminItem(cJSON *item, AdminBackupItem &admin, int32_t version)
+{
+    // 字段按备份 payload 版本递增解析，后续版本新增字段时追加 version >= N 的分支
+    if (version >= 1) {
+        ParseBaseFields(item, admin);
+        ParseExtendedFields(item, admin);
+    }
+}
 
 bool AdminBackupDataCodec::Deserialize(const std::vector<uint8_t> &bytes, BackupPayload &outPayload)
 {
@@ -139,7 +265,7 @@ bool AdminBackupDataCodec::Deserialize(const std::vector<uint8_t> &bytes, Backup
     }
     cJSON *version = cJSON_GetObjectItem(root, KEY_VERSION);
     if (version == nullptr || !cJSON_IsNumber(version) ||
-        version->valueint != SUPPORTED_BACKUP_PAYLOAD_VERSION) {
+        version->valueint != CURRENT_BACKUP_PAYLOAD_VERSION) {
         cJSON_Delete(root);
         EDMLOGE("Deserialize: unsupported payload version");
         return false;
@@ -162,17 +288,21 @@ bool AdminBackupDataCodec::Deserialize(const std::vector<uint8_t> &bytes, Backup
             continue;
         }
         AdminBackupItem admin;
-        ParseAdminItem(item, admin);
+        ParseAdminItem(item, admin, outPayload.version);
         outPayload.admins.push_back(std::move(admin));
     }
     cJSON_Delete(root);
     return true;
 }
 
-ErrCode AdminBackupDataCodec::ReadAll(int32_t fd, std::vector<uint8_t> &outData)
+ErrCode AdminBackupDataCodec::ReadAll(int32_t fd, std::vector<uint8_t> &outData, size_t maxSize)
 {
     if (fd < 0) {
         EDMLOGE("ReadAll: invalid fd %{public}d", fd);
+        return EdmReturnErrCode::PARAM_ERROR;
+    }
+    if (maxSize == 0) {
+        EDMLOGE("ReadAll: invalid maxSize 0");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     outData.clear();
@@ -185,6 +315,11 @@ ErrCode AdminBackupDataCodec::ReadAll(int32_t fd, std::vector<uint8_t> &outData)
             }
             EDMLOGE("ReadAll: read failed, errno=%{public}d", errno);
             return EdmReturnErrCode::EXECUTE_TIME_OUT;
+        }
+        if (outData.size() + static_cast<size_t>(n) > maxSize) {
+            EDMLOGE("ReadAll: data size exceeds limit, size=%{public}zu, maxSize=%{public}zu",
+                outData.size() + static_cast<size_t>(n), maxSize);
+            return EdmReturnErrCode::PARAM_ERROR;
         }
         outData.insert(outData.end(), buffer.data(), buffer.data() + n);
     }
@@ -208,15 +343,16 @@ ErrCode AdminBackupDataCodec::WriteAll(int32_t fd, const std::vector<uint8_t> &d
             EDMLOGE("WriteAll: write failed, errno=%{public}d", errno);
             return EdmReturnErrCode::EXECUTE_TIME_OUT;
         }
+        if (n == 0) {
+            EDMLOGE("WriteAll: write returned 0, written=%{public}zu", written);
+            return EdmReturnErrCode::EXECUTE_TIME_OUT;
+        }
         written += static_cast<size_t>(n);
     }
     return ERR_OK;
 }
 
-namespace {
-constexpr int32_t MAX_DETAIL_COUNT = 50;
-
-void WriteErrorInfo(cJSON *resultInfo, uint32_t errorCode, const std::string &errorInfo)
+void AdminBackupDataCodec::WriteErrorInfo(cJSON *resultInfo, uint32_t errorCode, const std::string &errorInfo)
 {
     cJSON *obj = cJSON_CreateObject();
     if (obj == nullptr) {
@@ -226,10 +362,12 @@ void WriteErrorInfo(cJSON *resultInfo, uint32_t errorCode, const std::string &er
     cJSON_AddStringToObject(obj, "errorCode", std::to_string(errorCode).c_str());
     std::string info = errorInfo.empty() ? BackupErrorMapper::GetErrorMessage(errorCode) : errorInfo;
     cJSON_AddStringToObject(obj, "errorInfo", info.c_str());
-    cJSON_AddItemToArray(resultInfo, obj);
+    if (!cJSON_AddItemToArray(resultInfo, obj)) {
+        cJSON_Delete(obj);
+    }
 }
 
-void WriteSkippedInfo(cJSON *resultInfo, int32_t skippedCount)
+void AdminBackupDataCodec::WriteSkippedInfo(cJSON *resultInfo, int32_t skippedCount)
 {
     cJSON *obj = cJSON_CreateObject();
     if (obj == nullptr) {
@@ -243,47 +381,72 @@ void WriteSkippedInfo(cJSON *resultInfo, int32_t skippedCount)
     cJSON_AddStringToObject(obj, "errorInfo",
         BackupErrorMapper::GetErrorMessage(EdmReturnErrCode::BACKUP_PARTIAL_FAILED).c_str());
     cJSON_AddNumberToObject(obj, "skippedCount", skippedCount);
-    cJSON_AddItemToArray(resultInfo, obj);
+    if (!cJSON_AddItemToArray(resultInfo, obj)) {
+        cJSON_Delete(obj);
+    }
 }
 
-void WriteCountInfo(cJSON *resultInfo, int32_t successCount, int32_t duplicateCount, int32_t skippedCount,
-    int32_t failedCount, const std::vector<std::string> &details)
+void AdminBackupDataCodec::WriteDetailArray(cJSON *info, const std::vector<std::string> &details)
 {
-    cJSON *obj = cJSON_CreateObject();
-    if (obj == nullptr) {
+    cJSON *detailArr = cJSON_CreateArray();
+    if (detailArr == nullptr) {
         return;
     }
-    cJSON_AddStringToObject(obj, "type", "CountInfo");
+    if (!cJSON_AddItemToObject(info, "details", detailArr)) {
+        cJSON_Delete(detailArr);
+        return;
+    }
+    int32_t count = 0;
+    for (const auto &detail : details) {
+        if (++count > MAX_DETAIL_COUNT) {
+            break;
+        }
+        cJSON *detailNode = cJSON_CreateString(detail.c_str());
+        if (detailNode == nullptr) {
+            continue;
+        }
+        if (!cJSON_AddItemToArray(detailArr, detailNode)) {
+            cJSON_Delete(detailNode);
+        }
+    }
+}
+
+void AdminBackupDataCodec::WriteCountInfo(cJSON *resultInfo, int32_t successCount, int32_t duplicateCount,
+    int32_t skippedCount, int32_t failedCount, const std::vector<std::string> &details)
+{
+    cJSON *obj = cJSON_CreateObject();
     cJSON *infos = cJSON_CreateArray();
     cJSON *info = cJSON_CreateObject();
-    if (infos == nullptr || info == nullptr) {
+    if (obj == nullptr || infos == nullptr || info == nullptr) {
         cJSON_Delete(obj);
         cJSON_Delete(infos);
         cJSON_Delete(info);
         return;
     }
+    cJSON_AddStringToObject(obj, "type", "CountInfo");
     cJSON_AddStringToObject(info, "backupInfo", "edmAdmin");
     cJSON_AddNumberToObject(info, "successCount", successCount);
     cJSON_AddNumberToObject(info, "duplicateCount", duplicateCount);
     cJSON_AddNumberToObject(info, "skippedCount", skippedCount);
     cJSON_AddNumberToObject(info, "failedCount", failedCount);
-    cJSON *detailArr = cJSON_CreateArray();
-    if (detailArr != nullptr) {
-        cJSON_AddItemToObject(info, "details", detailArr);
-        int32_t count = 0;
-        for (const auto &detail : details) {
-            if (++count > MAX_DETAIL_COUNT) {
-                break;
-            }
-            cJSON_AddItemToArray(detailArr, cJSON_CreateString(detail.c_str()));
-        }
+    WriteDetailArray(info, details);
+    if (!cJSON_AddItemToArray(infos, info)) {
+        cJSON_Delete(obj);
+        cJSON_Delete(infos);
+        cJSON_Delete(info);
+        return;
     }
-    cJSON_AddItemToArray(infos, info);
-    cJSON_AddItemToObject(obj, "infos", infos);
-    cJSON_AddItemToArray(resultInfo, obj);
+    if (!cJSON_AddItemToObject(obj, "infos", infos)) {
+        cJSON_Delete(obj);
+        cJSON_Delete(infos);
+        return;
+    }
+    if (!cJSON_AddItemToArray(resultInfo, obj)) {
+        cJSON_Delete(obj);
+    }
 }
 
-std::string PrintResultInfo(cJSON *root)
+std::string AdminBackupDataCodec::PrintResultInfo(cJSON *root)
 {
     char *jsonStr = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
@@ -295,7 +458,7 @@ std::string PrintResultInfo(cJSON *root)
     return ret;
 }
 
-cJSON *CreateResultInfoRoot(cJSON **outResultInfo)
+cJSON *AdminBackupDataCodec::CreateResultInfoRoot(cJSON **outResultInfo)
 {
     cJSON *root = cJSON_CreateObject();
     if (root == nullptr) {
@@ -306,12 +469,16 @@ cJSON *CreateResultInfoRoot(cJSON **outResultInfo)
         cJSON_Delete(root);
         return nullptr;
     }
-    cJSON_AddItemToObject(root, "resultInfo", resultInfo);
+    if (!cJSON_AddItemToObject(root, "resultInfo", resultInfo)) {
+        cJSON_Delete(resultInfo);
+        cJSON_Delete(root);
+        return nullptr;
+    }
     *outResultInfo = resultInfo;
     return root;
 }
 
-std::vector<std::string> CollectFailDetails(const RestoreSummary &summary)
+std::vector<std::string> AdminBackupDataCodec::CollectFailDetails(const RestoreSummary &summary)
 {
     std::vector<std::string> failDetails;
     for (const auto &item : summary.details) {
@@ -322,7 +489,7 @@ std::vector<std::string> CollectFailDetails(const RestoreSummary &summary)
     return failDetails;
 }
 
-cJSON *CreateRestoreDetailItem(const RestoreItem &item)
+cJSON *AdminBackupDataCodec::CreateRestoreDetailItem(const RestoreItem &item)
 {
     cJSON *obj = cJSON_CreateObject();
     if (obj == nullptr) {
@@ -339,26 +506,34 @@ cJSON *CreateRestoreDetailItem(const RestoreItem &item)
     return obj;
 }
 
-void WriteRestoreDetail(cJSON *resultInfo, const std::vector<RestoreItem> &details)
+void AdminBackupDataCodec::WriteRestoreDetail(cJSON *resultInfo, const std::vector<RestoreItem> &details)
 {
     cJSON *detailObj = cJSON_CreateObject();
-    if (detailObj == nullptr) {
+    cJSON *detailArr = cJSON_CreateArray();
+    if (detailObj == nullptr || detailArr == nullptr) {
+        cJSON_Delete(detailObj);
+        cJSON_Delete(detailArr);
         return;
     }
     cJSON_AddStringToObject(detailObj, "type", "EdmRestoreDetail");
-    cJSON *detailArr = cJSON_CreateArray();
-    if (detailArr != nullptr) {
-        cJSON_AddItemToObject(detailObj, "details", detailArr);
-        for (const auto &item : details) {
-            cJSON *obj = CreateRestoreDetailItem(item);
-            if (obj != nullptr) {
-                cJSON_AddItemToArray(detailArr, obj);
-            }
+    if (!cJSON_AddItemToObject(detailObj, "details", detailArr)) {
+        cJSON_Delete(detailObj);
+        cJSON_Delete(detailArr);
+        return;
+    }
+    for (const auto &item : details) {
+        cJSON *obj = CreateRestoreDetailItem(item);
+        if (obj == nullptr) {
+            continue;
+        }
+        if (!cJSON_AddItemToArray(detailArr, obj)) {
+            cJSON_Delete(obj);
         }
     }
-    cJSON_AddItemToArray(resultInfo, detailObj);
+    if (!cJSON_AddItemToArray(resultInfo, detailObj)) {
+        cJSON_Delete(detailObj);
+    }
 }
-} // namespace
 
 std::string AdminBackupDataCodec::SerializeBackupResult(const BackupResult &result)
 {

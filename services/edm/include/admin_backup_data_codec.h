@@ -20,10 +20,13 @@
 #include <string>
 #include <vector>
 
+#include "cJSON.h"
 #include "edm_errors.h"
 
 namespace OHOS {
 namespace EDM {
+
+constexpr int32_t CURRENT_BACKUP_PAYLOAD_VERSION = 1;
 
 struct AdminBackupItem {
     std::string bundleName;
@@ -32,10 +35,17 @@ struct AdminBackupItem {
     int32_t adminType = 0;
     int32_t enableSource = 0;
     bool isDebug = false;
+    std::string entName;
+    std::string entDesc;
+    std::vector<std::string> permissions;
+    std::vector<int32_t> managedEvents;
+    std::string parentAdminName;
+    std::vector<std::string> accessiblePolicies;
+    int32_t runningMode = 0;
 };
 
 struct BackupPayload {
-    int32_t version = 1;
+    int32_t version = CURRENT_BACKUP_PAYLOAD_VERSION;
     std::string deviceId;
     std::vector<AdminBackupItem> admins;
 };
@@ -72,7 +82,7 @@ public:
 
     bool Serialize(const BackupPayload &payload, std::vector<uint8_t> &outBytes);
     bool Deserialize(const std::vector<uint8_t> &bytes, BackupPayload &outPayload);
-    ErrCode ReadAll(int32_t fd, std::vector<uint8_t> &outData);
+    ErrCode ReadAll(int32_t fd, std::vector<uint8_t> &outData, size_t maxSize);
     ErrCode WriteAll(int32_t fd, const std::vector<uint8_t> &data);
     std::string SerializeBackupResult(const BackupResult &result);
     std::string SerializeRestoreSummary(const RestoreSummary &summary);
@@ -82,6 +92,22 @@ public:
 private:
     AdminBackupDataCodec() = default;
     ~AdminBackupDataCodec() = default;
+    static cJSON *CreateAdminJson(const AdminBackupItem &item);
+    static void AddStringArrayToObject(cJSON *obj, const char *key, const std::vector<std::string> &values);
+    static void ParseAdminItem(cJSON *item, AdminBackupItem &admin, int32_t version);
+    static void ParseBaseFields(cJSON *item, AdminBackupItem &admin);
+    static void ParseExtendedFields(cJSON *item, AdminBackupItem &admin);
+    static void ParseStringArray(cJSON *item, const char *key, std::vector<std::string> &out);
+    static void WriteErrorInfo(cJSON *resultInfo, uint32_t errorCode, const std::string &errorInfo);
+    static void WriteSkippedInfo(cJSON *resultInfo, int32_t skippedCount);
+    static void WriteDetailArray(cJSON *info, const std::vector<std::string> &details);
+    static void WriteCountInfo(cJSON *resultInfo, int32_t successCount, int32_t duplicateCount,
+        int32_t skippedCount, int32_t failedCount, const std::vector<std::string> &details);
+    static std::string PrintResultInfo(cJSON *root);
+    static cJSON *CreateResultInfoRoot(cJSON **outResultInfo);
+    static std::vector<std::string> CollectFailDetails(const RestoreSummary &summary);
+    static cJSON *CreateRestoreDetailItem(const RestoreItem &item);
+    static void WriteRestoreDetail(cJSON *resultInfo, const std::vector<RestoreItem> &details);
 };
 
 } // namespace EDM
