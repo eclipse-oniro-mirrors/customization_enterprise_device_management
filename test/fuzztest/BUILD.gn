@@ -84,6 +84,7 @@ group("fuzztest") {
     "managefreezeexemptedappsplugin_fuzzer:ManageFreezeExemptedAppsPluginFuzzTest",
     "disallowapplockplugin_fuzzer:DisallowAppLockPluginFuzzTest",
     "getpatchinfoplugin_fuzzer:GetPatchInfoPluginFuzzTest",
+    "getsharedpathlistplugin_fuzzer:GetSharedPathListPluginFuzzTest",
   ]
 
   if (enterprise_device_management_feature_phone_pad_only) {
