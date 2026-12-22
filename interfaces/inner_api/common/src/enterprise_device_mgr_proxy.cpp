@@ -939,9 +939,6 @@ ErrCode EnterpriseDeviceMgrProxy::SetBundleInstallPolicies(std::vector<std::stri
     int32_t policyType)
 {
     EDMLOGD("EnterpriseDeviceMgrProxy::SetBundleInstallPolicies");
-    if (!IsEdmEnabled()) {
-        return EdmReturnErrCode::ADMIN_INACTIVE;
-    }
     sptr<IRemoteObject> remote = LoadAndGetEdmService();
     if (!remote) {
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
