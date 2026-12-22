@@ -83,6 +83,7 @@
 #include "reset_factory_plugin.h"
 #include "screen_off_time_plugin.h"
 #include "set_browser_policies_plugin.h"
+#include "set_key_code_plugin.h"
 #include "set_wifi_disabled_plugin.h"
 #include "set_wifi_profile_plugin.h"
 #include "uninstall_plugin.h"
@@ -184,6 +185,8 @@ const bool REGISTER_RESET_FACTORY_PLUGIN = PluginManager::GetInstance()->AddPlug
 const bool REGISTER_SCREEN_OFF_TIME_PLUGIN = PluginManager::GetInstance()->AddPlugin(ScreenOffTimePlugin::GetPlugin());
 const bool REGISTER_SET_BROWSER_POLICIES_PLUGIN =
     PluginManager::GetInstance()->AddPlugin(std::make_shared<SetBrowserPoliciesPlugin>());
+const bool REGISTER_SET_KEY_CODE_PLUGIN =
+    PluginManager::GetInstance()->AddPlugin(std::make_shared<SetKeyCodePlugin>());
 const bool REGISTER_SET_WIFI_DISABLED_PLUGIN =
     PluginManager::GetInstance()->AddPlugin(std::make_shared<SetWifiDisabledPlugin>());
 const bool REGISTER_SET_WIFI_PROFILE_PLUGIN =
