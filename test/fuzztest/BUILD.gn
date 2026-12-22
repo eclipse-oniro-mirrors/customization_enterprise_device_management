@@ -64,6 +64,7 @@ group("fuzztest") {
     "locationpolicyplugin_fuzzer:LocationPolicyPluginFuzzTest",
     "manageautostartappsplugin_fuzzer:ManageAutoStartAppsPluginFuzzTest",
     "managedbrowserpolicyplugin_fuzzer:ManagedBrowserPolicyPluginFuzzTest",
+    "powermodesettingsplugin_fuzzer:PowerModeSettingsPluginFuzzTest",
     "powerpolicyplugin_fuzzer:PowerPolicyPluginFuzzTest",
     "querytrafficstatsplugin_fuzzer:QueryTrafficStatsPluginFuzzTest",
     "setabilitydisableplugin_fuzzer:SetAbilityDisablePluginFuzzTest",
