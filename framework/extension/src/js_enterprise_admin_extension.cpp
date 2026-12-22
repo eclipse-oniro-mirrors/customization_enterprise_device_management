@@ -700,7 +700,7 @@ napi_value JsEnterpriseAdminExtension::CreateNotificationReceivedInfoObject(napi
 
     napi_value nSlotType = nullptr;
     NAPI_CALL(env, napi_create_int32(env, info.slotType, &nSlotType));
-    NAPI_CALL(env, napi_set_named_property(env, nInfo, "slotType", nSlotType));
+    NAPI_CALL(env, napi_set_named_property(env, nInfo, "notificationType", nSlotType));
     return nInfo;
 }
 
