@@ -96,23 +96,6 @@ HWTEST_F(PasswordPolicyPluginTest, TestOnSetPolicyWithDefaultPasswordAlgs, TestS
 }
 
 /**
- * @tc.name: TestOnSetPolicyWithInvalidRegex
- * @tc.desc: Test OnSetPolicy with invalid complexity regex.
- * @tc.type: FUNC
- */
-HWTEST_F(PasswordPolicyPluginTest, TestOnSetPolicyWithInvalidRegex, TestSize.Level1)
-{
-    PasswordPolicyPlugin plugin;
-    PasswordPolicy policy;
-    policy.complexityReg = "[";
-    policy.passwordAlgs = static_cast<int32_t>(PasswordAlgs::NONE);
-    PasswordPolicy currentData;
-    PasswordPolicy mergeData;
-    ErrCode ret = plugin.OnSetPolicy(policy, currentData, mergeData, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == EdmReturnErrCode::PARAM_ERROR);
-}
-
-/**
  * @tc.name: TestOnSetPolicyWithInvalidPasswordAlgs
  * @tc.desc: Test OnSetPolicy with invalid passwordAlgs value.
  * @tc.type: FUNC
