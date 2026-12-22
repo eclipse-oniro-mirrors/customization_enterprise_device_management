@@ -212,7 +212,6 @@ std::shared_ptr<IPolicyQuery> PolicyQueryFactory::CreateCustomAppManageQuery(uin
 #endif
         case EdmInterfaceCode::SET_BROWSER_POLICIES:
             return std::make_shared<SetBrowserPoliciesQuery>();
-#ifdef TELEPHONY_EDM_ENABLE
         case EdmInterfaceCode::TELEPHONY_CALL_POLICY:
             return std::make_shared<TelephonyCallPolicyQuery>();
         case EdmInterfaceCode::IS_ALLOWED_TELEPHONY_CALL:
@@ -221,7 +220,6 @@ std::shared_ptr<IPolicyQuery> PolicyQueryFactory::CreateCustomAppManageQuery(uin
             return std::make_shared<TelephonySmsPolicyQuery>();
         case EdmInterfaceCode::IS_ALLOWED_TELEPHONY_SMS:
             return std::make_shared<IsAllowedTelephonySmsQuery>();
-#endif
         case EdmInterfaceCode::GET_BUNDLE_INFO_LIST:
             return std::make_shared<InstalledBundleInfoListQuery>();
         case EdmInterfaceCode::ALLOWED_INSTALL_APP_TYPE:
