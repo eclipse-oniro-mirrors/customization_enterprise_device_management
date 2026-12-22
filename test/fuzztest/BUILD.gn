@@ -127,6 +127,13 @@ group("fuzztest") {
     ]
   }
 
+  if (os_account_edm_enable) {
+    deps += [
+      "disallowscreenrecordforaccountplugin_fuzzer:DisallowScreenRecordForAccountPluginFuzzTest",
+      "disallowscreenshotforaccountplugin_fuzzer:DisallowScreenShotForAccountPluginFuzzTest",
+    ]
+  }
+
   defines = []
   if (os_account_edm_enable) {
     defines += [ "OS_ACCOUNT_EDM_ENABLE" ]
