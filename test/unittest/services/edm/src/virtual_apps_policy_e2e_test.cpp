@@ -1071,7 +1071,7 @@ HWTEST_F(VirtualAppsPolicyE2ETest, ReloadAfterRestartTest, TestSize.Level1)
 
         /* 模拟服务重启：全新实例 + Init() 触发 UserPolicyManager 从 RDB 重新加载 */
         auto reloaded = std::make_shared<PolicyManager>();
-        reloaded->Init(std::vector<int32_t> {E2E_USER_ID});
+        reloaded->Init();
         edmMgr_->policyMgr_ = reloaded;
 
         std::vector<std::string> afterAll;

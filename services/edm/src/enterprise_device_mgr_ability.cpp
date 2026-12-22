@@ -681,15 +681,7 @@ void EnterpriseDeviceMgrAbility::InitAllPolices()
         policyNotification_ = std::make_shared<ExtraPolicyNotification>();
         IExtraPolicyNotification::instance_ = policyNotification_.get();
     }
-    std::vector<int32_t> userIds;
-    auto devicePolicies = DevicePoliciesStorageRdb::GetInstance();
-    if (devicePolicies == nullptr) {
-        EDMLOGW("OnAddSystemAbility::InitAllPolices:get rdbStore failed.");
-        return;
-    }
-    EDMLOGI("InitAllPolices userIds size %{public}zu", userIds.size());
-    devicePolicies->QueryAllUserId(userIds);
-    policyMgr_->Init(userIds);
+    policyMgr_->Init();
 }
 
 void EnterpriseDeviceMgrAbility::RemoveAllDebugAdmin()

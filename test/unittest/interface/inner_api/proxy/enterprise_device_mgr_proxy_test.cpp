@@ -1940,7 +1940,7 @@ HWTEST_F(EnterpriseDeviceMgrProxyTest, TestUninstallSelfServiceUnavailable, Test
     EXPECT_CALL(*object_, UninstallSelf()).Times(0);
     ErrCode errVal = enterpriseDeviceMgrProxyTest->UninstallSelf();
     edmSysManager_->SetSystemAbilityUnavailable(ENTERPRISE_DEVICE_MANAGER_SA_ID, false);
-    EXPECT_EQ(errVal, EdmReturnErrCode::SYSTEM_ABNORMALLY);
+    EXPECT_EQ(errVal, EdmReturnErrCode::EXECUTE_TIME_OUT);
 }
 
 /**

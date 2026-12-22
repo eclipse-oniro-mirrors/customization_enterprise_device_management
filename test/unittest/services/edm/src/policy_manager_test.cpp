@@ -44,8 +44,7 @@ public:
         if (!policyMgr_) {
             policyMgr_ = std::make_shared<PolicyManager>();
         }
-        std::vector<int32_t> userIds {TEST_USER_ID};
-        policyMgr_->Init(userIds);
+        policyMgr_->Init();
     }
 
     void TearDown() override
@@ -191,6 +190,9 @@ HWTEST_F(PolicyManagerTest, TestGetAllPolicyByAdmin, TestSize.Level1)
  */
 HWTEST_F(PolicyManagerTest, TestGetPolicyUserIds, TestSize.Level1)
 {
+    // Init no longer takes an explicit user list; the manager for TEST_USER_ID is created
+    // lazily on first access.
+    ASSERT_TRUE(policyMgr_->GetUserPolicyMgr(TEST_USER_ID) != nullptr);
     std::vector<int32_t> userIds;
     policyMgr_->GetPolicyUserIds(userIds);
     ASSERT_TRUE(userIds.size() == 1);
