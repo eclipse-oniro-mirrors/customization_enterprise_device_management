@@ -149,6 +149,10 @@ ohos_shared_library("edmservice") {
       "./src/query_policy/policy_query_config_table.cpp",
       "./src/query_policy/policy_query_factory.cpp",
       "./src/query_policy/query_bundle_stats_infos_query.cpp",
+      "./src/query_policy/telephony_call_policy_query.cpp",
+      "./src/query_policy/is_allowed_telephony_call_query.cpp",
+      "./src/query_policy/telephony_sms_policy_query.cpp",
+      "./src/query_policy/is_allowed_telephony_sms_query.cpp",
       "./src/strategy/enhance_execute_strategy.cpp",
       "./src/strategy/replace_execute_strategy.cpp",
       "./src/strategy/single_execute_strategy.cpp",
@@ -356,10 +360,6 @@ ohos_shared_library("edmservice") {
     external_deps += [ "cellular_data:tel_cellular_data_api" ]
     sources += [
       "./src/edm_cellular_data_manager_impl.cpp",
-      "./src/query_policy/telephony_call_policy_query.cpp",
-      "./src/query_policy/is_allowed_telephony_call_query.cpp",
-      "./src/query_policy/telephony_sms_policy_query.cpp",
-      "./src/query_policy/is_allowed_telephony_sms_query.cpp",
     ]
     defines += [
       "APN_EDM_ENABLE",

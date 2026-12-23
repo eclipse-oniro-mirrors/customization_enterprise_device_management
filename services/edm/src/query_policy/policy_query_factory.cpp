@@ -32,12 +32,10 @@
 #include "location_policy_query.h"
 #endif
 
-#ifdef TELEPHONY_EDM_ENABLE
 #include "telephony_call_policy_query.h"
 #include "is_allowed_telephony_call_query.h"
 #include "telephony_sms_policy_query.h"
 #include "is_allowed_telephony_sms_query.h"
-#endif
 
 #ifdef USB_SERVICE_EDM_ENABLE
 #include "allowed_usb_devices_query.h"
