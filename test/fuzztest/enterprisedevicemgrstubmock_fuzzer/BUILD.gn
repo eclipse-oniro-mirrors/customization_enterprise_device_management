@@ -70,7 +70,13 @@ config("edm_fuzz_pc_only_config") {
 }
 
 config("edm_fuzz_phone_pad_only_config") {
-  if (enterprise_device_management_feature_phone_pad_only) {
+  # FEATURE_PC_ONLY and FEATURE_PHONE_PAD_ONLY are mutually exclusive, which is the same
+  # convention the edmservice target follows. Keeping both of them defined breaks the
+  # compilation of enterprise_device_mgr_ability.cpp, because NotifySensitivePolicyQuery is
+  # guarded by "#ifndef FEATURE_PC_ONLY" while its only caller is guarded by
+  # "#ifdef FEATURE_PHONE_PAD_ONLY", so the symbol would be referenced but never defined.
+  if (enterprise_device_management_feature_phone_pad_only &&
+      !enterprise_device_management_feature_pc_only) {
     defines = [ "FEATURE_PHONE_PAD_ONLY" ]
   }
 }
