@@ -516,8 +516,7 @@ ohos_static_library("edmservice_fuzz_static") {
       defines += [ "USB_SERVICE_EDM_ENABLE" ]
     }
 
-    if (drivers_interface_usb_edm_enable && usb_manager_edm_enable &&
-        enterprise_device_management_feature_pc_only) {
+    if (drivers_interface_usb_edm_enable && usb_manager_edm_enable) {
       external_deps += [ "usb_manager:usbsrv_client" ]
       sources += [
         "../../../services/edm/src/query_policy/allowed_odd_burn_usb_devices_query.cpp",
@@ -526,7 +525,9 @@ ohos_static_library("edmservice_fuzz_static") {
         "../../../services/edm_plugin/src/usb_manager/allowed_odd_burn_usb_devices_plugin.cpp",
         "../../../services/edm_plugin/src/usb_manager/allowed_odd_burn_usb_devices_for_account_plugin.cpp",
       ]
-      defines += [ "FEATURE_PC_ONLY" ]
+      if (enterprise_device_management_feature_pc_only) {
+        defines += [ "FEATURE_PC_ONLY" ]
+      }
     }
 
     if (drivers_interface_usb_edm_enable &&
