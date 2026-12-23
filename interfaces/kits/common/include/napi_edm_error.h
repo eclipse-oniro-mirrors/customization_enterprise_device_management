@@ -33,6 +33,8 @@ namespace EDM {
     napi_value CreateErrorAfterApi24(napi_env env, int32_t errorCode, const std::string &errMessage);
     napi_value CreateErrorByType(napi_env env, int32_t errorCode, const std::string &errMessage,
         ErrcodeType errcodeType);
+    napi_value CreateErrorWithReturncodeMessage(napi_env env, int32_t errorCode, const std::string &errMessage,
+        ErrcodeType errcodeType);
     napi_value CreateErrorWithUnknownCode(napi_env env, ErrCode errorCode);
     napi_value CreateErrorWithInnerCode(napi_env env, ErrCode errorCode, std::string &errMessage,
         ErrcodeType errcodeType = ErrcodeType::STRING);

@@ -187,9 +187,9 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::INSTALL_APP_PACKAGE_NUMBER_UPPER_LIMIT,
         "The number of installation packages exceeds the upper limit."},
     {EdmReturnErrCode::HOTSPOT_PASSWORD_LENGTH_OR_CHAR_TYPE_INVALID,
-        "The hotspot password length or character type is invalid."},
+        "The personal hotspot password length or character type is invalid."},
     {EdmReturnErrCode::SET_HOTSPOT_PASSWORD_FAILED,
-        "Failed to set the hotspot password."},
+        "Failed to set the personal hotspot password."},
 };
 
 napi_value CreateError(napi_env env, ErrCode errorCode, ErrcodeType errcodeType)
@@ -250,6 +250,26 @@ napi_value CreateErrorByType(napi_env env, int32_t errorCode, const std::string 
     } else {
         return CreateErrorAfterApi24(env, errorCode, errMessage);
     }
+}
+
+napi_value CreateErrorWithReturncodeMessage(napi_env env, int32_t errorCode, const std::string &errMessage,
+    ErrcodeType errcodeType)
+{
+    // 参数类型错误(PARAM_ERROR)沿用调用方传入的说明(如"The 0th parameter must be string.")，可定位到具体参数；
+    // 其余错误码优先使用码表中的官方描述，保证错误码与抛出的说明一致，描述中的"$"占位符替换为传入的说明；
+    // 码表未定义的错误码同样回退为传入的说明
+    if (errorCode != EdmReturnErrCode::PARAM_ERROR) {
+        auto iter = errMessageMap.find(errorCode);
+        if (iter != errMessageMap.end()) {
+            std::string message = iter->second;
+            size_t placeholder = message.find("$");
+            if (placeholder != std::string::npos) {
+                message.replace(placeholder, 1, errMessage);
+            }
+            return CreateErrorByType(env, errorCode, message, errcodeType);
+        }
+    }
+    return CreateErrorByType(env, errorCode, errMessage, errcodeType);
 }
 
 std::pair<int32_t, std::string> GetMessageFromReturncode(ErrCode returnCode)
