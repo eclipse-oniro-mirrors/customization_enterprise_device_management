@@ -1045,6 +1045,20 @@ HWTEST_F(EnterpriseDeviceMgrProxyTest, TestUnsubscribeNotificationEventWithEdmDi
 }
 
 /**
+ * @tc.name: TestUnsubscribeNotificationEventServiceUnavailable
+ * @tc.desc: Test UnsubscribeNotificationEvent returns EXECUTE_TIME_OUT when the remote service is unavailable.
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnterpriseDeviceMgrProxyTest, TestUnsubscribeNotificationEventServiceUnavailable, TestSize.Level1)
+{
+    edmSysManager_->SetSystemAbilityUnavailable(ENTERPRISE_DEVICE_MANAGER_SA_ID, true);
+    EXPECT_CALL(*object_, UnsubscribeNotificationEvent()).Times(0);
+    ErrCode errVal = enterpriseDeviceMgrProxyTest->UnsubscribeNotificationEvent();
+    edmSysManager_->SetSystemAbilityUnavailable(ENTERPRISE_DEVICE_MANAGER_SA_ID, false);
+    EXPECT_EQ(errVal, EdmReturnErrCode::EXECUTE_TIME_OUT);
+}
+
+/**
  * @tc.name: TestAuthorizeAdminEdmDisable
  * @tc.desc: Test AuthorizeAdmin without enable edm service func.
  * @tc.type: FUNC
@@ -1953,110 +1967,6 @@ HWTEST_F(EnterpriseDeviceMgrProxyTest, TestUninstallSelfPropagateError, TestSize
     EXPECT_CALL(*object_, UninstallSelf()).Times(1).WillOnce(Return(EdmReturnErrCode::UNINSTALL_SELF_FAILED));
     ErrCode errVal = enterpriseDeviceMgrProxyTest->UninstallSelf();
     EXPECT_EQ(errVal, EdmReturnErrCode::UNINSTALL_SELF_FAILED);
-}
-
-/**
- * @tc.name: TestSubscribeNotificationEventSuc
- * @tc.desc: Test SubscribeNotificationEvent returns the value returned by the remote service.
- * @tc.type: FUNC
- */
-HWTEST_F(EnterpriseDeviceMgrProxyTest, TestSubscribeNotificationEventSuc, TestSize.Level1)
-{
-    EXPECT_CALL(*object_, SubscribeNotificationEvent()).Times(1).WillOnce(Return(ERR_OK));
-    ErrCode errVal = enterpriseDeviceMgrProxyTest->SubscribeNotificationEvent();
-    EXPECT_EQ(errVal, ERR_OK);
-}
-
-/**
- * @tc.name: TestSubscribeNotificationEventReturnFail
- * @tc.desc: Test SubscribeNotificationEvent propagates the failure code returned by the remote service.
- * @tc.type: FUNC
- */
-HWTEST_F(EnterpriseDeviceMgrProxyTest, TestSubscribeNotificationEventReturnFail, TestSize.Level1)
-{
-    EXPECT_CALL(*object_, SubscribeNotificationEvent()).Times(1)
-        .WillOnce(Return(ERR_PROXY_SENDREQUEST_FAIL));
-    ErrCode errVal = enterpriseDeviceMgrProxyTest->SubscribeNotificationEvent();
-    EXPECT_EQ(errVal, ERR_PROXY_SENDREQUEST_FAIL);
-}
-
-/**
- * @tc.name: TestSubscribeNotificationEventEdmDisable
- * @tc.desc: Test SubscribeNotificationEvent returns ADMIN_INACTIVE when the EDM service is disabled.
- * @tc.type: FUNC
- */
-HWTEST_F(EnterpriseDeviceMgrProxyTest, TestSubscribeNotificationEventEdmDisable, TestSize.Level1)
-{
-    Utils::SetEdmServiceDisable();
-    EXPECT_CALL(*object_, SubscribeNotificationEvent()).Times(0);
-    ErrCode errVal = enterpriseDeviceMgrProxyTest->SubscribeNotificationEvent();
-    EXPECT_EQ(errVal, EdmReturnErrCode::ADMIN_INACTIVE);
-}
-
-/**
- * @tc.name: TestSubscribeNotificationEventServiceUnavailable
- * @tc.desc: Test SubscribeNotificationEvent returns EXECUTE_TIME_OUT when the remote service is unavailable.
- * @tc.type: FUNC
- */
-HWTEST_F(EnterpriseDeviceMgrProxyTest, TestSubscribeNotificationEventServiceUnavailable, TestSize.Level1)
-{
-    edmSysManager_->SetSystemAbilityUnavailable(ENTERPRISE_DEVICE_MANAGER_SA_ID, true);
-    EXPECT_CALL(*object_, SubscribeNotificationEvent()).Times(0);
-    ErrCode errVal = enterpriseDeviceMgrProxyTest->SubscribeNotificationEvent();
-    edmSysManager_->SetSystemAbilityUnavailable(ENTERPRISE_DEVICE_MANAGER_SA_ID, false);
-    EXPECT_EQ(errVal, EdmReturnErrCode::EXECUTE_TIME_OUT);
-}
-
-/**
- * @tc.name: TestUnsubscribeNotificationEventSuc
- * @tc.desc: Test UnsubscribeNotificationEvent returns the value returned by the remote service.
- * @tc.type: FUNC
- */
-HWTEST_F(EnterpriseDeviceMgrProxyTest, TestUnsubscribeNotificationEventSuc, TestSize.Level1)
-{
-    EXPECT_CALL(*object_, UnsubscribeNotificationEvent()).Times(1).WillOnce(Return(ERR_OK));
-    ErrCode errVal = enterpriseDeviceMgrProxyTest->UnsubscribeNotificationEvent();
-    EXPECT_EQ(errVal, ERR_OK);
-}
-
-/**
- * @tc.name: TestUnsubscribeNotificationEventReturnFail
- * @tc.desc: Test UnsubscribeNotificationEvent propagates the failure code returned by the remote service.
- * @tc.type: FUNC
- */
-HWTEST_F(EnterpriseDeviceMgrProxyTest, TestUnsubscribeNotificationEventReturnFail, TestSize.Level1)
-{
-    EXPECT_CALL(*object_, UnsubscribeNotificationEvent()).Times(1)
-        .WillOnce(Return(ERR_PROXY_SENDREQUEST_FAIL));
-    ErrCode errVal = enterpriseDeviceMgrProxyTest->UnsubscribeNotificationEvent();
-    EXPECT_EQ(errVal, ERR_PROXY_SENDREQUEST_FAIL);
-}
-
-/**
- * @tc.name: TestUnsubscribeNotificationEventEdmDisable
- * @tc.desc: Test UnsubscribeNotificationEvent returns ADMIN_INACTIVE when the EDM service is disabled.
- * @tc.type: FUNC
- */
-HWTEST_F(EnterpriseDeviceMgrProxyTest, TestUnsubscribeNotificationEventEdmDisable, TestSize.Level1)
-{
-    Utils::SetEdmServiceDisable();
-    EXPECT_CALL(*object_, UnsubscribeNotificationEvent()).Times(0);
-    ErrCode errVal = enterpriseDeviceMgrProxyTest->UnsubscribeNotificationEvent();
-    EXPECT_EQ(errVal, EdmReturnErrCode::ADMIN_INACTIVE);
-}
-
-/**
- * @tc.name: TestUnsubscribeNotificationEventServiceUnavailable
- * @tc.desc: Test UnsubscribeNotificationEvent returns EXECUTE_TIME_OUT when the remote service is unavailable.
- * @tc.type: FUNC
- */
-HWTEST_F(EnterpriseDeviceMgrProxyTest, TestUnsubscribeNotificationEventServiceUnavailable, TestSize.Level1)
-{
-    edmSysManager_->SetSystemAbilityUnavailable(ENTERPRISE_DEVICE_MANAGER_SA_ID, true);
-    EXPECT_CALL(*object_, UnsubscribeNotificationEvent()).Times(0);
-    ErrCode errVal = enterpriseDeviceMgrProxyTest->UnsubscribeNotificationEvent();
-    edmSysManager_->SetSystemAbilityUnavailable(ENTERPRISE_DEVICE_MANAGER_SA_ID, false);
-    EXPECT_EQ(errVal, EdmReturnErrCode::EXECUTE_TIME_OUT);
 }
 } // namespace TEST
 } // namespace EDM
