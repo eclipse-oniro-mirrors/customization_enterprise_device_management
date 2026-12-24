@@ -104,6 +104,7 @@ group("fuzztest") {
 
   if (enterprise_device_management_feature_phone_pad_only) {
     deps += [
+      "extendedscreendisplaymodeplugin_fuzzer:ExtendedScreenDisplayModePluginFuzzTest",
       "disallowedsimplugin_fuzzer:DisallowedSimPluginFuzzTest",
       "disallowmobiledataplugin_fuzzer:DisallowMobileDataPluginFuzzTest",
       "disallowpowerlongpressplugin_fuzzer:DisallowPowerLongPressPluginFuzzTest",
@@ -127,6 +128,7 @@ group("fuzztest") {
 
   if (enterprise_device_management_feature_pc_only) {
     deps += [
+      "extendedscreendisplaymodeplugin_fuzzer:ExtendedScreenDisplayModePluginFuzzTest",
       "disallowedusbstoragedevicewriteplugin_fuzzer:DisallowedUsbStorageDeviceWritePluginFuzzTest",
       "installlocalenterpriseappenabledplugin_fuzzer:InstallLocalEnterpriseAppEnabledPluginFuzzTest",
       "installlocalenterpriseappenabledforaccountplugin_fuzzer:InstallLocalEnterpriseAppEnabledForAccountPluginFuzzTest",
