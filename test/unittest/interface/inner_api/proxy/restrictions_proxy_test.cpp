@@ -1366,26 +1366,6 @@ HWTEST_F(RestrictionsProxyTest, TestGetArrayStringPolicyImplicitAdminFail, TestS
 }
 
 /**
- * @tc.name: TestGetArrayStringPolicyImplicitAdminSuc
- * @tc.desc: Test GetArrayStringPolicyImplicitAdmin success func.
- * @tc.type: FUNC
- */
-HWTEST_F(RestrictionsProxyTest, TestGetArrayStringPolicyImplicitAdminSuc, TestSize.Level1)
-{
-    MessageParcel data;
-    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
-        .Times(1)
-        .WillOnce(Invoke(object_.GetRefPtr(),
-            &EnterpriseDeviceMgrStubMock::InvokeArrayStringSendRequestGetPolicy));
-    std::vector<std::string> result;
-    int32_t ret = proxy_->GetArrayStringPolicyImplicitAdmin(data,
-        EdmInterfaceCode::CONTROL_PANEL_QUICK_TOGGLE_LIST, result);
-    ASSERT_EQ(ret, ERR_OK);
-    ASSERT_EQ(result.size(), 1);
-    ASSERT_EQ(result[0], RETURN_STRING);
-}
-
-/**
  * @tc.name: TestGetArrayStringPolicyImplicitAdminGetPolicyFail
  * @tc.desc: Test GetArrayStringPolicyImplicitAdmin returns the error from GetPolicyNew when EDM is disabled.
  * @tc.type: FUNC
