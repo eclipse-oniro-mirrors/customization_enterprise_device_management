@@ -1364,6 +1364,7 @@ HWTEST_F(RestrictionsProxyTest, TestGetArrayStringPolicyImplicitAdminFail, TestS
         EdmInterfaceCode::CONTROL_PANEL_QUICK_TOGGLE_LIST, result);
     ASSERT_EQ(ret, EdmReturnErrCode::ADMIN_INACTIVE);
 }
+
 /**
  * @tc.name: TestGetArrayStringPolicyImplicitAdminSuc
  * @tc.desc: Test GetArrayStringPolicyImplicitAdmin success func.
