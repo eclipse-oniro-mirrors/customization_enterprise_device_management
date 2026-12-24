@@ -45,27 +45,12 @@ const bool REGISTER_RESULT =
     IPluginManager::GetInstance()->AddPlugin(std::make_shared<ManageFreezeExemptedAppsPlugin>());
 const std::string PAYLOAD_RESOURCE = "EDM Control Policy";
 
-namespace {
-bool IsByodSettingOtherApps(const std::vector<ApplicationInstance> &apps, const std::string &adminName,
-    int32_t userId)
-{
-    if (IAdminManager::GetInstance()->GetAdminTypeByName(adminName, userId) != AdminType::BYOD) {
-        return false;
-    }
-    return std::any_of(apps.begin(), apps.end(), [&adminName](const ApplicationInstance &app) {
-        return app.bundleName != adminName;
-    });
-}
-}
-
 ManageFreezeExemptedAppsPlugin::ManageFreezeExemptedAppsPlugin()
 {
     policyCode_ = EdmInterfaceCode::MANAGE_FREEZE_EXEMPTED_APPS;
     policyName_ = PolicyName::POLICY_MANAGE_FREEZE_EXEMPTED_APPS;
     permissionConfig_.typePermissions.emplace(IPlugin::PermissionType::SUPER_DEVICE_ADMIN,
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
-    permissionConfig_.typePermissions.emplace(IPlugin::PermissionType::BYOD_DEVICE_ADMIN,
-        EdmPermission::PERMISSION_PERSONAL_MANAGE_RESTRICTIONS);
     permissionConfig_.apiType = IPlugin::ApiType::PUBLIC;
     needSave_ = true;
     maxListSize_ = EdmConstants::MANAGE_APPS_MAX_SIZE;
@@ -95,10 +80,6 @@ ErrCode ManageFreezeExemptedAppsPlugin::OnHandlePolicy(std::uint32_t funcCode, M
         if (appInstance.bundleName.empty()) {
             ApplicationInstanceHandle::GetBundleNameByAppId(appInstance);
         }
-    }
-    if (IsByodSettingOtherApps(freezeExemptedApps, policyData.currentAdminName, userId)) {
-        EDMLOGE("ManageFreezeExemptedAppsPlugin OnHandlePolicy byod admin can only set its own bundle");
-        return EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED;
     }
     if (type == FuncOperateType::SET) {
         res = OnSetPolicy(freezeExemptedApps, currentData, mergeData);
@@ -182,21 +163,48 @@ ErrCode ManageFreezeExemptedAppsPlugin::OnRemovePolicy(std::vector<ApplicationIn
     return ERR_OK;
 }
 
+void ManageFreezeExemptedAppsPlugin::AppendByodAdmins(std::vector<ApplicationInstance> &apps)
+{
+    std::vector<std::pair<std::string, int32_t>> byodAdmins;
+    IAdminManager::GetInstance()->GetKeepAliveByodAdmins(byodAdmins);
+    for (const auto &byodAdmin : byodAdmins) {
+        const std::string &bundleName = byodAdmin.first;
+        int32_t userId = byodAdmin.second;
+        bool exists = std::any_of(apps.begin(), apps.end(),
+            [&bundleName, userId](const ApplicationInstance &item) {
+                return item.bundleName == bundleName && item.accountId == userId;
+            });
+        if (exists) {
+            continue;
+        }
+        ApplicationInstance instance;
+        instance.bundleName = bundleName;
+        instance.accountId = userId;
+        instance.appIndex = AppExecFwk::Constants::DEFAULT_APP_INDEX;
+        instance.appIdentifier = ApplicationInstanceHandle::GetAppIdentifierByBundleName(bundleName, userId);
+        apps.push_back(instance);
+        EDMLOGI("ManageFreezeExemptedAppsPlugin append byod admin %{public}s userId %{public}d",
+            bundleName.c_str(), userId);
+    }
+}
+
 ErrCode ManageFreezeExemptedAppsPlugin::SetOtherModulePolicy(const std::vector<ApplicationInstance> &freezeExemptedApps)
 {
     EDMLOGI("ManageFreezeExemptedAppsPlugin SetOtherModulePolicy");
+    std::vector<ApplicationInstance> apps = freezeExemptedApps;
+    AppendByodAdmins(apps);
     uint32_t resType = ResourceSchedule::ResType::RES_TYPE_DYNAMICALLY_SET_SUSPEND_EXEMPT;
     int64_t value = 0;
     std::unordered_map<std::string, std::string> payload;
     payload["sources"] = PAYLOAD_RESOURCE;
-    payload["size"] = std::to_string(freezeExemptedApps.size());
+    payload["size"] = std::to_string(apps.size());
     auto bundleMgr = std::make_shared<EdmBundleManagerImpl>();
-    for (size_t i = 0; i < freezeExemptedApps.size(); ++i) {
+    for (size_t i = 0; i < apps.size(); ++i) {
         std::string uidKey = "uid" + std::to_string(i + 1);
         std::string bundleNameKey = "bundleName" + std::to_string(i + 1);
-        payload[uidKey] = std::to_string(bundleMgr->GetApplicationUid(freezeExemptedApps[i].bundleName,
-        freezeExemptedApps[i].accountId, freezeExemptedApps[i].appIndex));
-        payload[bundleNameKey] = freezeExemptedApps[i].bundleName;
+        payload[uidKey] = std::to_string(bundleMgr->GetApplicationUid(apps[i].bundleName,
+        apps[i].accountId, apps[i].appIndex));
+        payload[bundleNameKey] = apps[i].bundleName;
     }
     std::unordered_map<std::string, std::string> reply;
     int32_t res = ResourceSchedule::ResSchedClient::GetInstance().ReportSyncEvent(resType, value, payload, reply);

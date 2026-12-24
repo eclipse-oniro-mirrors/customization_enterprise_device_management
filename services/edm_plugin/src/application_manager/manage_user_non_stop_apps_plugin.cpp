@@ -38,7 +38,6 @@
 #include "edm_data_ability_utils.h"
 #include "wm_common.h"
 #include "edm_os_account_manager_impl.h"
-#include "iadmin_manager.h"
 #include "iext_info_manager.h"
 #include "bundle_constants.h"
 
@@ -47,27 +46,12 @@ namespace EDM {
 const bool REGISTER_RESULT = IPluginManager::GetInstance()->AddPlugin(std::make_shared<ManageUserNonStopAppsPlugin>());
 const std::string SETTINGS_KEY = "com.enterprise.enterprise_user_non_stop_apps";
 
-namespace {
-bool IsByodSettingOtherApps(const std::vector<ApplicationInstance> &apps, const std::string &adminName,
-    int32_t userId)
-{
-    if (IAdminManager::GetInstance()->GetAdminTypeByName(adminName, userId) != AdminType::BYOD) {
-        return false;
-    }
-    return std::any_of(apps.begin(), apps.end(), [&adminName](const ApplicationInstance &app) {
-        return app.bundleName != adminName;
-    });
-}
-}
-
 ManageUserNonStopAppsPlugin::ManageUserNonStopAppsPlugin()
 {
     policyCode_ = EdmInterfaceCode::MANAGE_USER_NON_STOP_APPS;
     policyName_ = PolicyName::POLICY_MANAGE_USER_NON_STOP_APPS;
     permissionConfig_.typePermissions.emplace(IPlugin::PermissionType::SUPER_DEVICE_ADMIN,
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION);
-    permissionConfig_.typePermissions.emplace(IPlugin::PermissionType::BYOD_DEVICE_ADMIN,
-        EdmPermission::PERMISSION_PERSONAL_MANAGE_RESTRICTIONS);
     permissionConfig_.apiType = IPlugin::ApiType::PUBLIC;
     needSave_ = true;
     maxListSize_ = EdmConstants::MANAGE_APPS_MAX_SIZE;
@@ -97,10 +81,6 @@ ErrCode ManageUserNonStopAppsPlugin::OnHandlePolicy(std::uint32_t funcCode, Mess
         if (appInstance.bundleName.empty()) {
             ApplicationInstanceHandle::GetBundleNameByAppId(appInstance);
         }
-    }
-    if (IsByodSettingOtherApps(userNonStopApps, policyData.currentAdminName, userId)) {
-        EDMLOGE("ManageUserNonStopAppsPlugin OnHandlePolicy byod admin can only set its own bundle");
-        return EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED;
     }
     if (type == FuncOperateType::SET) {
         res = OnSetPolicy(userNonStopApps, currentData, mergeData);

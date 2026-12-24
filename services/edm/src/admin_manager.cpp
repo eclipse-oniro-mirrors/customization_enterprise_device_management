@@ -92,7 +92,7 @@ ErrCode AdminManager::SetAdminValue(int32_t userId, const AdminInfo &adminItem)
     std::shared_ptr<Admin> getAdmin = GetAdminByPkgName(adminItem.packageName_, userId);
     if (getAdmin != nullptr) {
         return UpdateAdmin(userId, adminItem,
-            CLASS_NAME | ENTI_NFO | PERMISSION | ACCESSIBLE_POLICIES | RUNNING_MODE);
+            CLASS_NAME | ENTI_NFO | PERMISSION | ACCESSIBLE_POLICIES | RUNNING_MODE | KEEP_ALIVE);
     }
     auto adminPoliciesStorageRdb = AdminPoliciesStorageRdb::GetInstance();
     if (adminPoliciesStorageRdb == nullptr) {
@@ -164,6 +164,11 @@ ErrCode AdminManager::UpdateAdmin(int32_t userId, const AdminInfo &adminItem, ui
     }
     if (!adminPoliciesStorageRdb->UpdateAdmin(userId, adminItem)) {
         EDMLOGW("UpdateAdmin::update admin failed.");
+        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+    }
+    if ((code & KEEP_ALIVE) != 0 &&
+        !adminPoliciesStorageRdb->UpdateKeepAlive(userId, adminItem.packageName_, adminItem.keepAlive_)) {
+        EDMLOGW("UpdateAdmin::update keep alive failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     AdminContainer::GetInstance()->UpdateAdmin(userId, adminItem.packageName_, code, adminItem);
@@ -369,6 +374,20 @@ void AdminManager::GetAdminPackageNames(std::vector<std::string> &packageNames, 
     GetAdmins(admins, currentUserId);
     for (const auto &admin : admins) {
         packageNames.push_back(admin->adminInfo_.packageName_);
+    }
+}
+
+void AdminManager::GetKeepAliveByodAdmins(std::vector<std::pair<std::string, int32_t>> &admins)
+{
+    std::unordered_map<int32_t, std::vector<std::shared_ptr<Admin>>> allAdmins;
+    GetAllAdmins(allAdmins);
+    for (const auto &userAdmins : allAdmins) {
+        for (const auto &admin : userAdmins.second) {
+            if (admin != nullptr && admin->adminInfo_.adminType_ == AdminType::BYOD &&
+                admin->adminInfo_.keepAlive_) {
+                admins.emplace_back(admin->adminInfo_.packageName_, userAdmins.first);
+            }
+        }
     }
 }
 

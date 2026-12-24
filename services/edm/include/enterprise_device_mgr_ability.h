@@ -21,6 +21,7 @@
 #include <condition_variable>
 #include <memory>
 #include <string>
+#include <unordered_map>
 
 #include "admin_manager.h"
 #include "app_control_interface.h"
@@ -53,7 +54,8 @@ public:
     static sptr<EnterpriseDeviceMgrAbility> GetInstance();
     ErrCode EnableAdmin(
         const AppExecFwk::ElementName &admin, const EntInfo &entInfo, AdminType adminType, int32_t userId,
-        EnableSource enableSource = EnableSource::DEPLOY) override;
+        EnableSource enableSource = EnableSource::DEPLOY,
+        const std::unordered_map<std::string, std::string> &parameters = {}) override;
     ErrCode DisableAdmin(const AppExecFwk::ElementName &admin, int32_t userId) override;
     ErrCode DisableSuperAdmin(const std::string &bundleName) override;
     ErrCode GetEnabledAdmin(AdminType adminType, std::vector<std::string> &enabledAdminList) override;
@@ -163,8 +165,11 @@ private:
     ErrCode CheckAllQueryPermission(const std::string &policyName);
     ErrCode EnableAdminWithPermission(const AppExecFwk::ElementName &admin, const EntInfo &entInfo,
         AdminType adminType, int32_t userId, const std::string &permission,
-        EnableSource enableSource = EnableSource::DEPLOY);
+        EnableSource enableSource = EnableSource::DEPLOY,
+        const std::unordered_map<std::string, std::string> &parameters = {});
     int32_t GetCurrentUserId();
+    ErrCode VerifyEnableAdminAbility(const AppExecFwk::ElementName &admin, AdminType type, int32_t userId,
+        bool isDebug, std::vector<AppExecFwk::ExtensionAbilityInfo> &abilityInfo);
     ErrCode VerifyEnableAdminCondition(const AppExecFwk::ElementName &admin, AdminType type, int32_t userId,
         bool isDebug);
     ErrCode VerifyEnableAdminConditionCheckExistAdmin(const AppExecFwk::ElementName &admin, AdminType type,

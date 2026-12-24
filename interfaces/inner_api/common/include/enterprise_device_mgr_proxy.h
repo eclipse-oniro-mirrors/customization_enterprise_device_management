@@ -43,7 +43,8 @@ public:
     static void DestroyInstance();
 
     ErrCode EnableAdmin(AppExecFwk::ElementName &admin, EntInfo &entInfo, AdminType type, int32_t userId,
-        bool enableSelf = false, EnableSource enableSource = EnableSource::DEPLOY);
+        bool enableSelf = false, EnableSource enableSource = EnableSource::DEPLOY,
+        const std::map<std::string, std::string> &parameters = {});
     ErrCode DisableAdmin(AppExecFwk::ElementName &admin, int32_t userId);
     ErrCode DisableSuperAdmin(const std::string &bundleName);
     ErrCode GetEnabledAdmin(AdminType type, std::vector<std::string> &enabledAdminList);
