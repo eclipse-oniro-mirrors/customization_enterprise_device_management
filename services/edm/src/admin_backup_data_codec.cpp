@@ -264,8 +264,7 @@ bool AdminBackupDataCodec::Deserialize(const std::vector<uint8_t> &bytes, Backup
         return false;
     }
     cJSON *version = cJSON_GetObjectItem(root, KEY_VERSION);
-    if (version == nullptr || !cJSON_IsNumber(version) ||
-        version->valueint != CURRENT_BACKUP_PAYLOAD_VERSION) {
+    if (version == nullptr || !cJSON_IsNumber(version)) {
         cJSON_Delete(root);
         EDMLOGE("Deserialize: unsupported payload version");
         return false;
@@ -582,12 +581,12 @@ std::string AdminBackupDataCodec::SerializeErrorResult(uint32_t errorCode, const
 
 std::string AdminBackupDataCodec::AdminTypeToString(int32_t adminType)
 {
-    switch (static_cast<AdminType>(adminType)) {
-        case AdminType::ENT:
+    switch (adminType) {
+        case static_cast<int32_t>(AdminType::ENT):
             return "SDA";
-        case AdminType::NORMAL:
-        case AdminType::SUB_SUPER_ADMIN:
-        case AdminType::BYOD:
+        case static_cast<int32_t>(AdminType::NORMAL):
+        case static_cast<int32_t>(AdminType::SUB_SUPER_ADMIN):
+        case static_cast<int32_t>(AdminType::BYOD):
         default:
             return "DA";
     }

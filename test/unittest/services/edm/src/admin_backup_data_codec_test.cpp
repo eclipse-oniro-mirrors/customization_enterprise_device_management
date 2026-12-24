@@ -255,7 +255,8 @@ HWTEST_F(AdminBackupDataCodecTest, Deserialize_001, TestSize.Level1)
 
 /**
  * @tc.name: Deserialize_002
- * @tc.desc: Deserialize rejects a payload whose version is not in the supported whitelist.
+ * @tc.desc: Deserialize accepts a payload with a newer numeric version (forward-compatible,
+ *           fields are parsed under version gating) and keeps the version value.
  * @tc.type: FUNC
  */
 HWTEST_F(AdminBackupDataCodecTest, Deserialize_002, TestSize.Level1)
@@ -263,7 +264,9 @@ HWTEST_F(AdminBackupDataCodecTest, Deserialize_002, TestSize.Level1)
     std::string json = R"({"version":3,"deviceId":"x","admins":[]})";
     std::vector<uint8_t> bytes(json.begin(), json.end());
     BackupPayload out;
-    ASSERT_FALSE(AdminBackupDataCodec::GetInstance()->Deserialize(bytes, out));
+    ASSERT_TRUE(AdminBackupDataCodec::GetInstance()->Deserialize(bytes, out));
+    ASSERT_EQ(out.version, 3);
+    ASSERT_TRUE(out.admins.empty());
 }
 
 /**

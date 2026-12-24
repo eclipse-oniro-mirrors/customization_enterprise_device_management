@@ -59,6 +59,34 @@ std::shared_ptr<IEdmBundleManager> GetBundleMgr()
     auto factory = std::make_shared<ExternalManagerFactory>();
     return factory->CreateBundleManager();
 }
+
+class ScopedFdGuard {
+public:
+    explicit ScopedFdGuard(int32_t fd) : fd_(fd)
+    {
+        if (fd_ >= 0) {
+            fdsan_exchange_owner_tag(fd_, 0, EdmConstants::LOG_DOMAINID);
+        }
+    }
+
+    ~ScopedFdGuard()
+    {
+        if (fd_ >= 0) {
+            fdsan_close_with_tag(fd_, EdmConstants::LOG_DOMAINID);
+        }
+    }
+
+    ScopedFdGuard(const ScopedFdGuard &) = delete;
+    ScopedFdGuard &operator=(const ScopedFdGuard &) = delete;
+
+    int32_t Get() const
+    {
+        return fd_;
+    }
+
+private:
+    int32_t fd_ {-1};
+};
 } // namespace
 
 RestoreExtensionHandler* RestoreExtensionHandler::GetInstance()
@@ -158,7 +186,8 @@ bool RestoreExtensionHandler::ReadAndVerify(int32_t fd, std::vector<AdminBackupI
 
 ErrCode RestoreExtensionHandler::OnRestore(MessageParcel &data, MessageParcel &reply)
 {
-    int32_t fd = data.ReadFileDescriptor();
+    ScopedFdGuard fdGuard(data.ReadFileDescriptor());
+    int32_t fd = fdGuard.Get();
     std::string restoreInfo = data.ReadString();
     (void)restoreInfo;
 

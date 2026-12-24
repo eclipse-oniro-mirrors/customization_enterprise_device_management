@@ -362,12 +362,12 @@ HWTEST_F(RestoreExtensionHandlerTest, CheckExistingAdmin_TypeMismatchKeepSda_001
 /**
  * @tc.name: ValidateInputFd_OversizeRejected_001
  * @tc.desc: ValidateInputFd rejects a regular file whose size exceeds the restore limit
- *           (aligned with AP MAX_BACKUP_FILE_SIZE) with PARAM_ERROR.
+ *           (MAX_RESTORE_FILE_SIZE, 10MB) with PARAM_ERROR.
  * @tc.type: FUNC
  */
 HWTEST_F(RestoreExtensionHandlerTest, ValidateInputFd_OversizeRejected_001, TestSize.Level1)
 {
-    constexpr int64_t testLimit = 20 + 4 * 1024 + 64 * 1024 + 4 * 1024 * 1024 + 384;
+    constexpr int64_t testLimit = 10 * 1024 * 1024;
     char path[] = "/data/local/tmp/edm_restore_oversize_XXXXXX";
     int32_t fd = mkstemp(path);
     ASSERT_GE(fd, 0);
