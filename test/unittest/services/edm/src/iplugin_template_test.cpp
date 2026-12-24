@@ -17,6 +17,7 @@
 #include "iplugin_template_test.h"
 #undef protected
 
+
 #include "edm_event_data.h"
 #include "policy_manager.h"
 using namespace testing::ext;
