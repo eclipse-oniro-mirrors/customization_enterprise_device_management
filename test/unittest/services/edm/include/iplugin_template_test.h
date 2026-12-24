@@ -39,6 +39,7 @@ namespace OHOS {
 namespace EDM {
 namespace TEST {
 static bool g_visit = false;
+
 namespace PLUGIN {
 
 #ifndef CJSON_TEST_SERIALIZER
