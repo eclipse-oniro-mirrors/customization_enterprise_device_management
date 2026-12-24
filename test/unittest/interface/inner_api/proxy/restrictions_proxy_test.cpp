@@ -1391,7 +1391,7 @@ HWTEST_F(RestrictionsProxyTest, TestGetArrayStringPolicyImplicitAdminReadVectorF
     MessageParcel data;
     EXPECT_CALL(*object_, SendRequest(_, _, _, _))
         .Times(1)
-        .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequest));
+        .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestGetErrPolicy));
     std::vector<std::string> result;
     int32_t ret = proxy_->GetArrayStringPolicyImplicitAdmin(data,
         EdmInterfaceCode::CONTROL_PANEL_QUICK_TOGGLE_LIST, result);
