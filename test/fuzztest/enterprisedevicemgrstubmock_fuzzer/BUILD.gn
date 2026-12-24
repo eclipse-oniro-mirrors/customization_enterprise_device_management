@@ -436,6 +436,7 @@ ohos_static_library("edmservice_fuzz_static") {
         "../../../services/edm_plugin/src/network_manager/get_ip_or_mac_address_plugin.cpp",
         "../../../services/edm_plugin/src/network_manager/global_proxy_plugin.cpp",
         "../../../services/edm_plugin/src/network_manager/iptables_rule_plugin.cpp",
+        "../../../services/edm_plugin/src/network_manager/network_interface_state_plugin.cpp",
         "../../../services/edm_plugin/src/restrictions/disallow_vpn_plugin.cpp",
         "../../../services/edm_plugin/src/restrictions/disallowed_airplane_mode_plugin.cpp",
         "../../../services/edm_plugin/src/utils/domain_filter_rule_serializer.cpp",
