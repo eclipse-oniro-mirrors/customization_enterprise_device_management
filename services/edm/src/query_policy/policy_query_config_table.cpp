@@ -417,13 +417,7 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
     }},
     {EdmInterfaceCode::TELEPHONY_CALL_POLICY, {PolicyName::POLICY_TELEPHONY_CALL_POLICY,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY), true, IPlugin::ApiType::PUBLIC,
-#ifdef TELEPHONY_EDM_ENABLE
-        true
-#else
-        false
-#endif
-    }},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOWED_TELEPHONY_CALL, {PolicyName::POLICY_DISALLOWED_TELEPHONY_CALL,
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true,
         IPlugin::ApiType::PUBLIC,
@@ -722,13 +716,7 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::TELEPHONY_SMS_POLICY, {PolicyName::POLICY_TELEPHONY_SMS_POLICY,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY), true, IPlugin::ApiType::PUBLIC,
-#ifdef TELEPHONY_EDM_ENABLE
-        true
-#else
-        false
-#endif
-    }},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::IS_ALLOWED_TELEPHONY_SMS, {PolicyName::POLICY_TELEPHONY_SMS_POLICY,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY), true, IPlugin::ApiType::PUBLIC, true}},
