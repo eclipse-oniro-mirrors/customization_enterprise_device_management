@@ -101,6 +101,7 @@ group("fuzztest") {
     "disallowapplockplugin_fuzzer:DisallowAppLockPluginFuzzTest",
     "getpatchinfoplugin_fuzzer:GetPatchInfoPluginFuzzTest",
     "getsharedpathlistplugin_fuzzer:GetSharedPathListPluginFuzzTest",
+    "installedbundleinfolistquery_fuzzer:InstalledBundleInfoListQueryFuzzTest",
   ]
 
   if (enterprise_device_management_feature_phone_pad_only) {
