@@ -180,7 +180,7 @@ HWTEST_F(DisallowedInstallAppsPluginTest, RemoveDiffTest, TestSize.Level1)
 
 /**
  * @tc.name: EmptyArrayNoopTest
- * @tc.desc: Test empty array set/remove returns ERR_OK and keeps data unchanged (AC-1.5).
+ * @tc.desc: Test empty array and empty package name set/remove return PARAMETER_VERIFICATION_FAILED.
  * @tc.type: FUNC
  */
 HWTEST_F(DisallowedInstallAppsPluginTest, EmptyArrayNoopTest, TestSize.Level1)
@@ -191,11 +191,11 @@ HWTEST_F(DisallowedInstallAppsPluginTest, EmptyArrayNoopTest, TestSize.Level1)
     std::vector<std::string> currentData;
     std::vector<std::string> mergeData;
     ErrCode ret = plugin.OnBasicSetPolicy(emptyData, currentData, mergeData, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == ERR_OK);
+    EXPECT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
     EXPECT_TRUE(currentData.empty());
     EXPECT_TRUE(mergeData.empty());
     ret = plugin.OnBasicRemovePolicy(emptyData, currentData, mergeData, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == ERR_OK);
+    EXPECT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
     EXPECT_TRUE(currentData.empty());
     EXPECT_TRUE(mergeData.empty());
 
@@ -203,11 +203,19 @@ HWTEST_F(DisallowedInstallAppsPluginTest, EmptyArrayNoopTest, TestSize.Level1)
     ret = plugin.OnBasicSetPolicy(setData, currentData, mergeData, DEFAULT_USER_ID);
     ASSERT_TRUE(ret == ERR_OK);
     ret = plugin.OnBasicSetPolicy(emptyData, currentData, mergeData, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == ERR_OK);
+    EXPECT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
     EXPECT_EQ(currentData, std::vector<std::string>{TEST_APP_A});
     EXPECT_EQ(mergeData, std::vector<std::string>{TEST_APP_A});
     ret = plugin.OnBasicRemovePolicy(emptyData, currentData, mergeData, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == ERR_OK);
+    EXPECT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    EXPECT_EQ(currentData, std::vector<std::string>{TEST_APP_A});
+    EXPECT_EQ(mergeData, std::vector<std::string>{TEST_APP_A});
+
+    std::vector<std::string> emptyItemData = {TEST_APP_A, ""};
+    ret = plugin.OnBasicSetPolicy(emptyItemData, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    ret = plugin.OnBasicRemovePolicy(emptyItemData, currentData, mergeData, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
     EXPECT_EQ(currentData, std::vector<std::string>{TEST_APP_A});
     EXPECT_EQ(mergeData, std::vector<std::string>{TEST_APP_A});
 }
@@ -340,7 +348,7 @@ HWTEST_F(DisallowedInstallAppsPluginTest, MutexSetRejected9200010Test, TestSize.
 
 /**
  * @tc.name: MutexEmptyArrayBypassTest
- * @tc.desc: AC-5.5(R1)：空数组 no-op 优先于互斥检查，不报 9200010。
+ * @tc.desc: AC-5.5(R1)：空数组优先返回参数校验失败，不触发互斥检查 9200010。
  * @tc.type: FUNC
  */
 HWTEST_F(DisallowedInstallAppsPluginTest, MutexEmptyArrayBypassTest, TestSize.Level1)
@@ -354,7 +362,7 @@ HWTEST_F(DisallowedInstallAppsPluginTest, MutexEmptyArrayBypassTest, TestSize.Le
     std::vector<std::string> currentData;
     std::vector<std::string> mergeData;
     ErrCode ret = plugin.OnBasicSetPolicy(emptyData, currentData, mergeData, DEFAULT_USER_ID);
-    EXPECT_EQ(ret, ERR_OK);
+    EXPECT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
     EXPECT_TRUE(currentData.empty());
 }
 

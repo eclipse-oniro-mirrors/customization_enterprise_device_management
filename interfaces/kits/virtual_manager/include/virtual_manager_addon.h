@@ -60,6 +60,7 @@ public:
     static napi_value GetDisallowedRunningApps(napi_env env, napi_callback_info info);
 
 private:
+    static OHOS::ErrCode ConvertPackageNamesToParcelData(napi_env env, napi_value argv, OHOS::MessageParcel &data);
     static napi_value AddOrRemoveDisallowedInstallApps(napi_env env, napi_callback_info info,
         FuncOperateType operateType);
     static napi_value AddOrRemoveAllowedInstallApps(napi_env env, napi_callback_info info,

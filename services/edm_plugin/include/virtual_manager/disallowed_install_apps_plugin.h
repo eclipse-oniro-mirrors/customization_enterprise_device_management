@@ -30,6 +30,10 @@ public:
         std::vector<std::string>>> ptr) override;
 
 private:
+    ErrCode OnBasicSetPolicy(std::vector<std::string> &data, std::vector<std::string> &currentData,
+        std::vector<std::string> &mergeData, int32_t userId) override;
+    ErrCode OnBasicRemovePolicy(std::vector<std::string> &data, std::vector<std::string> &currentData,
+        std::vector<std::string> &mergeData, int32_t userId) override;
     ErrCode SetOtherModulePolicy(const std::vector<std::string> &data, int32_t userId,
         std::vector<std::string> &failedData) override;
     bool HasConflictPolicy(int32_t userId);
