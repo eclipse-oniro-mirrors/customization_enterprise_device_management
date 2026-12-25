@@ -87,10 +87,24 @@ HWTEST_F(GetUsbSerialNumberPluginTest, TestOnGetPolicyWithOneParams, TestSize.Le
     data.WriteInt32(TEST_BUS_NUM);
     data.WriteInt32(TEST_DEV_ADDRESS);
     ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    /*
+     * busNum/devAddress are well-formed, so which code comes back is the USB service's call: boards
+     * that carry a device at this pair answer ERR_OK, a query that runs and matches nothing answers
+     * PARAMETER_VERIFICATION_FAILED, and x86_64_virt, which has no usb_service SA, answers
+     * GET_USB_SERIAL_NUMBER_FAILED. What is not environment-dependent is the encoding, and that is
+     * what this case pins: the int32 first in the reply must be the very code the plugin returned,
+     * and a success must also carry the serial string it promised. A reply that disagrees with its
+     * own return code therefore fails here rather than passing on a bare OR.
+     */
+    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED ||
+        ret == EdmReturnErrCode::GET_USB_SERIAL_NUMBER_FAILED);
+
+    int32_t replyCode = 0;
+    ASSERT_TRUE(reply.ReadInt32(replyCode));
+    ASSERT_EQ(static_cast<ErrCode>(replyCode), ret);
+    std::string serial;
     if (ret == ERR_OK) {
-        ASSERT_EQ(ret, ERR_OK);
-    } else {
-        ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+        ASSERT_TRUE(reply.ReadString(serial));
     }
 }
 /**
@@ -127,14 +141,14 @@ HWTEST_F(GetUsbSerialNumberPluginTest, TestOnGetPolicyZeroParams, TestSize.Level
     data.WriteInt32(0);
     data.WriteInt32(0);
     ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    /*
+     * Zero is rejected at the plugin entry now, so unlike the well-formed-value cases this one has a
+     * single correct answer on every device and is asserted as such.
+     */
+    ASSERT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
     int32_t replyCode = 0;
     ASSERT_TRUE(reply.ReadInt32(replyCode));
-    if (ret == ERR_OK) {
-        ASSERT_EQ(static_cast<ErrCode>(replyCode), ERR_OK);
-        std::string serial;
-        ASSERT_TRUE(reply.ReadString(serial));
-    }
+    ASSERT_EQ(static_cast<ErrCode>(replyCode), ret);
 }
 
 /**
@@ -151,7 +165,18 @@ HWTEST_F(GetUsbSerialNumberPluginTest, TestOnGetPolicyLargeParams, TestSize.Leve
     data.WriteInt32(999);
     data.WriteInt32(999);
     ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == ERR_OK || ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    /*
+     * No host ever numbers a USB bus as 999 and no device is enumerated at address 999, so ERR_OK is
+     * not an accepted answer here: a serial for this pair would mean the query matched something it
+     * should not have, or a downstream failure got mapped to success. The case only tolerates the two
+     * honest outcomes, and requires the reply to carry that same code.
+     */
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED ||
+        ret == EdmReturnErrCode::GET_USB_SERIAL_NUMBER_FAILED);
+
+    int32_t replyCode = 0;
+    ASSERT_TRUE(reply.ReadInt32(replyCode));
+    ASSERT_EQ(static_cast<ErrCode>(replyCode), ret);
 }
 
 /**
