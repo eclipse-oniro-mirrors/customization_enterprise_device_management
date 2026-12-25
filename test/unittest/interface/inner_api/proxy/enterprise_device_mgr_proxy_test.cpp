@@ -1045,6 +1045,20 @@ HWTEST_F(EnterpriseDeviceMgrProxyTest, TestUnsubscribeNotificationEventWithEdmDi
 }
 
 /**
+ * @tc.name: TestUnsubscribeNotificationEventServiceUnavailable
+ * @tc.desc: Test UnsubscribeNotificationEvent returns EXECUTE_TIME_OUT when the remote service is unavailable.
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnterpriseDeviceMgrProxyTest, TestUnsubscribeNotificationEventServiceUnavailable, TestSize.Level1)
+{
+    edmSysManager_->SetSystemAbilityUnavailable(ENTERPRISE_DEVICE_MANAGER_SA_ID, true);
+    EXPECT_CALL(*object_, UnsubscribeNotificationEvent()).Times(0);
+    ErrCode errVal = enterpriseDeviceMgrProxyTest->UnsubscribeNotificationEvent();
+    edmSysManager_->SetSystemAbilityUnavailable(ENTERPRISE_DEVICE_MANAGER_SA_ID, false);
+    EXPECT_EQ(errVal, EdmReturnErrCode::EXECUTE_TIME_OUT);
+}
+
+/**
  * @tc.name: TestAuthorizeAdminEdmDisable
  * @tc.desc: Test AuthorizeAdmin without enable edm service func.
  * @tc.type: FUNC

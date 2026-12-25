@@ -1364,6 +1364,40 @@ HWTEST_F(RestrictionsProxyTest, TestGetArrayStringPolicyImplicitAdminFail, TestS
         EdmInterfaceCode::CONTROL_PANEL_QUICK_TOGGLE_LIST, result);
     ASSERT_EQ(ret, EdmReturnErrCode::ADMIN_INACTIVE);
 }
+
+/**
+ * @tc.name: TestGetArrayStringPolicyImplicitAdminGetPolicyFail
+ * @tc.desc: Test GetArrayStringPolicyImplicitAdmin returns the error from GetPolicyNew when EDM is disabled.
+ * @tc.type: FUNC
+ */
+HWTEST_F(RestrictionsProxyTest, TestGetArrayStringPolicyImplicitAdminGetPolicyFail, TestSize.Level1)
+{
+    Utils::SetEdmServiceDisable();
+    MessageParcel data;
+    std::vector<std::string> result;
+    int32_t ret = proxy_->GetArrayStringPolicyImplicitAdmin(data,
+        EdmInterfaceCode::CONTROL_PANEL_QUICK_TOGGLE_LIST, result);
+    ASSERT_EQ(ret, EdmReturnErrCode::ADMIN_INACTIVE);
+    ASSERT_TRUE(result.empty());
+}
+
+/**
+ * @tc.name: TestGetArrayStringPolicyImplicitAdminReadVectorFail
+ * @tc.desc: Test GetArrayStringPolicyImplicitAdmin returns EXECUTE_TIME_OUT when the reply has no string vector.
+ * @tc.type: FUNC
+ */
+HWTEST_F(RestrictionsProxyTest, TestGetArrayStringPolicyImplicitAdminReadVectorFail, TestSize.Level1)
+{
+    MessageParcel data;
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(1)
+        .WillOnce(Invoke(object_.GetRefPtr(), &EnterpriseDeviceMgrStubMock::InvokeSendRequestGetErrPolicy));
+    std::vector<std::string> result;
+    int32_t ret = proxy_->GetArrayStringPolicyImplicitAdmin(data,
+        EdmInterfaceCode::CONTROL_PANEL_QUICK_TOGGLE_LIST, result);
+    ASSERT_EQ(ret, EdmReturnErrCode::EXECUTE_TIME_OUT);
+    ASSERT_TRUE(result.empty());
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

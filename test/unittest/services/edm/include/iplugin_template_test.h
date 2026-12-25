@@ -39,6 +39,7 @@ namespace OHOS {
 namespace EDM {
 namespace TEST {
 static bool g_visit = false;
+constexpr const char *INSTALL_TASK_BUNDLE_NAME = "com.edm.test.demo";
 namespace PLUGIN {
 
 #ifndef CJSON_TEST_SERIALIZER
@@ -530,6 +531,22 @@ public:
     void OnOtherServiceStart(int32_t systemAbilityId) override
     {
         g_visit = true;
+    }
+};
+
+class InstallTaskPlugin : public PluginSingleton<InstallTaskPlugin, std::string> {
+public:
+    bool OnInstallTaskFinished(const std::string &bundleName, int32_t status) override
+    {
+        return status == 0 && bundleName == INSTALL_TASK_BUNDLE_NAME;
+    }
+
+    void InitPlugin(std::shared_ptr<IPluginTemplate<InstallTaskPlugin, std::string>> ptr) override
+    {
+        int policyCode = 13;
+        IPlugin::PolicyPermissionConfig config = IPlugin::PolicyPermissionConfig("ohos.permission.EDM_TEST_PERMISSION",
+            IPlugin::PermissionType::NORMAL_DEVICE_ADMIN, IPlugin::ApiType::PUBLIC);
+        ptr->InitAttribute(policyCode, "InstallTaskPlugin", config);
     }
 };
 } // namespace PLUGIN
