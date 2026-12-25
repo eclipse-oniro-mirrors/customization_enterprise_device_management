@@ -51,16 +51,25 @@ group("fuzztest") {
     "disallowedrunningbundlesplugin_fuzzer:DisallowedRunningBundlesPluginFuzzTest",
     "disallowedusbdevicesplugin_fuzzer:DisallowedUsbDevicesPluginFuzzTest",
     "disallowedwifilistplugin_fuzzer:DisallowedWifiListPluginFuzzTest",
+    "enablednotificationbundlesplugin_fuzzer:EnabledNotificationBundlesPluginFuzzTest",
     "disallowusbserialplugin_fuzzer:DisallowUsbSerialPluginFuzzTest",
     "disallowxkeyplugin_fuzzer:DisallowXKeyPluginFuzzTest",
     "edmplugin_fuzzer:EdmPluginFuzzTest",
     "enterprisedevicemgrability_fuzzer:EnterpriseDeviceMgrAbilityFuzzTest",
     "enterprisedevicemgrabilitypartone_fuzzer:EnterpriseDeviceMgrAbilityPartOneFuzzTest",
     "enterprisedevicemgrabilityparttwo_fuzzer:EnterpriseDeviceMgrAbilityPartTwoFuzzTest",
+    "enterprisedevicemgrabilitypartthree_fuzzer:EnterpriseDeviceMgrAbilityPartThreeFuzzTest",
+    "enterprisedevicemgrabilitypartfour_fuzzer:EnterpriseDeviceMgrAbilityPartFourFuzzTest",
+    "enterprisedevicemgrabilitypartfive_fuzzer:EnterpriseDeviceMgrAbilityPartFiveFuzzTest",
+    "enterprisedevicemgrabilitypartsix_fuzzer:EnterpriseDeviceMgrAbilityPartSixFuzzTest",
+    "enterprisedevicemgrabilitypartseven_fuzzer:EnterpriseDeviceMgrAbilityPartSevenFuzzTest",
+    "enterprisedevicemgrabilityparteight_fuzzer:EnterpriseDeviceMgrAbilityPartEightFuzzTest",
+    "enterprisedevicemgrabilitypartnine_fuzzer:EnterpriseDeviceMgrAbilityPartNineFuzzTest",
     "enterprisedevicemgrstubmock_fuzzer:EnterpriseDeviceMgrStubMockFuzzTest",
     "enterpriseresetpolicyplugin_fuzzer:EnterpriseResetPolicyPluginFuzzTest",
     "enterprisedisplayinfo_fuzzer:EnterpriseDisplayInfoFuzzTest",
     "externalstorageinterceptenableplugin_fuzzer:ExternalStorageInterceptEnablePluginFuzzTest",
+    "externalstoragedevicemountpolicyplugin_fuzzer:ExternalStorageDeviceMountPolicyPluginFuzzTest",
     "fingerprintauthplugin_fuzzer:FingerprintAuthPluginFuzzTest",
     "firewallruleplugin_fuzzer:FireWallRulePluginFuzzTest",
     "getapplicationicondataquery_fuzzer:GetApplicationIconDataQueryFuzzTest",
@@ -88,6 +97,7 @@ group("fuzztest") {
     "manageusernonstopappsplugin_fuzzer:ManageUserNonStopAppsPluginFuzzTest",
     "networkinterfaceeventadapter_fuzzer:NetworkInterfaceEventAdapterFuzzTest",
     "networkinterfacestateplugin_fuzzer:NetworkInterfaceStatePluginFuzzTest",
+    "optimizationbatteryexclusionappsplugin_fuzzer:OptimizationBatteryExclusionAppsPluginFuzzTest",
     "powermodesettingsplugin_fuzzer:PowerModeSettingsPluginFuzzTest",
     "powerpolicyplugin_fuzzer:PowerPolicyPluginFuzzTest",
     "querytrafficstatsplugin_fuzzer:QueryTrafficStatsPluginFuzzTest",
@@ -128,6 +138,12 @@ group("fuzztest") {
   if (screenlock_mgr_edm_enable &&
       enterprise_device_management_feature_phone_pad_only) {
     deps += [ "disablescreenlockplugin_fuzzer:DisableScreenLockPluginFuzzTest" ]
+  }
+
+  if (pasteboard_edm_enable) {
+    deps += [
+      "clipboardpolicyplugin_fuzzer:ClipboardPolicyPluginFuzzTest",
+    ]
   }
 
   if (enterprise_device_management_feature_pc_only) {
