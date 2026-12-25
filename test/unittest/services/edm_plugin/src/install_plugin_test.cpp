@@ -25,6 +25,8 @@
 #include "parameters.h"
 
 #include "edm_constants.h"
+#include "edm_sys_manager_mock.h"
+#include "system_ability_definition.h"
 #include "uninstall_plugin.h"
 #include "utils.h"
 
@@ -48,6 +50,16 @@ void InstallPluginTest::TearDownTestSuite(void)
     Utils::ResetTokenTypeAndUid();
     ASSERT_TRUE(Utils::IsOriginalUTEnv());
     std::cout << "now ut process is orignal ut env : " << Utils::IsOriginalUTEnv() << std::endl;
+}
+
+void InstallPluginTest::TearDown()
+{
+    /*
+     * The unavailable flag lives in a process-wide map inside EdmSysManagerMock. A case that aborts on
+     * a failed ASSERT would otherwise leave bundle_mgr marked unavailable for every later case in this
+     * binary, including the uninstall and bundle-install suites that do need the real service.
+     */
+    EdmSysManager::SetSystemAbilityUnavailable(OHOS::BUNDLE_MGR_SERVICE_SYS_ABILITY_ID, false);
 }
 
 /**
@@ -724,22 +736,30 @@ HWTEST_F(InstallPluginTest, PrepareTempFiles_ValidInput_ReturnOk, TestSize.Level
 
 /**
  * @tc.name: ExecuteStreamInstall_NullBundleMgr_ReturnSystemAbnormally
- * @tc.desc: Test InstallPlugin::ExecuteStreamInstall when iBundleMgr is null (non-develop env).
+ * @tc.desc: Test InstallPlugin::ExecuteStreamInstall returns SYSTEM_ABNORMALLY when the bundle
+ *           manager remote object cannot be obtained.
  * @tc.type: FUNC
  */
 HWTEST_F(InstallPluginTest, ExecuteStreamInstall_NullBundleMgr_ReturnSystemAbnormally, TestSize.Level1)
 {
-    std::string developDeviceParam = system::GetParameter(BOOT_OEM_MODE, USER_MODE);
-    if (developDeviceParam != DEVELOP_PARAM) {
-        InstallPlugin plugin;
-        InstallParam param;
-        param.userId = DEFAULT_USER_ID;
-        param.installFlag = 0;
-        std::vector<std::string> tempPaths;
-        MessageParcel reply;
-        ErrCode ret = plugin.ExecuteStreamInstall(tempPaths, param, reply);
-        EXPECT_EQ(ret, EdmReturnErrCode::SYSTEM_ABNORMALLY);
-    }
+    /*
+     * The case was named for a null iBundleMgr but never produced one: wherever bundle_mgr is running
+     * the call gets a live remote object, sails past the branch under test and answers
+     * INSTALL_APP_PATH_INVALID_OR_TOO_LARGE for the empty path list, which is correct behaviour and
+     * not what is being asserted. Marking the SA unavailable makes EdmSysManagerMock hand back a null
+     * remote so the branch is genuinely reached, and it is reached identically on every device, so the
+     * develop-mode guard that used to hide this case on rd images is gone. Nothing here contacts the
+     * real installer, and TearDown clears the flag again.
+     */
+    EdmSysManager::SetSystemAbilityUnavailable(OHOS::BUNDLE_MGR_SERVICE_SYS_ABILITY_ID, true);
+    InstallPlugin plugin;
+    InstallParam param;
+    param.userId = DEFAULT_USER_ID;
+    param.installFlag = 0;
+    std::vector<std::string> tempPaths;
+    MessageParcel reply;
+    ErrCode ret = plugin.ExecuteStreamInstall(tempPaths, param, reply);
+    EXPECT_EQ(ret, EdmReturnErrCode::SYSTEM_ABNORMALLY);
 }
 
 /**
