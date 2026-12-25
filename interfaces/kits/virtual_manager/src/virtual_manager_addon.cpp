@@ -129,7 +129,7 @@ napi_value VirtualManagerAddon::RemoveAllowedInstallApps(napi_env env, napi_call
 }
 
 OHOS::ErrCode VirtualManagerAddon::ConvertPackageNamesToParcelData(napi_env env, napi_value argv,
-    OHOS::MessageParcel &data)
+    OHOS::MessageParcel &data, const AddonMethodSign &methodSign)
 {
     std::vector<std::string> packageNames;
     int32_t parseRet = ParsePackageNameArray(env, packageNames, argv);
