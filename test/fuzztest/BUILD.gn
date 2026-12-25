@@ -20,6 +20,7 @@ group("fuzztest") {
   deps += [
     # deps file
     "addosaccountplugin_fuzzer:AddOsAccountPluginFuzzTest",
+    "adminbackuprestore_fuzzer:AdminBackupRestoreFuzzTest",
     "adminmanager_fuzzer:AdminManagerFuzzTest",
     "adminpoliciesstoragerdb_fuzzer:AdminPoliciesStorageRdbFuzzTest",
     "adminserviceinterface_fuzzer:AdminServiceInterfaceFuzzTest",
