@@ -56,8 +56,8 @@ void AllowedInstallAppsPlugin::InitPlugin(
     overMaxReturnErrCode_ = EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
 }
 
-ErrCode AllowedInstallAppsPlugin::OnBasicSetPolicy(std::vector<std::string> &data, std::vector<std::string> &currentData,
-    std::vector<std::string> &mergeData, int32_t userId)
+ErrCode AllowedInstallAppsPlugin::OnBasicSetPolicy(std::vector<std::string> &data, 
+    std::vector<std::string> &currentData, std::vector<std::string> &mergeData, int32_t userId)
 {
     ErrCode ret = ValidateInstallAppsPackageNames(data);
     if (FAILED(ret)) {
@@ -66,8 +66,8 @@ ErrCode AllowedInstallAppsPlugin::OnBasicSetPolicy(std::vector<std::string> &dat
     return BasicArrayStringPlugin::OnBasicSetPolicy(data, currentData, mergeData, userId);
 }
 
-ErrCode AllowedInstallAppsPlugin::OnBasicRemovePolicy(std::vector<std::string> &data, std::vector<std::string> &currentData,
-    std::vector<std::string> &mergeData, int32_t userId)
+ErrCode AllowedInstallAppsPlugin::OnBasicRemovePolicy(std::vector<std::string> &data, 
+    std::vector<std::string> &currentData, std::vector<std::string> &mergeData, int32_t userId)
 {
     ErrCode ret = ValidateInstallAppsPackageNames(data);
     if (FAILED(ret)) {
