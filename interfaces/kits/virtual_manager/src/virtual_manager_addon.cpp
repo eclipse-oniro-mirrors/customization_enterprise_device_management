@@ -223,7 +223,7 @@ napi_value VirtualManagerAddon::AddOrRemoveDisallowedUninstallApps(napi_env env,
 {
     AddonMethodSign addonMethodSign;
     addonMethodSign.argsType = {EdmAddonCommonType::CUSTOM, EdmAddonCommonType::USERID};
-    addonMethodSign.argsConvert = {ConvertPackageNamesToParcelData , nullptr};
+    addonMethodSign.argsConvert = {ConvertPackageNamesToParcelData, nullptr};
     addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
     addonMethodSign.name = (isAdd ? "addDisallowedUninstallApps" : "removeDisallowedUninstallApps");
