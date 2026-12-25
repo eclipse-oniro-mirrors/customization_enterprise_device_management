@@ -221,30 +221,9 @@ napi_value VirtualManagerAddon::RemoveDisallowedUninstallApps(napi_env env, napi
 
 napi_value VirtualManagerAddon::AddOrRemoveDisallowedUninstallApps(napi_env env, napi_callback_info info, bool isAdd)
 {
-    auto convertPackageNames2Data = [](napi_env env, napi_value argv, MessageParcel &data,
-        const AddonMethodSign &methodSign) -> ErrCode {
-            std::vector<std::string> packageNames;
-            int32_t parseRet = ParsePackageNameArray(env, packageNames, argv);
-            if (FAILED(parseRet)) {
-                EDMLOGE("parameter parse error");
-                return parseRet;
-            }
-            if (packageNames.empty()) {
-                EDMLOGE("packageNames array is empty");
-                return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
-            }
-            if (!ArrayStringSerializer::GetInstance()->WritePolicy(data, packageNames)) {
-                EDMLOGE("WritePolicy failed");
-                return EdmReturnErrCode::EXECUTE_TIME_OUT;
-            }
-            for (auto &packageName : packageNames) {
-                EdmUtils::ClearString(packageName);
-            }
-            return ERR_OK;
-    };
     AddonMethodSign addonMethodSign;
     addonMethodSign.argsType = {EdmAddonCommonType::CUSTOM, EdmAddonCommonType::USERID};
-    addonMethodSign.argsConvert = {convertPackageNames2Data, nullptr};
+    addonMethodSign.argsConvert = {ConvertPackageNamesToParcelData , nullptr};
     addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
     addonMethodSign.name = (isAdd ? "addDisallowedUninstallApps" : "removeDisallowedUninstallApps");
