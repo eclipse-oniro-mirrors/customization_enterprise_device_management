@@ -53,6 +53,7 @@ group("fuzztest") {
     "enterprisedevicemgrabilitypartone_fuzzer:EnterpriseDeviceMgrAbilityPartOneFuzzTest",
     "enterprisedevicemgrabilityparttwo_fuzzer:EnterpriseDeviceMgrAbilityPartTwoFuzzTest",
     "enterprisedevicemgrstubmock_fuzzer:EnterpriseDeviceMgrStubMockFuzzTest",
+    "enterpriseresetpolicyplugin_fuzzer:EnterpriseResetPolicyPluginFuzzTest",
     "externalstorageinterceptenableplugin_fuzzer:ExternalStorageInterceptEnablePluginFuzzTest",
     "enterprisedisplayinfo_fuzzer:EnterpriseDisplayInfoFuzzTest",
     "fingerprintauthplugin_fuzzer:FingerprintAuthPluginFuzzTest",
