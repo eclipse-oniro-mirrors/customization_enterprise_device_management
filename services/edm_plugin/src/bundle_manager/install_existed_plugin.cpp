@@ -66,19 +66,29 @@ ErrCode InstallExistedPlugin::OnHandlePolicy(std::uint32_t func_code, MessagePar
         case ERR_OK:
             return ERR_OK;
         case ERR_BUNDLE_MANAGER_BUNDLE_NOT_EXIST:
+            EDMLOGE("InstallExistedPlugin::OnHandlePolicy InstallExisted failed, bundle not exist, "
+                "bundleName=%{public}s, ret=%{public}d", bundleName.c_str(), ret);
             return EdmReturnErrCode::DOCK_APP_NOT_INSTALLED;
         case ERR_BUNDLE_MANAGER_APP_CONTROL_DISALLOWED_INSTALL:
+            EDMLOGE("InstallExistedPlugin::OnHandlePolicy InstallExisted failed, install disallowed by app "
+                "control, bundleName=%{public}s, ret=%{public}d", bundleName.c_str(), ret);
             return EdmReturnErrCode::INSTALL_APP_ENTERPRISE_DISALLOWED;
         case ERR_APPEXECFWK_PERMISSION_DENIED:
+            EDMLOGE("InstallExistedPlugin::OnHandlePolicy InstallExisted failed, permission denied, "
+                "bundleName=%{public}s, ret=%{public}d", bundleName.c_str(), ret);
             return EdmReturnErrCode::INSTALL_APP_DISTRIBUTION_TYPE_INCORRECT;
         case ERR_APPEXECFWK_INSTALL_FAILED_ACCOUNT_CONSTRAINT:
+            EDMLOGE("InstallExistedPlugin::OnHandlePolicy InstallExisted failed, account constraint, "
+                "bundleName=%{public}s, ret=%{public}d", bundleName.c_str(), ret);
             return EdmReturnErrCode::INSTALL_APP_ACCOUNT_CONSTRAINT;
         case ERR_BUNDLE_MANAGER_INVALID_USER_ID:
+            EDMLOGE("InstallExistedPlugin::OnHandlePolicy InstallExisted failed, invalid user id, "
+                "bundleName=%{public}s, ret=%{public}d", bundleName.c_str(), ret);
             return EdmReturnErrCode::UID_INVALID;
         default:
             break;
     }
-    EDMLOGI("InstallExistedPlugin: InstallExisted failed, bundleName=%{public}s, ret=%{public}d",
+    EDMLOGE("InstallExistedPlugin: InstallExisted failed, bundleName=%{public}s, ret=%{public}d",
         bundleName.c_str(), ret);
     return EdmReturnErrCode::APPLICATION_INSTALL_FAILED;
 }

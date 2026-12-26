@@ -40,6 +40,9 @@ ErrCode DisallowedDeviceSudoPlugin::CheckConflictPolicy(int32_t userId)
 {
     std::string policyData;
     IPolicyManager::GetInstance()->GetPolicy("", PolicyName::POLICY_DISABLED_SUDO, policyData, userId);
+    if (policyData == EdmConstants::CONST_TRUE) {
+        EDMLOGE("DisallowedDeviceSudoPlugin::CheckConflictPolicy, policy conflict with disable_sudo policy");
+    }
     return policyData == EdmConstants::CONST_TRUE ? EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED : ERR_OK;
 }
 } // namespace EDM

@@ -54,6 +54,7 @@ ErrCode NTPServerPlugin::OnHandlePolicy(std::uint32_t funcCode, MessageParcel &d
             OverrideInterfaceName::SystemManager::SET_NTP_SERVER, params);
         return ERR_OK;
     }
+    EDMLOGE("NTPServerPlugin OnHandlePolicy SetParameter failed");
     return EdmReturnErrCode::SYSTEM_ABNORMALLY;
 }
 } // namespace EDM

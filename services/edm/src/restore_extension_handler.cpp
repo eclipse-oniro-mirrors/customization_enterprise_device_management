@@ -111,7 +111,7 @@ bool RestoreExtensionHandler::ValidateRestoreDevice(RestoreSummary &summary)
     }
     return true;
 #else
-    EDMLOGE("OnRestore: not pc device, reject");
+    EDMLOGW("OnRestore: not pc device, reject");
     summary.errorCode = EdmReturnErrCode::INTERFACE_UNSUPPORTED;
     summary.errorInfo = "only pc device supported";
     return false;

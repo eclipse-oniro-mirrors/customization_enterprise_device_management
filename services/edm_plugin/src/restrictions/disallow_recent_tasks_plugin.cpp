@@ -53,6 +53,7 @@ ErrCode DisallowRecentTasksPlugin::OnAdminRemove(const std::string &adminName, b
         adminName.c_str(), data);
     if (!mergeData && data) {
         if (!system::SetParameter(persistParam_, EdmConstants::CONST_FALSE)) {
+            EDMLOGE("DisallowRecentTasksPlugin OnAdminRemove SetParameter fail");
             return EdmReturnErrCode::EXECUTE_TIME_OUT;
         }
         GesturePolicyUtils::NotifyGesturePolicyChanged();

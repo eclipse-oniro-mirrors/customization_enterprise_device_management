@@ -87,6 +87,7 @@ ErrCode ActiveSimPlugin::ManageSim(int32_t slotId, int32_t status)
     } else if (slotId == SOLT1_ID) {
         isDisable = system::GetBoolParameter(PARAM_DISABLE_SLOT1, false);
     } else {
+        EDMLOGE("ManageSim slotId is invalid: %{public}d", slotId);
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     if (isDisable) {

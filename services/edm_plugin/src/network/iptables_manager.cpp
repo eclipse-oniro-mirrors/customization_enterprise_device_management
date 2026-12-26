@@ -35,6 +35,7 @@ ErrCode IptablesManager::AddFirewallRule(const FirewallRuleParcel& firewall, Fam
     std::string chainName;
     Direction direction = std::get<FIREWALL_DICECTION_IND>(rule);
     if (!firewall.CheckFirewallParams()) {
+        EDMLOGE("IptablesManager::AddFirewallRule CheckFirewallParams failed");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     Action action = std::get<FIREWALL_ACTION_IND>(rule);
@@ -44,7 +45,7 @@ ErrCode IptablesManager::AddFirewallRule(const FirewallRuleParcel& firewall, Fam
     }
     auto executer = ExecuterFactory::GetInstance()->GetExecuter(chainName);
     if (executer == nullptr) {
-        EDMLOGE("AddFirewallRule:GetExecuter fail, this should not happen.");
+        EDMLOGE("AddFirewallRule:GetExecuter fail, chainName:%{public}s, this should not happen.", chainName.c_str());
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     NetsysNative::IptablesType ipType = static_cast<NetsysNative::IptablesType>(family);
@@ -79,6 +80,7 @@ ErrCode IptablesManager::RemoveFirewallRule(const FirewallRuleParcel& firewall, 
     Direction direction = std::get<FIREWALL_DICECTION_IND>(rule);
     Action action = std::get<FIREWALL_ACTION_IND>(rule);
     if (!firewall.CheckFirewallParams()) {
+        EDMLOGE("IptablesManager::RemoveFirewallRule CheckFirewallParams failed");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     std::vector<std::string> chainNameList;
@@ -101,7 +103,8 @@ ErrCode IptablesManager::RemoveFirewallRule(const FirewallRuleParcel& firewall, 
         for (const auto& chainName : chainNameList) {
             auto executer = ExecuterFactory::GetInstance()->GetExecuter(chainName);
             if (executer == nullptr) {
-                EDMLOGE("RemoveFirewallRule:GetExecuter fail, this should not happen.");
+                EDMLOGE("RemoveFirewallRule:GetExecuter fail, chainName:%{public}s, this should not happen.",
+                    chainName.c_str());
                 continue;
             }
             executer->Remove(nullptr, ipType, logType);
@@ -109,7 +112,8 @@ ErrCode IptablesManager::RemoveFirewallRule(const FirewallRuleParcel& firewall, 
     } else if (chainNameList.size() == 1) {
         auto executer = ExecuterFactory::GetInstance()->GetExecuter(chainNameList[0]);
         if (executer == nullptr) {
-            EDMLOGE("RemoveFirewallRule:GetExecuter fail, this should not happen.");
+            EDMLOGE("RemoveFirewallRule:GetExecuter fail, chainName:%{public}s, this should not happen.",
+                chainNameList[0].c_str());
         } else {
             auto chainRule = std::make_shared<FirewallChainRule>(rule);
             executer->Remove(chainRule, ipType, logType);
@@ -118,7 +122,8 @@ ErrCode IptablesManager::RemoveFirewallRule(const FirewallRuleParcel& firewall, 
     if (!ExistOutputAllowFirewallRule(ipType)) {
         auto executerOutput = ExecuterFactory::GetInstance()->GetExecuter(EDM_DEFAULT_DENY_OUTPUT_CHAIN_NAME);
         if (executerOutput == nullptr) {
-            EDMLOGE("ClearDefaultFirewallOutputDenyChain:GetExecuter fail, this should not happen.");
+            EDMLOGE("ClearDefaultFirewallOutputDenyChain:GetExecuter fail, chainName:%{public}s.",
+                EDM_DEFAULT_DENY_OUTPUT_CHAIN_NAME);
         } else {
             executerOutput->ClearDefaultDenyChain(ipType);
             g_defaultFirewallOutputChainInit = false;
@@ -127,7 +132,8 @@ ErrCode IptablesManager::RemoveFirewallRule(const FirewallRuleParcel& firewall, 
     if (!ExistForwardAllowFirewallRule(ipType)) {
         auto executerForward = ExecuterFactory::GetInstance()->GetExecuter(EDM_DEFAULT_DENY_FORWARD_CHAIN_NAME);
         if (executerForward == nullptr) {
-            EDMLOGE("ClearDefaultFirewallForwardDenyChain:GetExecuter fail, this should not happen.");
+            EDMLOGE("ClearDefaultFirewallForwardDenyChain:GetExecuter fail, chainName:%{public}s.",
+                EDM_DEFAULT_DENY_FORWARD_CHAIN_NAME);
         } else {
             executerForward->ClearDefaultDenyChain(ipType);
             g_defaultFirewallForwardChainInit = false;
@@ -145,7 +151,8 @@ ErrCode IptablesManager::GetFirewallRules(std::vector<FirewallRuleParcel>& list,
     for (const auto& chainName : inputChainVector) {
         auto executer = ExecuterFactory::GetInstance()->GetExecuter(chainName);
         if (executer == nullptr) {
-            EDMLOGE("GetFirewallRules:GetExecuter fail, this should not happen.");
+            EDMLOGE("GetFirewallRules:GetExecuter fail, chainName:%{public}s, this should not happen.",
+                chainName.c_str());
             continue;
         }
         executer->GetAll(inputRuleList, ipType);
@@ -158,7 +165,8 @@ ErrCode IptablesManager::GetFirewallRules(std::vector<FirewallRuleParcel>& list,
     for (const auto& chainName : outputChainVector) {
         auto executer = ExecuterFactory::GetInstance()->GetExecuter(chainName);
         if (executer == nullptr) {
-            EDMLOGE("GetFirewallRules:GetExecuter fail, this should not happen.");
+            EDMLOGE("GetFirewallRules:GetExecuter fail, chainName:%{public}s, this should not happen.",
+                chainName.c_str());
             continue;
         }
         executer->GetAll(outputRuleList, ipType);
@@ -171,7 +179,8 @@ ErrCode IptablesManager::GetFirewallRules(std::vector<FirewallRuleParcel>& list,
     for (const auto& chainName : forwardChainVector) {
         auto executer = ExecuterFactory::GetInstance()->GetExecuter(chainName);
         if (executer == nullptr) {
-            EDMLOGE("GetFirewallRules:GetExecuter fail, this should not happen.");
+            EDMLOGE("GetFirewallRules:GetExecuter fail, chainName:%{public}s, this should not happen.",
+                chainName.c_str());
             continue;
         }
         executer->GetAll(forwardRuleList, ipType);
@@ -188,6 +197,7 @@ ErrCode IptablesManager::AddDomainFilterRule(const DomainFilterRuleParcel& domai
     std::string chainName;
     Direction direction = std::get<DOMAIN_DIRECTION_IND>(rule);
     if (!domainFilter.CheckAddDomainParams()) {
+        EDMLOGE("IptablesManager::AddDomainFilterRule CheckAddDomainParams failed");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     if (!GetDomainChainName(direction, action, chainName)) {
@@ -196,7 +206,8 @@ ErrCode IptablesManager::AddDomainFilterRule(const DomainFilterRuleParcel& domai
 
     auto executer = ExecuterFactory::GetInstance()->GetExecuter(chainName);
     if (executer == nullptr) {
-        EDMLOGE("AddDomainFilterRule:GetExecuter fail, this should not happen.");
+        EDMLOGE("AddDomainFilterRule:GetExecuter fail, chainName:%{public}s, this should not happen.",
+            chainName.c_str());
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     NetsysNative::IptablesType ipType = static_cast<NetsysNative::IptablesType>(family);
@@ -234,6 +245,7 @@ ErrCode IptablesManager::RemoveDomainFilterRules(const DomainFilterRuleParcel& d
     std::string domainName = std::get<DOMAIN_DOMAINNAME_IND>(rule);
     Direction direction = std::get<DOMAIN_DIRECTION_IND>(rule);
     if (!domainFilter.CheckRemoveDomainParams()) {
+        EDMLOGE("IptablesManager::RemoveDomainFilterRules CheckRemoveDomainParams failed");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     std::vector<std::string> chainNameList;
@@ -248,7 +260,8 @@ ErrCode IptablesManager::RemoveDomainFilterRules(const DomainFilterRuleParcel& d
         for (const auto& chainName : chainNameList) {
             auto executer = ExecuterFactory::GetInstance()->GetExecuter(chainName);
             if (executer == nullptr) {
-                EDMLOGE("RemoveDomainFilterRules:GetExecuter fail, this should not happen.");
+                EDMLOGE("RemoveDomainFilterRules:GetExecuter fail, chainName:%{public}s, this should not happen.",
+                    chainName.c_str());
                 return EdmReturnErrCode::SYSTEM_ABNORMALLY;
             }
             // flush chain
@@ -257,7 +270,8 @@ ErrCode IptablesManager::RemoveDomainFilterRules(const DomainFilterRuleParcel& d
     } else if (chainNameList.size() == 1) {
         auto executer = ExecuterFactory::GetInstance()->GetExecuter(chainNameList[0]);
         if (executer == nullptr) {
-            EDMLOGE("RemoveDomainFilterRules:GetExecuter fail, this should not happen.");
+            EDMLOGE("RemoveDomainFilterRules:GetExecuter fail, chainName:%{public}s, this should not happen.",
+                chainNameList[0].c_str());
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
         auto chainRule = std::make_shared<DomainChainRule>(rule);
@@ -269,7 +283,8 @@ ErrCode IptablesManager::RemoveDomainFilterRules(const DomainFilterRuleParcel& d
     if (!ExistOutputAllowDomainRule(ipType)) {
         auto executerOutput = ExecuterFactory::GetInstance()->GetExecuter(EDM_DEFAULT_DNS_DENY_OUTPUT_CHAIN_NAME);
         if (executerOutput == nullptr) {
-            EDMLOGE("ClearDefaultDomainOutputDenyChain:GetExecuter fail, this should not happen.");
+            EDMLOGE("ClearDefaultDomainOutputDenyChain:GetExecuter fail, chainName:%{public}s, this should not happen.",
+                EDM_DEFAULT_DNS_DENY_OUTPUT_CHAIN_NAME);
         } else {
             executerOutput->ClearDefaultDenyChain(ipType);
             g_defaultDomainOutputChainInit = false;
@@ -278,7 +293,8 @@ ErrCode IptablesManager::RemoveDomainFilterRules(const DomainFilterRuleParcel& d
     if (!ExistForwardAllowDomainRule(ipType)) {
         auto executerForward = ExecuterFactory::GetInstance()->GetExecuter(EDM_DEFAULT_DNS_DENY_FORWARD_CHAIN_NAME);
         if (executerForward == nullptr) {
-            EDMLOGE("ClearDefaultDomainForwardDenyChain:GetExecuter fail, this should not happen.");
+            EDMLOGE("ClearDefaultDomainForwardDenyChain:GetExecuter fail, chainName:%{public}s.",
+                EDM_DEFAULT_DNS_DENY_FORWARD_CHAIN_NAME);
         } else {
             executerForward->ClearDefaultDenyChain(ipType);
             g_defaultDomainForwardChainInit = false;
@@ -296,7 +312,8 @@ ErrCode IptablesManager::GetDomainFilterRules(std::vector<DomainFilterRuleParcel
     for (const auto& chainName : outputChainVector) {
         auto executer = ExecuterFactory::GetInstance()->GetExecuter(chainName);
         if (executer == nullptr) {
-            EDMLOGE("ChainExistRule executer null");
+            EDMLOGE("GetDomainFilterRules:GetExecuter fail, chainName:%{public}s, this should not happen.",
+                chainName.c_str());
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
         executer->GetAll(outputRuleList, ipType);
@@ -309,7 +326,8 @@ ErrCode IptablesManager::GetDomainFilterRules(std::vector<DomainFilterRuleParcel
     for (const auto& chainName : forwardChainVector) {
         auto executer = ExecuterFactory::GetInstance()->GetExecuter(chainName);
         if (executer == nullptr) {
-            EDMLOGE("GetFirewallRules:GetExecuter fail, this should not happen.");
+            EDMLOGE("GetDomainFilterRules:GetExecuter fail, chainName:%{public}s, this should not happen.",
+                chainName.c_str());
             continue;
         }
         executer->GetAll(forwardRuleList, ipType);

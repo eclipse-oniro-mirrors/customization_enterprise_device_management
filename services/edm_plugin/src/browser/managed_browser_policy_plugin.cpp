@@ -143,6 +143,7 @@ ErrCode ManagedBrowserPolicyPlugin::PreparePolicyContext(std::uint32_t funcCode,
     bool isNewInterface = IS_NEW_INTERFACE(funcCode);
     if (request.bundleName.empty() || request.policyName.empty() ||
         request.bundleName.find("..") != std::string::npos) {
+        EDMLOGE("ManagedBrowserPolicyPlugin::PreparePolicyContext bundleName or policyName is invalid");
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
 
@@ -376,6 +377,7 @@ ErrCode ManagedBrowserPolicyPlugin::GetOthersMergePolicyData(const std::string &
     }
 
     if (!serializer->Serialize(mergeData, othersMergePolicyData)) {
+        EDMLOGE("ManagedBrowserPolicyPlugin::GetOthersMergePolicyData serialize merge policy failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;
@@ -391,6 +393,8 @@ ErrCode ManagedBrowserPolicyPlugin::MergeAdminPolicies(const AdminValueItemsMap 
             continue;
         }
         if (!serializer->Deserialize(adminEntry.second, adminPolicies)) {
+            EDMLOGE("ManagedBrowserPolicyPlugin::MergeAdminPolicies deserialize policy of admin %{public}s failed",
+                adminEntry.first.c_str());
             return EdmReturnErrCode::EXECUTE_TIME_OUT;
         }
         for (const auto &policyEntry : adminPolicies) {
@@ -422,14 +426,14 @@ ErrCode ManagedBrowserPolicyPlugin::ModifyOrRemoveManagedBrowserPolicy(
     }
     std::ifstream inFile(url);
     if (inFile.fail()) {
-        EDMLOGE("ManagedBrowserPolicyPlugin::ModifyOrRemoveManagedBrowserPolicy open file fail");
+        EDMLOGE("ManagedBrowserPolicyPlugin::ModifyOrRemoveManagedBrowserPolicy open inFile fail");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
 
     std::string tempUrl = MANAGED_BROWSER_POLICY_DIR + bundleName + "_tmp" + MANAGED_BROWSER_POLICY_SUFFIX;
     std::ofstream tempOutFile(tempUrl);
     if (tempOutFile.fail()) {
-        EDMLOGE("ManagedBrowserPolicyPlugin::ModifyOrRemoveManagedBrowserPolicy open file fail");
+        EDMLOGE("ManagedBrowserPolicyPlugin::ModifyOrRemoveManagedBrowserPolicy open tempOutFile fail");
         inFile.close();
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
@@ -499,7 +503,7 @@ ErrCode ManagedBrowserPolicyPlugin::OnGetPolicy(std::string &policyData, Message
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (bundleName.empty() || bundleName.find("..") != std::string::npos) {
-        EDMLOGI("ManagedBrowserPolicyPlugin::OnGetPolicy bundleName error");
+        EDMLOGE("ManagedBrowserPolicyPlugin::OnGetPolicy bundleName error");
         return EdmReturnErrCode::PARAM_ERROR;
     }
 
@@ -607,7 +611,7 @@ bool ManagedBrowserPolicyPlugin::GetCallingBundleName(std::string &bundleName)
     auto bundleMgr = std::make_shared<EdmBundleManagerImpl>();
     int uid = IPCSkeleton::GetCallingUid();
     if (bundleMgr->GetNameForUid(uid, bundleName) != ERR_OK || bundleName.empty()) {
-        EDMLOGW("ManagedBrowserPolicyPlugin::OnGetPolicy failed: get bundleName for uid %{public}d fail.", uid);
+        EDMLOGE("ManagedBrowserPolicyPlugin::OnGetPolicy failed: get bundleName for uid %{public}d fail.", uid);
         return false;
     }
     return true;

@@ -141,7 +141,7 @@ ErrCode AllowedNotificationBundlesPlugin::OnAdminRemove(const std::string &admin
 {
     auto ret = SetAdditionConfig(mergeData);
     if (ret != ERR_OK) {
-        EDMLOGE("DisallowedNotificationPlugin::OnAdminRemove SetAdditionConfig error.");
+        EDMLOGE("AllowedNotificationBundlesPlugin::OnAdminRemove SetAdditionConfig error.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

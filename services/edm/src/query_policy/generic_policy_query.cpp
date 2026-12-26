@@ -34,6 +34,8 @@ ErrCode GenericPolicyQuery::QueryPolicy(
             reply.WriteString(policyData);
             return ERR_OK;
         default:
+            EDMLOGE("GenericPolicyQuery::QueryPolicy unsupported dataType: %{public}d",
+                static_cast<int>(dataType_));
             return ERR_INVALID_VALUE;
     }
 }

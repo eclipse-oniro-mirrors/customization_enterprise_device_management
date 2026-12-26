@@ -62,7 +62,7 @@ ErrCode ReplaceExecuteStrategy::OnInitExecute(std::uint32_t funcCode, const std:
 {
     auto plugin = PluginManager::GetInstance()->GetPluginByFuncCode(funcCode);
     if (plugin == nullptr) {
-        EDMLOGD("get Plugin fail %{public}d.", funcCode);
+        EDMLOGE("ReplaceExecuteStrategy::OnInitExecute get plugin failed, funcCode: %{public}u", funcCode);
         return ERR_EDM_HANDLE_POLICY_FAILED;
     }
     auto extensionPlugin = plugin->GetExtensionPlugin();
@@ -95,8 +95,7 @@ ErrCode ReplaceExecuteStrategy::OnAdminRemoveExecute(std::uint32_t funcCode, con
     }
     ErrCode ret = plugin->OnAdminRemove(adminName, policyValue, mergedPolicyData, userId);
     if (ret != ERR_OK) {
-        EDMLOGW("RemoveAdminItem: OnAdminRemove failed, admin:%{public}s, value:%{public}s, res:%{public}d",
-            adminName.c_str(), policyValue.c_str(), ret);
+        EDMLOGE("RemoveAdminItem: OnAdminRemove failed, admin:%{public}s, res:%{public}d", adminName.c_str(), ret);
         return ERR_EDM_HANDLE_POLICY_FAILED;
     }
     return ERR_OK;

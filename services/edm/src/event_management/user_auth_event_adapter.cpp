@@ -72,7 +72,7 @@ bool UserAuthEventAdapter::UnregisterIamListener()
     }
     int32_t ret = DoUnregisterIamListener();
     if (ret != ERR_OK) {
-        EDMLOGE("UserAuthEventAdapter::UnregisterIamListener failed ret=%{public}d", ret);
+        EDMLOGW("UserAuthEventAdapter::UnregisterIamListener failed (best-effort) ret=%{public}d", ret);
     }
     isListenerRegistered_ = false;
     return true;

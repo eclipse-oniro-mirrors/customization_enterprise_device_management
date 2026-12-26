@@ -73,7 +73,6 @@ ErrCode AllowedHotspotClientListPlugin::OnSetPolicy(std::vector<std::string> &da
     mergeData = afterMerge;
     ErrCode ret = WifiPolicyUtils::SetHotspotClientListToWifi(mergeData);
     if (ret != ERR_OK) {
-        EDMLOGE("AllowedHotspotClientListPlugin OnSetPolicy SetHotspotClientListToWifi failed ret=%{public}d", ret);
         return ret;
     }
     return ERR_OK;
@@ -101,7 +100,6 @@ ErrCode AllowedHotspotClientListPlugin::OnRemovePolicy(std::vector<std::string> 
     mergeData = afterMerge;
     ErrCode ret = WifiPolicyUtils::SetHotspotClientListToWifi(mergeData);
     if (ret != ERR_OK) {
-        EDMLOGE("AllowedHotspotClientListPlugin OnRemovePolicy SetHotspotClientListToWifi failed ret=%{public}d", ret);
         return ret;
     }
     return ERR_OK;
@@ -113,7 +111,6 @@ ErrCode AllowedHotspotClientListPlugin::OnAdminRemove(const std::string &adminNa
     EDMLOGI("AllowedHotspotClientListPlugin OnAdminRemove");
     ErrCode ret = WifiPolicyUtils::SetHotspotClientListToWifi(mergeData);
     if (ret != ERR_OK) {
-        EDMLOGE("AllowedHotspotClientListPlugin OnAdminRemove SetHotspotClientListToWifi failed ret=%{public}d", ret);
         return ret;
     }
     return ERR_OK;

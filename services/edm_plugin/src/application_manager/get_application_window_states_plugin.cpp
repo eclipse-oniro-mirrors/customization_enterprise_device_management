@@ -66,7 +66,7 @@ ErrCode GetApplicationWindowStatesPlugin::OnGetPolicy(std::string &policyData, M
         windowInfo.windowId = item.persistentId;
         uint32_t state = item.sessionState;
         if (state > static_cast<uint32_t>(WindowState::BACKGROUND)) {
-            EDMLOGE(" GetApplicationWindowStates failed, invalid window state: %{public}d", state);
+            EDMLOGE("GetApplicationWindowStatesPlugin::OnGetPolicy invalid window state: %{public}u", state);
             return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
         }
         windowInfo.state = WindowState(state);

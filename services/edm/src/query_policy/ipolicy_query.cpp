@@ -74,24 +74,26 @@ ErrCode IPolicyQuery::GetArrayStringPolicy(const std::string &policyData, Messag
 ErrCode IPolicyQuery::GetPolicy(std::shared_ptr<PolicyManager> policyManager, uint32_t code, MessageParcel &data,
     MessageParcel &reply, int32_t userId, const std::string &permissionTag)
 {
-    EDMLOGW("IPolicyQuery: GetPolicy start");
+    EDMLOGD("IPolicyQuery: GetPolicy start");
     ErrCode systemCallingCheck =
         PermissionChecker::GetInstance()->CheckSystemCalling(this->GetApiType(), permissionTag);
     if (FAILED(systemCallingCheck)) {
+        EDMLOGE("IPolicyQuery::GetPolicy CheckSystemCalling failed: %{public}d", systemCallingCheck);
         return systemCallingCheck;
     }
-    EDMLOGW("IPolicyQuery: GetPolicy read want");
+    EDMLOGD("IPolicyQuery: GetPolicy read want");
     AppExecFwk::ElementName elementName;
     bool isAdminNull = false;
     if (data.ReadInt32() == 0) {
         std::unique_ptr<AppExecFwk::ElementName> admin(data.ReadParcelable<AppExecFwk::ElementName>());
         if (!admin) {
-            EDMLOGW("GetDevicePolicy: ReadParcelable failed");
+            EDMLOGE("IPolicyQuery::GetPolicy ReadParcelable failed");
             return EdmReturnErrCode::PARAM_ERROR;
         }
         std::shared_ptr<Admin> deviceAdmin = AdminManager::GetInstance()->GetAdminByPkgName(admin->GetBundleName(),
             PermissionChecker::GetInstance()->GetCurrentUserId());
         if (deviceAdmin == nullptr) {
+            EDMLOGE("IPolicyQuery::GetPolicy admin inactive, bundle:%{public}s", admin->GetBundleName().c_str());
             return EdmReturnErrCode::ADMIN_INACTIVE;
         }
         IPlugin::PermissionType permissionType =
@@ -99,6 +101,7 @@ ErrCode IPolicyQuery::GetPolicy(std::shared_ptr<PolicyManager> policyManager, ui
         ErrCode ret = PermissionChecker::GetInstance()->CheckHandlePolicyPermission(FuncOperateType::GET,
             deviceAdmin, this->GetPolicyName(), this->GetPermission(permissionType, permissionTag), userId);
         if (FAILED(ret)) {
+            EDMLOGE("IPolicyQuery::GetPolicy CheckHandlePolicyPermission failed: %{public}d", ret);
             return ret;
         }
         elementName.SetBundleName(admin->GetBundleName());
@@ -137,6 +140,7 @@ ErrCode IPolicyQuery::GetPolicyNew(std::shared_ptr<PolicyManager> policyManager,
         std::shared_ptr<Admin> deviceAdmin = AdminManager::GetInstance()->GetAdminByPkgName(bundleName,
             PermissionChecker::GetInstance()->GetCurrentUserId());
         if (deviceAdmin == nullptr) {
+            EDMLOGE("IPolicyQuery::GetPolicyNew admin inactive, bundle:%{public}s", bundleName.c_str());
             return EdmReturnErrCode::ADMIN_INACTIVE;
         }
         IPlugin::PermissionType permissionType =
@@ -144,6 +148,7 @@ ErrCode IPolicyQuery::GetPolicyNew(std::shared_ptr<PolicyManager> policyManager,
         ErrCode ret = PermissionChecker::GetInstance()->CheckHandlePolicyPermission(FuncOperateType::GET,
             deviceAdmin, this->GetPolicyName(), this->GetPermission(permissionType, WITHOUT_PERMISSION_TAG), userId);
         if (FAILED(ret)) {
+            EDMLOGE("IPolicyQuery::GetPolicyNew CheckHandlePolicyPermission failed: %{public}d", ret);
             return ret;
         }
         abilityName = deviceAdmin->adminInfo_.className_;

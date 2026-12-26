@@ -539,6 +539,7 @@ ErrCode InstallPlugin::ExecuteStreamInstall(const std::vector<std::string> &temp
     }
     sptr<InstallerCallback> callback = new (std::nothrow) InstallerCallback();
     if (callback == nullptr) {
+        EDMLOGE("InstallPlugin::ExecuteStreamInstall new InstallerCallback failed.");
         DeleteFiles(tempPaths);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
@@ -585,7 +586,7 @@ ErrCode InstallPlugin::HandleInstallResult(int32_t resultCode, const std::string
             auto errCodeBMS = STREAM_INSTALL_TO_JS_INSTALL_MAP.at(resultCode);
             if (INSTALL_ERRCODE_CONVERT_MAP.find(errCodeBMS) != INSTALL_ERRCODE_CONVERT_MAP.end()) {
                 convertedResultCode = INSTALL_ERRCODE_CONVERT_MAP.at(errCodeBMS);
-                EDMLOGI("errCodeBMS:%{public}d convertedResultCode:%{public}d.", errCodeBMS, convertedResultCode);
+                EDMLOGE("errCodeBMS:%{public}d convertedResultCode:%{public}d.", errCodeBMS, convertedResultCode);
             }
         } else {
             EDMLOGE("STREAM_INSTALL_TO_JS_INSTALL_MAP can not find resultCode:%{public}d.", resultCode);
@@ -609,7 +610,6 @@ bool InstallPlugin::GetCallingBundleName(std::string &bundleName)
     auto bundleMgr = std::make_shared<EdmBundleManagerImpl>();
     int uid = IPCSkeleton::GetCallingUid();
     if (bundleMgr->GetNameForUid(uid, bundleName) != ERR_OK || bundleName.empty()) {
-        EDMLOGW("InstallPlugin::GetCallingBundleName fail.");
         return false;
     }
     return true;

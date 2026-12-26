@@ -100,6 +100,8 @@ ErrCode PolicyQueryFactory::CheckFeatureEnabled(uint32_t policyCode)
 {
     const PolicyQueryConfigEntry* entry = PolicyQueryConfigTable::FindConfig(policyCode);
     if (entry == nullptr) {
+        EDMLOGE("PolicyQueryFactory::CheckFeatureEnabled policyCode %{public}u not found in config table",
+            policyCode);
         return ERR_CANNOT_FIND_QUERY_FAILED;
     }
     if (entry->config.isFeatureEnabled) {

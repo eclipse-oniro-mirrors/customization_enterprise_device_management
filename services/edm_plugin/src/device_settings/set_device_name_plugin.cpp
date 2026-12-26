@@ -77,6 +77,7 @@ ErrCode SetDeviceNamePlugin::OnHandlePolicy(std::uint32_t funcCode, MessageParce
     }
     int32_t currentUserId = externalManagerFactory_->CreateOsAccountManager()->GetCurrentUserId();
     if (currentUserId < 0) {
+        EDMLOGE("SetDeviceNamePlugin::OnHandlePolicy get current userId failed: %{public}d", currentUserId);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (userId != currentUserId) {
@@ -109,6 +110,7 @@ ErrCode SetDeviceNamePlugin::OnGetPolicy(std::string &value, MessageParcel &data
     EDMLOGD("SetDeviceNamePlugin::OnGetPolicy");
     int32_t currentUserId = externalManagerFactory_->CreateOsAccountManager()->GetCurrentUserId();
     if (currentUserId < 0) {
+        EDMLOGE("SetDeviceNamePlugin::OnGetPolicy get current userId failed: %{public}d", currentUserId);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (userId != currentUserId) {

@@ -57,6 +57,7 @@ ErrCode AllowedAppDistributionTypesPlugin::OnSetPolicy(std::vector<int32_t> &dat
     for (const auto &item : data) {
         if (item < static_cast<int32_t>(AppDistributionType::APP_GALLERY) ||
             item > static_cast<int32_t>(AppDistributionType::CROWDTESTING)) {
+            EDMLOGE("AllowedAppDistributionTypesPlugin::OnSetPolicy invalid appDistributionType: %{public}d", item);
             return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
         }
     }
@@ -86,6 +87,8 @@ ErrCode AllowedAppDistributionTypesPlugin::OnRemovePolicy(std::vector<int32_t> &
     for (const auto &item : data) {
         if (item < static_cast<int32_t>(AppDistributionType::APP_GALLERY) ||
             item > static_cast<int32_t>(AppDistributionType::CROWDTESTING)) {
+            EDMLOGE("AllowedAppDistributionTypesPlugin::OnRemovePolicy invalid appDistributionType: %{public}d",
+                item);
             return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
         }
     }

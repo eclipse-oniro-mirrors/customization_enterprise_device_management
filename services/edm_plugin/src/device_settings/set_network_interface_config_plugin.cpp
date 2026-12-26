@@ -82,6 +82,7 @@ ErrCode SetNetworkInterfaceConfigPlugin::OnHandlePolicy(std::uint32_t funcCode, 
     uint32_t typeCode = FUNC_TO_OPERATE(funcCode);
     FuncOperateType type = FuncCodeUtils::ConvertOperateType(typeCode);
     if (type != FuncOperateType::SET) {
+        EDMLOGE("SetNetworkInterfaceConfigPlugin::OnHandlePolicy unsupported operate type: %{public}u", typeCode);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     std::string iface = data.ReadString();
@@ -92,12 +93,14 @@ ErrCode SetNetworkInterfaceConfigPlugin::OnHandlePolicy(std::uint32_t funcCode, 
     std::string dnsServers = data.ReadString();
 
     if (setMode != static_cast<int32_t>(IPSetMode::STATIC) && setMode != static_cast<int32_t>(IPSetMode::DHCP)) {
+        EDMLOGE("SetNetworkInterfaceConfigPlugin::OnHandlePolicy invalid setMode: %{public}d", setMode);
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     if (setMode == static_cast<int32_t>(IPSetMode::STATIC)) {
         bool isLegal = IpAddressIsLegal(ipAddress, false) && IpAddressIsLegal(gateway, false)
             && IpAddressIsLegal(netMask, false) && IpAddressIsLegal(dnsServers, true);
         if (!isLegal) {
+            EDMLOGE("SetNetworkInterfaceConfigPlugin::OnHandlePolicy invalid ip config, setMode: %{public}d", setMode);
             return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
         }
     }

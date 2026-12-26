@@ -61,6 +61,7 @@ bool FingerprintPolicySerializer::Serialize(const FingerprintPolicy &result, std
     }
     char* jsonStr = cJSON_Print(root);
     if (jsonStr == nullptr) {
+        EDMLOGE("FingerprintPolicySerializer::Serialize cJSON_Print failed");
         cJSON_Delete(root);
         return false;
     }

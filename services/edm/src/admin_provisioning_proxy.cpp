@@ -298,6 +298,7 @@ ErrCode AdminProvisioningProxy::RestoreVerify(const std::vector<uint8_t> &packed
     int32_t result = remote->SendRequest(static_cast<uint32_t>(AdminBackupRestoreCode::RESTORE_VERIFY),
         data, reply, option);
     if (result != ERR_OK) {
+        EDMLOGE("RestoreVerify: SendRequest failed, result=%{public}d", result);
         DisconnectApExtensionAbility(callback);
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }

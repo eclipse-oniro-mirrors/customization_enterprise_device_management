@@ -56,7 +56,7 @@ int32_t ApnUtils::GetOpkey(const std::string &mccmnc, std::string &opkey)
     EDMLOGI("ApnUtils::GetOpkey start");
     auto helper = CreateOpkeyAbilityHelper();
     if (helper == nullptr) {
-        EDMLOGE("GetOpkey helper get failed");
+        EDMLOGE("ApnUtils::GetOpkey helper get failed, mccmnc:%{public}s", mccmnc.c_str());
         return -1;
     }
     DataShare::DataSharePredicates predicates;
@@ -238,7 +238,6 @@ std::map<std::string, std::string> ApnUtils::ApnQuery(const std::string &apnId)
     std::map<std::string, std::string> results;
     int32_t queryResult = ApnQueryResultSet(helper, apnId, results);
     if (queryResult < 0) {
-        EDMLOGE("QueryApnInfo error");
         return {};
     }
 
@@ -298,13 +297,16 @@ int32_t ApnUtils::MatchValidSimId(const std::string &opkey, int32_t slotId)
 {
     std::string sysOpkey = system::GetParameter(std::string("telephony.sim.opkey") + std::to_string(slotId), "");
     if (opkey != sysOpkey) {
+        EDMLOGE("ApnUtils::MatchValidSimId opkey mismatch, slotId:%{public}d", slotId);
         return -1;
     }
     if (!Telephony::CoreServiceClient::GetInstance().IsSimActive(slotId)) {
+        EDMLOGE("ApnUtils::MatchValidSimId sim is not active, slotId:%{public}d", slotId);
         return -1;
     }
     int32_t simId = Telephony::CoreServiceClient::GetInstance().GetSimId(slotId);
     if (simId <= 0) {
+        EDMLOGE("ApnUtils::MatchValidSimId invalid simId:%{public}d, slotId:%{public}d", simId, slotId);
         return -1;
     }
     return simId;
@@ -319,6 +321,7 @@ int32_t ApnUtils::GetValidSimId(const std::string &apnId)
     }
     std::string opkey;
     if (GetOpkey(mccmnc, opkey) != ERR_OK || opkey.empty()) {
+        EDMLOGE("ApnUtils::GetValidSimId GetOpkey failed or opkey is empty");
         return -1;
     }
 
@@ -334,6 +337,7 @@ int32_t ApnUtils::GetValidSimId(const std::string &apnId)
     if (simId > 0) {
         return simId;
     }
+    EDMLOGE("ApnUtils::GetValidSimId no valid simId found");
     return -1;
 }
 
@@ -349,7 +353,7 @@ int32_t ApnUtils::ApnSetPrefer(const std::string &apnId)
 
     int32_t simId = GetValidSimId(apnId);
     if (simId < 0) {
-        EDMLOGE("ApnUtils::ApnSetPrefer get failed");
+        EDMLOGE("ApnUtils::ApnSetPrefer get failed, apnId:%{public}s", apnId.c_str());
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
 

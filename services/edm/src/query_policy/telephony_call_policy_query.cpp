@@ -88,7 +88,6 @@ ErrCode TelephonyCallPolicyQuery::QueryPolicy(std::string &policyData, MessagePa
         numberList = it->second.numberList;
     }
     if (!WriteCallNumberListToReply(numberList, reply)) {
-        EDMLOGE("TelephonyCallPolicyPlugin::OnGetPolicy WriteCallNumberListToReply failed.");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     return ERR_OK;

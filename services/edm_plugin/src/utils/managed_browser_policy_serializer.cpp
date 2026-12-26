@@ -32,6 +32,7 @@ bool ManagedBrowserPolicySerializer::Deserialize(const std::string &policy,
     }
     cJSON* root = cJSON_Parse(policy.c_str());
     if (root == nullptr) {
+        EDMLOGE("ManagedBrowserPolicySerializer::Deserialize cJSON_Parse failed");
         return false;
     }
     cJSON* mapItem;
@@ -39,6 +40,7 @@ bool ManagedBrowserPolicySerializer::Deserialize(const std::string &policy,
         cJSON* version = cJSON_GetObjectItem(mapItem, VERSION);
         cJSON* policyNames = cJSON_GetObjectItem(mapItem, POLICY_NAMES);
         if (!cJSON_IsArray(policyNames) || !cJSON_IsNumber(version)) {
+            EDMLOGE("ManagedBrowserPolicySerializer::Deserialize policyNames or version check failed");
             cJSON_Delete(root);
             return false;
         }
@@ -47,6 +49,7 @@ bool ManagedBrowserPolicySerializer::Deserialize(const std::string &policy,
         cJSON_ArrayForEach(vectorItem, policyNames) {
             char* policyValue = cJSON_GetStringValue(vectorItem);
             if (policyValue == nullptr) {
+                EDMLOGE("ManagedBrowserPolicySerializer::Deserialize policy value is invalid");
                 cJSON_Delete(root);
                 return false;
             }
@@ -70,6 +73,7 @@ bool ManagedBrowserPolicySerializer::Serialize(const std::map<std::string, Manag
         cJSON_AddNumberToObject(policyObject, VERSION, mapIt.second.version);
         cJSON* array = cJSON_CreateArray();
         if (array == nullptr) {
+            EDMLOGE("ManagedBrowserPolicySerializer::Serialize cJSON_CreateArray failed");
             cJSON_Delete(root);
             cJSON_Delete(policyObject);
             return false;
@@ -77,6 +81,7 @@ bool ManagedBrowserPolicySerializer::Serialize(const std::map<std::string, Manag
         for (auto& vectorIt : mapIt.second.policyNames) {
             cJSON* policyValue = cJSON_CreateString(vectorIt.c_str());
             if (policyValue == nullptr) {
+                EDMLOGE("ManagedBrowserPolicySerializer::Serialize cJSON_CreateString failed");
                 cJSON_Delete(root);
                 cJSON_Delete(policyObject);
                 cJSON_Delete(array);
@@ -85,6 +90,7 @@ bool ManagedBrowserPolicySerializer::Serialize(const std::map<std::string, Manag
             cJSON_AddItemToArray(array, policyValue);
         }
         if (!cJSON_AddItemToObject(policyObject, POLICY_NAMES, array)) {
+            EDMLOGE("ManagedBrowserPolicySerializer::Serialize add policyNames to policyObject failed");
             cJSON_Delete(root);
             cJSON_Delete(policyObject);
             cJSON_Delete(array);
@@ -98,6 +104,7 @@ bool ManagedBrowserPolicySerializer::Serialize(const std::map<std::string, Manag
     }
     char* jsonStr = cJSON_Print(root);
     if (jsonStr == nullptr) {
+        EDMLOGE("ManagedBrowserPolicySerializer::Serialize cJSON_Print failed");
         cJSON_Delete(root);
         return false;
     }

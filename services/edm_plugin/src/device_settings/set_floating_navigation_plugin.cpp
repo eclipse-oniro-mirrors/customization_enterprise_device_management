@@ -58,7 +58,7 @@ ErrCode SetFloatingNavigationPlugin::OnHandlePolicy(std::uint32_t funcCode, Mess
     std::string uri = SETTINGS_DATA_BASE_URI + std::to_string(userId) + SETTINGS_DATA_PREFIX;
     ErrCode code = EdmDataAbilityUtils::UpdateSettingsData(uri, KEY_FLOATING_NAVIGATION, handleData);
     if (FAILED(code)) {
-        EDMLOGE("SetFloatingNavigationPlugin::set eyecomfort failed : %{public}d.", code);
+        EDMLOGE("SetFloatingNavigationPlugin::set floating navigation failed : %{public}d.", code);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

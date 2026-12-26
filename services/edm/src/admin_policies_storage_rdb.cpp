@@ -91,7 +91,7 @@ bool AdminPoliciesStorageRdb::InsertAdmin(int32_t userId, const AdminInfo &admin
 
 bool AdminPoliciesStorageRdb::UpdateAdmin(int32_t userId, const AdminInfo &admin)
 {
-    EDMLOGD("AdminPoliciesStorageRdb::Insert data start.");
+    EDMLOGD("AdminPoliciesStorageRdb::UpdateAdmin data start.");
     auto edmRdbDataManager = EdmRdbDataManager::GetInstance();
     if (edmRdbDataManager == nullptr) {
         EDMLOGE("AdminPoliciesStorageRdb::UpdateAdmin get edmRdbDataManager failed.");
@@ -112,7 +112,7 @@ bool AdminPoliciesStorageRdb::ReplaceAdmin(const std::string packageName, int32_
     EDMLOGD("AdminPoliciesStorageRdb::ReplaceAdmin data start.");
     auto edmRdbDataManager = EdmRdbDataManager::GetInstance();
     if (edmRdbDataManager == nullptr) {
-        EDMLOGE("AdminPoliciesStorageRdb::UpdateAdmin get edmRdbDataManager failed.");
+        EDMLOGE("AdminPoliciesStorageRdb::ReplaceAdmin get edmRdbDataManager failed.");
         return false;
     }
     // update admin_policies set package_name=?, permissions=? where user_id=? and package_name=?
@@ -309,6 +309,7 @@ std::unordered_map<int32_t, std::vector<AdminInfo>> AdminPoliciesStorageRdb::Que
     NativeRdb::AbsRdbPredicates predicates(EdmRdbFiledConst::ADMIN_POLICIES_RDB_TABLE_NAME);
     auto resultSet = edmRdbDataManager->Query(predicates, std::vector<std::string>());
     if (resultSet == nullptr) {
+        EDMLOGE("AdminPoliciesStorageRdb::QueryAllAdmin query resultSet is null.");
         return admins;
     }
     int resultSetNum = resultSet->GoToFirstRow();
@@ -422,6 +423,7 @@ void AdminPoliciesStorageRdb::SetManagedEventStr(std::shared_ptr<NativeRdb::Resu
 
     cJSON* managedEventsJson = cJSON_Parse(managedEventsStr.c_str());
     if (managedEventsJson == nullptr) {
+        EDMLOGE("AdminPoliciesStorageRdb::SetManagedEventStr failed: JSON parsing failed.");
         return;
     }
     

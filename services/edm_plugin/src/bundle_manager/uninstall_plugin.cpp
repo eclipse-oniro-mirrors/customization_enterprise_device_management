@@ -56,6 +56,7 @@ ErrCode UninstallPlugin::OnSetPolicy(UninstallParam &param, MessageParcel &reply
     }
     sptr<InstallerCallback> callback = new (std::nothrow) InstallerCallback();
     if (callback == nullptr) {
+        EDMLOGE("UninstallPlugin::OnSetPolicy new InstallerCallback failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     AppExecFwk::InstallParam installParam;
@@ -64,7 +65,7 @@ ErrCode UninstallPlugin::OnSetPolicy(UninstallParam &param, MessageParcel &reply
     iBundleInstaller->Uninstall(bundleName, installParam, callback);
     ErrCode ret = callback->GetResultCode();
     std::string errorMessage = callback->GetResultMsg();
-    EDMLOGE("InnerRecover resultCode %{public}d resultMsg %{public}s.", ret, errorMessage.c_str());
+    EDMLOGI("UninstallPlugin::OnSetPolicy resultCode %{public}d resultMsg %{public}s.", ret, errorMessage.c_str());
     if (FAILED(ret)) {
         reply.WriteInt32(EdmReturnErrCode::PARAM_ERROR);
         reply.WriteString(errorMessage);

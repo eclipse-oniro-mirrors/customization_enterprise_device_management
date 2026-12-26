@@ -75,11 +75,13 @@ ErrCode SetApnPlugin::OnHandlePolicy(std::uint32_t funcCode, MessageParcel &data
         } else if (flag == EdmConstants::SetApn::SET_PREFER_FLAG) {
             return HandleSetPrefer(data);
         } else {
+            EDMLOGE("SetApnPlugin::OnHandlePolicy get invalid flag:%{public}s", flag.c_str());
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
     } else if (type == FuncOperateType::REMOVE) {
         return HandleRemove(data);
     } else {
+        EDMLOGE("SetApnPlugin::OnHandlePolicy get invalid operate type:%{public}u", typeCode);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
 }
@@ -90,6 +92,7 @@ ErrCode SetApnPlugin::HandleAdd(MessageParcel &data)
     ApnUtilsPassword apnUtilsPassword;
     std::map<std::string, std::string> apnInfo = ParserApnMap(data, apnUtilsPassword);
     if (apnInfo.size() == 0) {
+        EDMLOGE("SetApnPlugin::HandleAdd apnInfo is empty");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
 
@@ -110,13 +113,16 @@ ErrCode SetApnPlugin::HandleUpdate(MessageParcel &data)
     std::string apnId;
     ApnUtilsPassword apnUtilsPassword;
     if (!data.ReadString(apnId)) {
+        EDMLOGE("SetApnPlugin::HandleUpdate read apnId failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (apnId.empty()) {
+        EDMLOGE("SetApnPlugin::HandleUpdate apnId is empty");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     std::map<std::string, std::string> apnInfo = ParserApnMap(data, apnUtilsPassword);
     if (apnInfo.size() == 0 && apnUtilsPassword.password == nullptr) {
+        EDMLOGE("SetApnPlugin::HandleUpdate apnInfo and password are empty");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     if (apnUtilsPassword.passwordSize > ApnPassword::MAX_PASSWORD_SIZE) {
@@ -141,9 +147,11 @@ ErrCode SetApnPlugin::HandleSetPrefer(MessageParcel &data)
     EDMLOGI("SetApnPlugin::HandleSetPrefer start");
     std::string apnId;
     if (!data.ReadString(apnId)) {
+        EDMLOGE("SetApnPlugin::HandleSetPrefer read apnId failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (apnId.empty()) {
+        EDMLOGE("SetApnPlugin::HandleSetPrefer apnId is empty");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     auto ret = ApnUtils::ApnSetPrefer(apnId);
@@ -159,9 +167,11 @@ ErrCode SetApnPlugin::HandleRemove(MessageParcel &data)
     EDMLOGI("SetApnPlugin::HandleRemove start");
     std::string apnId;
     if (!data.ReadString(apnId)) {
+        EDMLOGE("SetApnPlugin::HandleRemove read apnId failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (apnId.empty()) {
+        EDMLOGE("SetApnPlugin::HandleRemove apnId is empty");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     auto apnInfo = ApnUtils::ApnQuery(apnId);
@@ -237,6 +247,7 @@ ErrCode SetApnPlugin::OnGetPolicy(std::string &policyData, MessageParcel &data, 
     } else if (flag == EdmConstants::SetApn::QUERY_INFO_FLAG) {
         return QueryInfo(data, reply);
     } else {
+        EDMLOGE("SetApnPlugin::OnGetPolicy get invalid flag:%{public}s", flag.c_str());
         reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
@@ -249,12 +260,14 @@ ErrCode SetApnPlugin::QueryInfo(MessageParcel &data, MessageParcel &reply)
     std::string apnId;
     if (data.ReadString(apnId)) {
         if (apnId.empty()) {
+            EDMLOGE("SetApnPlugin::QueryInfo apnId is empty");
             return EdmReturnErrCode::PARAM_ERROR;
         }
         std::map<std::string, std::string> apnInfo = ApnUtils::ApnQuery(apnId);
         GenerateApnMap(apnInfo, reply);
         return ERR_OK;
     } else {
+        EDMLOGE("SetApnPlugin::QueryInfo read apnId failed");
         reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }

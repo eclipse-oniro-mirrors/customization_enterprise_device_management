@@ -51,7 +51,6 @@ ErrCode AppServiceExtensionController::VerifyConnectPermission(const std::string
     }
 
     if (!abilityInfo_.visible) {
-        EDMLOGE("VerifyConnectPermission: target ability not visible");
         return EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_NOT_VISIBLE;
     }
 
@@ -81,7 +80,7 @@ ErrCode AppServiceExtensionController::ConnectAbility(const AAFwk::Want &want, i
     return AppServiceConnectionManager::GetInstance().ConnectAppServiceExtensionAbilityByOsAccount(
         want, accountId, callback, adminBundleName, indirectCallerInfo, connectionId);
 #else
-    EDMLOGW("AppServiceExtensionController::ConnectAbility Unsupported Capabilities.");
+    EDMLOGE("AppServiceExtensionController::ConnectAbility Unsupported Capabilities.");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 #endif
 }
@@ -91,7 +90,7 @@ ErrCode AppServiceExtensionController::DisconnectAbility(int32_t connectionId)
 #ifdef FEATURE_PHONE_PAD_ONLY
     return AppServiceConnectionManager::GetInstance().DisconnectAppServiceExtensionAbility(connectionId);
 #else
-    EDMLOGW("AppServiceExtensionController::DisconnectAbility Unsupported Capabilities.");
+    EDMLOGE("AppServiceExtensionController::DisconnectAbility Unsupported Capabilities.");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 #endif
 }

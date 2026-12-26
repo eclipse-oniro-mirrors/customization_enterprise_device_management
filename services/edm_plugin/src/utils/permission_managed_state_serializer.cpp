@@ -58,6 +58,7 @@ bool PermissionManagedStateSerializer::Deserialize(const std::string &data,
             !cJSON_IsNumber(managedState) || !cJSON_IsString(appIdentifier) || !cJSON_IsArray(permissionNames) ||
             !cJSON_IsNumber(accountId) || !cJSON_IsNumber(appIndex) || !cJSON_IsString(permissionName) ||
             !cJSON_IsNumber(tokenId)) {
+            EDMLOGE("PermissionManagedStateSerializer::Deserialize field check failed");
             cJSON_Delete(root);
             return false;
         }
@@ -102,12 +103,14 @@ bool PermissionManagedStateSerializer::Serialize(const std::map<std::string, Per
         cJSON_AddNumberToObject(item, TOKEN_ID.c_str(), it.second.tokenId);
         cJSON *permissionNames = cJSON_CreateArray();
         if (permissionNames == nullptr) {
+            EDMLOGE("PermissionManagedStateSerializer::Serialize cJSON_CreateArray failed");
             cJSON_Delete(root);
             return false;
         }
         for (std::string permissionName: it.second.permissionNames) {
             cJSON* permissionNameItem = cJSON_CreateString(permissionName.c_str());
             if (permissionNameItem == nullptr) {
+                EDMLOGE("PermissionManagedStateSerializer::Serialize cJSON_CreateString failed");
                 cJSON_Delete(root);
                 cJSON_Delete(permissionNames);
                 return false;
@@ -115,6 +118,7 @@ bool PermissionManagedStateSerializer::Serialize(const std::map<std::string, Per
             cJSON_AddItemToArray(permissionNames, permissionNameItem);
         }
         if (!cJSON_AddItemToObject(item, PERMISSION_NAMES.c_str(), permissionNames)) {
+            EDMLOGE("PermissionManagedStateSerializer::Serialize add permissionNames to item failed");
             cJSON_Delete(root);
             cJSON_Delete(permissionNames);
             return false;
@@ -122,6 +126,7 @@ bool PermissionManagedStateSerializer::Serialize(const std::map<std::string, Per
     }
     char* jsonStr = cJSON_Print(root);
     if (jsonStr == nullptr) {
+        EDMLOGE("PermissionManagedStateSerializer::Serialize cJSON_Print failed");
         cJSON_Delete(root);
         return false;
     }

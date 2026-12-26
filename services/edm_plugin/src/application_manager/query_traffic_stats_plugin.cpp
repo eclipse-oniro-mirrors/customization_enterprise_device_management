@@ -67,6 +67,8 @@ ErrCode QueryTrafficStatsPlugin::OnGetPolicy(std::string &policyData, MessagePar
 
     int32_t currentUserId = externalManagerFactory_->CreateOsAccountManager()->GetCurrentUserId();
     if (currentUserId < 0) {
+        EDMLOGE("QueryTrafficStatsPlugin::OnGetPolicy get current userId failed, currentUserId: %{public}d",
+            currentUserId);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (networkInfo.accountId != currentUserId) {
@@ -134,6 +136,7 @@ ErrCode QueryTrafficStatsPlugin::QueryTrafficStatsByUidNetwork(uint32_t uid,
     sptr<NetManagerStandard::NetStatsNetwork> netStatsNetwork =
         new (std::nothrow) NetManagerStandard::NetStatsNetwork();
     if (netStatsNetwork == nullptr) {
+        EDMLOGE("QueryTrafficStatsPlugin::QueryTrafficStatsByUidNetwork new NetStatsNetwork failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     netStatsNetwork->type_ = networkInfo.type;

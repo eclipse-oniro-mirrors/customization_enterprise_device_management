@@ -58,7 +58,7 @@ ErrCode DisallowedBluetoothDevicesPlugin::SetOtherModulePolicy(const std::vector
         }
     }
     if (failedData.size() == data.size()) {
-        EDMLOGE("DisallowedBluetoothDevicesPlugin OnSetPolicy add data illegal");
+        EDMLOGI("DisallowedBluetoothDevicesPlugin OnSetPolicy add data illegal");
         return ERR_OK;
     }
     bool isDisabled = system::GetBoolParameter(PERSIST_BLUETOOTH_CONTROL, false);

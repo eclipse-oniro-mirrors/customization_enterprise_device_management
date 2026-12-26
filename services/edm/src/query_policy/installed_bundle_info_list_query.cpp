@@ -50,7 +50,6 @@ ErrCode InstalledBundleInfoListQuery::QueryPolicy(std::string &policyData, Messa
     std::vector<OHOS::AppExecFwk::BundleInfo> bundleInfos;
     bool queryResult = GetBundleInfosData(bundleInfoGetFlag, bundleInfos, userId);
     if (!queryResult) {
-        EDMLOGE("InstalledBundleInfoListQuery QueryPolicy from bms failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (bundleInfos.empty()) {
@@ -61,12 +60,10 @@ ErrCode InstalledBundleInfoListQuery::QueryPolicy(std::string &policyData, Messa
     ConvertBundleInfoListData(bundleInfoGetFlag, bundleInfos, edmBundleInfos);
     bool additionalRet = GetAdditionalResourceInfosData(bundleInfoGetFlag, edmBundleInfos);
     if (!additionalRet) {
-        EDMLOGE("InstalledBundleInfoListQuery GetAdditionalResourceInfosData from bms failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     bool writeRet = WriteVectorToParcelIntelligent(edmBundleInfos, reply);
     if (!writeRet) {
-        EDMLOGE("InstalledBundleInfoListQuery QueryPolicy WriteVectorToParcelIntelligent failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;
@@ -198,7 +195,6 @@ bool InstalledBundleInfoListQuery::GetAdditionalResourceInfosData(uint32_t edmBu
         std::vector<OHOS::AppExecFwk::BundleResourceInfo> bundleResourceInfos;
         bool getResourceRet = GetBundleResourceInfosData(edmBundleFlag, bundleResourceInfos);
         if (!getResourceRet) {
-            EDMLOGE("InstalledBundleInfoListQuery GetBundleResourceInfosData failed.");
             return false;
         }
         AssembleBundleResourceInfo(edmBundleInfos, bundleResourceInfos);
@@ -247,7 +243,7 @@ bool InstalledBundleInfoListQuery::WriteVectorToParcelIntelligent(std::vector<Ed
 
     for (auto &parcelable : parcelableVector) {
         if (!tempParcel.WriteParcelable(&parcelable)) {
-            EDMLOGE("write ParcelableVector failed");
+            EDMLOGE("write ParcelableVector item failed");
             return false;
         }
     }

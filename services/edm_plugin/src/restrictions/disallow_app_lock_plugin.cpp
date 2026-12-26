@@ -38,6 +38,7 @@ DisallowAppLockPlugin::DisallowAppLockPlugin()
 
 ErrCode DisallowAppLockPlugin::SetOtherModulePolicy(bool policy, int32_t userId)
 {
+    EDMLOGE("DisallowAppLockPlugin::SetOtherModulePolicy is not supported");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 }
 } // namespace EDM

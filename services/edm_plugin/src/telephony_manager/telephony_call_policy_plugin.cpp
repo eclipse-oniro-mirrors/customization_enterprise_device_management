@@ -108,7 +108,6 @@ ErrCode TelephonyCallPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Messag
     std::vector<std::string> addList;
     ErrCode readRet = ReadCallNumberListFromAshmem(data, addList);
     if (readRet != ERR_OK) {
-        EDMLOGE("OnHandlePolicy ReadCallNumberListFromAshmem failed.");
         return readRet;
     }
     auto serializer = TelephonyCallPolicySerializer::GetInstance();
@@ -216,7 +215,7 @@ ErrCode TelephonyCallPolicyPlugin::AddCurrentAndMergePolicy(
     policyManager->GetPolicy("", PolicyName::POLICY_TELEPHONY_CALL_POLICY, allPolicy);
     auto serializer = TelephonyCallPolicySerializer::GetInstance();
     if (!serializer->Deserialize(allPolicy, allpolicies)) {
-        EDMLOGE("OnHandlePolicy Deserialize current policy and merge policy failed.");
+        EDMLOGE("TelephonyCallPolicyPlugin::AddCurrentAndMergePolicy Deserialize policy failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     // 黑/白名单 互斥
@@ -248,6 +247,8 @@ ErrCode TelephonyCallPolicyPlugin::RemoveCurrentAndMergePolicy(
 {
     auto iter = policies.find(policyTye);
     if (iter == policies.end() || policies[policyTye].policyFlag != flag) {
+        EDMLOGE("TelephonyCallPolicyPlugin RemoveCurrentAndMergePolicy policy type:%{public}s not exist or flag not "
+            "match", policyTye.c_str());
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
 
@@ -294,6 +295,7 @@ ErrCode TelephonyCallPolicyPlugin::GetOthersMergePolicyData(const std::string &a
             continue;
         }
         if (!serializer->Deserialize(item.second, dataItem)) {
+            EDMLOGE("TelephonyCallPolicyPlugin::GetOthersMergePolicyData Deserialize failed");
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
         for (auto item : dataItem) {
@@ -308,6 +310,7 @@ ErrCode TelephonyCallPolicyPlugin::GetOthersMergePolicyData(const std::string &a
     }
 
     if (!serializer->Serialize(mergeData, othersMergePolicyData)) {
+        EDMLOGE("TelephonyCallPolicyPlugin::GetOthersMergePolicyData Serialize failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;
@@ -319,7 +322,7 @@ ErrCode TelephonyCallPolicyPlugin::OnAdminRemove(const std::string &adminName,
     auto serializer = TelephonyCallPolicySerializer::GetInstance();
     std::map<std::string, TelephonyCallPolicyType> mergePolicies;
     if (!serializer->Deserialize(mergeData, mergePolicies)) {
-        EDMLOGE("OnHandlePolicy Deserialize current policy and merge policy failed.");
+        EDMLOGE("TelephonyCallPolicyPlugin::OnAdminRemove Deserialize merge policy failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     NotifyCallPolicyToCallManager(mergePolicies);

@@ -59,6 +59,7 @@ ErrCode DisableUserMtpClientPlugin::CheckConflictPolicy(int32_t userId)
 {
     std::string value = system::GetParameter(PERSIST_EDM_MTP_CLIENT_DISABLE, "false");
     if (value == "true") { // 设备级接口禁用，返回策略冲突
+        EDMLOGE("DisableUserMtpClientPlugin::CheckConflictPolicy conflict with device-level mtp client disable policy");
         return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
     }
     return ERR_OK;

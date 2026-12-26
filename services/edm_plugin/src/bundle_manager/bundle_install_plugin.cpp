@@ -34,7 +34,8 @@ ErrCode BundleInstallPlugin::SetOtherModulePolicy(const std::vector<std::string>
 {
     auto appControlProxy = GetAppControlProxy();
     if (!appControlProxy) {
-        EDMLOGE("BundleInstallPlugin OnSetPolicy GetAppControlProxy failed.");
+        EDMLOGE("BundleInstallPlugin SetOtherModulePolicy GetAppControlProxy failed, controlRuleType: %{public}d",
+            static_cast<int32_t>(controlRuleType_));
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     ErrCode res = appControlProxy->AddAppInstallControlRule(data, controlRuleType_, userId);
@@ -50,12 +51,14 @@ ErrCode BundleInstallPlugin::RemoveOtherModulePolicy(const std::vector<std::stri
 {
     auto appControlProxy = GetAppControlProxy();
     if (!appControlProxy) {
-        EDMLOGE("BundleInstallPlugin OnRemovePolicy GetAppControlProxy failed.");
+        EDMLOGE("BundleInstallPlugin RemoveOtherModulePolicy GetAppControlProxy failed, controlRuleType: "
+            "%{public}d", static_cast<int32_t>(controlRuleType_));
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     ErrCode res = appControlProxy->DeleteAppInstallControlRule(controlRuleType_, data, userId);
     if (res != ERR_OK) {
-        EDMLOGE("BundleInstallPlugin DeleteAppInstallControlRule OnRemovePolicy faild %{public}d:", res);
+        EDMLOGE("BundleInstallPlugin RemoveOtherModulePolicy DeleteAppInstallControlRule failed %{public}d, "
+            "controlRuleType: %{public}d", res, static_cast<int32_t>(controlRuleType_));
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;
@@ -66,7 +69,8 @@ sptr<AppExecFwk::IAppControlMgr> BundleInstallPlugin::GetAppControlProxy()
     auto remoteObject = EdmSysManager::GetRemoteObjectOfSystemAbility(OHOS::BUNDLE_MGR_SERVICE_SYS_ABILITY_ID);
     sptr<AppExecFwk::IBundleMgr> proxy = iface_cast<AppExecFwk::IBundleMgr>(remoteObject);
     if (proxy == nullptr) {
-        EDMLOGE("BundleInstallPlugin GetAppControlProxy failed.");
+        EDMLOGE("BundleInstallPlugin GetAppControlProxy failed, controlRuleType: %{public}d",
+            static_cast<int32_t>(controlRuleType_));
         return nullptr;
     }
     return proxy->GetAppControlProxy();

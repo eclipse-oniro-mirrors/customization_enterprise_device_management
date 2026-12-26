@@ -84,6 +84,8 @@ ErrCode SetEyeComfortModePlugin::OnHandlePolicy(std::uint32_t funcCode, MessageP
             params);
         return ERR_OK;
     }
+    EDMLOGE("SetEyeComfortModePlugin::OnHandlePolicy invalid eye comfort mode value: %{public}s",
+        handleData.c_str());
     return EdmReturnErrCode::PARAM_ERROR;
 }
 

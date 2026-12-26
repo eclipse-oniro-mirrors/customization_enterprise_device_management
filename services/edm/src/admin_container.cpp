@@ -66,7 +66,7 @@ bool AdminContainer::DeleteAdmin(const std::string &packageName, int32_t userId)
     WriteLock lock(adminMutex_);
     auto iterMap = admins_.find(userId);
     if (iterMap == admins_.end()) {
-        EDMLOGI("DeleteAdmin::get userId Admin failed.");
+        EDMLOGE("DeleteAdmin::get userId Admin failed.");
         return false;
     }
 
@@ -85,7 +85,7 @@ bool AdminContainer::GetAdminCopyByUserId(int32_t userId, std::vector<std::share
     admins.clear();
     auto iter = admins_.find(userId);
     if (iter == admins_.end()) {
-        EDMLOGW("GetAdminCopyByUserId::get userId Admin failed.");
+        EDMLOGW("GetAdminCopyByUserId::get userId %{public}d Admin failed.", userId);
         return false;
     }
     for (const auto &item : iter->second) {
@@ -245,7 +245,7 @@ void AdminContainer::InitAdmins(std::unordered_map<int32_t, std::vector<AdminInf
 {
     WriteLock lock(adminMutex_);
     for (const auto &entry : adminInfos) {
-        EDMLOGI("AdminContainer::Dump %{public}d.", entry.first);
+        EDMLOGI("AdminContainer::InitAdmins %{public}d.", entry.first);
         auto &itemList = admins_[entry.first];
         itemList.clear();
         for (const auto &adminInfo : entry.second) {

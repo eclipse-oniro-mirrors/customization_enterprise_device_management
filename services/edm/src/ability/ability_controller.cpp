@@ -26,6 +26,7 @@ namespace OHOS {
 namespace EDM {
 ErrCode AbilityController::StartAbilityByAdmin(const AAFwk::Want &want, int32_t userId)
 {
+    EDMLOGE("AbilityController::StartAbilityByAdmin unsupported ability type");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 }
 
@@ -36,7 +37,6 @@ bool AbilityController::VerifyPermission(const std::string &callerName)
 
 ErrCode AbilityController::VerifyConnectPermission(const std::string &callerName)
 {
-    EDMLOGE("VerifyConnectPermission not supported for non-AppServiceExtension ability");
     return EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_INVALID_TYPE;
 }
 
@@ -48,7 +48,7 @@ ErrCode AbilityController::ConnectAbility(const AAFwk::Want &want, int32_t accou
     EDMLOGE("ConnectAbility not supported for non-AppServiceExtension ability");
     return EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_INVALID_TYPE;
 #else
-    EDMLOGW("AbilityController::ConnectAbility Unsupported Capabilities.");
+    EDMLOGE("AbilityController::ConnectAbility Unsupported Capabilities.");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 #endif
 }
@@ -59,7 +59,7 @@ ErrCode AbilityController::DisconnectAbility(int32_t connectionId)
     EDMLOGE("DisconnectAbility not supported for non-AppServiceExtension ability");
     return EdmReturnErrCode::CONNECT_APP_SERVICE_EXTENSION_INVALID_TYPE;
 #else
-    EDMLOGW("AbilityController::ConnectAbility Unsupported Capabilities.");
+    EDMLOGE("AbilityController::DisconnectAbility Unsupported Capabilities.");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 #endif
 }

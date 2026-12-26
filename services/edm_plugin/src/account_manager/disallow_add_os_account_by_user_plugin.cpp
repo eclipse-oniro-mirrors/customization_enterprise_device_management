@@ -91,7 +91,7 @@ ErrCode DisallowAddOsAccountByUserPlugin::OnGetPolicy(std::string &policyData, M
     std::vector<std::string> constraints;
     ErrCode ret = AccountSA::OsAccountManager::GetOsAccountAllConstraints(targetUserId, constraints);
     if (FAILED(ret)) {
-        EDMLOGE("DisallowAddOsAccountByUserPlugin GetOsAccountAllConstraints failed");
+        EDMLOGE("DisallowAddOsAccountByUserPlugin GetOsAccountAllConstraints failed: %{public}d", ret);
         reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
@@ -113,7 +113,7 @@ ErrCode DisallowAddOsAccountByUserPlugin::SetSpecificOsAccountConstraints(int32_
     ErrCode ret = AccountSA::OsAccountManager::SetSpecificOsAccountConstraints(constraints, disallow, userId,
         EdmConstants::DEFAULT_USER_ID, true);
     if (FAILED(ret)) {
-        EDMLOGE("DisallowAddOsAccountByUserPlugin SetSpecificOsAccountConstraints failed");
+        EDMLOGE("DisallowAddOsAccountByUserPlugin SetSpecificOsAccountConstraints failed: %{public}d", ret);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

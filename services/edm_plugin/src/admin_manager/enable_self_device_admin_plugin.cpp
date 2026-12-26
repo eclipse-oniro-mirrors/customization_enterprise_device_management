@@ -39,6 +39,7 @@ void EnableSelfDeviceAdminPlugin::InitPlugin(std::shared_ptr<IPluginTemplate<Ena
 
 ErrCode EnableSelfDeviceAdminPlugin::OnSetPolicy()
 {
+    EDMLOGE("EnableSelfDeviceAdminPlugin::OnSetPolicy is a placeholder, actual handling is on the service side");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 }
 } // namespace EDM

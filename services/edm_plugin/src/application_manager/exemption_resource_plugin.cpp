@@ -104,7 +104,7 @@ ErrCode ExemptionResourcePlugin::ResolveUid(const std::string &bundleName, int32
     std::vector<int32_t> activeIds;
     ErrCode ret = osAccountMgr->QueryActiveOsAccountIds(activeIds);
     if (FAILED(ret) || activeIds.empty()) {
-        EDMLOGE("ExemptionResourcePlugin: QueryActiveOsAccountIds failed");
+        EDMLOGE("ExemptionResourcePlugin: QueryActiveOsAccountIds failed, ret=%{public}d", ret);
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     auto bundleMgr = externalManagerFactory_->CreateBundleManager();
@@ -121,7 +121,7 @@ ErrCode ExemptionResourcePlugin::ConvertStandbyErrCode(ErrCode standbyErr)
     if (standbyErr == ERR_OK) {
         return ERR_OK;
     }
-    EDMLOGW("ExemptionResourcePlugin: standby service failed, err=%{public}d", standbyErr);
+    EDMLOGE("ExemptionResourcePlugin: standby service failed, err=%{public}d", standbyErr);
     return EdmReturnErrCode::EXECUTE_TIME_OUT;
 }
 } // namespace EDM

@@ -56,7 +56,6 @@ ErrCode DisallowParentControlPlugin::CheckConflictPolicy(int32_t userId)
 {
     ErrCode ret = CheckConflictWithNonStop(userId);
     if (FAILED(ret)) {
-        EDMLOGE("DisallowParentControlPlugin CheckConflictPolicy CheckConflictWithNonStop faile or conflict");
         return ret;
     }
     return ERR_OK;
@@ -174,7 +173,6 @@ void DisallowParentControlPlugin::OnUserSwitched(HandlePolicyData &policyData, c
     bool disallow = policyData.mergePolicyData == EdmConstants::CONST_TRUE;
     ErrCode ret = SetOtherModulePolicy(disallow, switchedUserId);
     if (FAILED(ret)) {
-        EDMLOGE("DisallowParentControlPlugin OnUserSwitched fail res: %{public}d", ret);
     }
 }
 // LCOV_EXCL_STOP

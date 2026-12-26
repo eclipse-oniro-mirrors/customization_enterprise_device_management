@@ -39,6 +39,7 @@ bool UIAbilityController::VerifyPermission(const std::string &callerName)
     }
 
     if (!abilityInfo_.visible) {
+        EDMLOGE("UIAbilityController::VerifyPermission ability not visible");
         return false;
     }
 

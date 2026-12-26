@@ -60,11 +60,11 @@ ErrCode SetDefaultDataSimPlugin::OnSetPolicy(int32_t &slotId)
     std::string value = "";
     ErrCode res = EdmDataAbilityUtils::GetStringFromSettingsDataShare(AIRPLANE_MODE, value);
     if (res != ERR_OK) {
-        EDMLOGE("ManageSim get settings airplane mode failed");
+        EDMLOGE("SetDefaultDataSimPlugin::OnSetPolicy get settings airplane mode failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (value == ACTIVE_AIRPLANE_MODE) {
-        EDMLOGE("ManageSim current has active airplane mode");
+        EDMLOGE("SetDefaultDataSimPlugin::OnSetPolicy current has active airplane mode");
         return EdmReturnErrCode::SET_DEFAULT_DATA_SIM_FAILED;
     }
     bool isDisable = false;
@@ -76,7 +76,7 @@ ErrCode SetDefaultDataSimPlugin::OnSetPolicy(int32_t &slotId)
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     if (isDisable) {
-        EDMLOGE("ManageSim current slotId : %{public}d has disabled", slotId);
+        EDMLOGE("SetDefaultDataSimPlugin::OnSetPolicy current slotId : %{public}d has disabled", slotId);
         return EdmReturnErrCode::ENTERPRISE_POLICES_DENIED;
     }
     

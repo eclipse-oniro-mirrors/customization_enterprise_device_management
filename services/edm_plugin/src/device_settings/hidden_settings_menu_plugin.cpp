@@ -90,6 +90,7 @@ ErrCode HiddenSettingsMenuPlugin::GetOthersMergePolicyData(const std::string &ad
         std::vector<int32_t> dataItem;
         if (!item.second.empty()) {
             if (!serializer->Deserialize(item.second, dataItem)) {
+                EDMLOGE("HiddenSettingsMenuPlugin::GetOthersMergePolicyData Deserialize failed");
                 return ERR_EDM_OPERATE_JSON;
             }
             data.push_back(dataItem);
@@ -97,15 +98,18 @@ ErrCode HiddenSettingsMenuPlugin::GetOthersMergePolicyData(const std::string &ad
     }
     std::vector<int32_t> result;
     if (!serializer->MergePolicy(data, result)) {
+        EDMLOGE("HiddenSettingsMenuPlugin::GetOthersMergePolicyData MergePolicy failed");
         return ERR_EDM_OPERATE_JSON;
     }
     std::string mergePolicyStr;
     IPolicyManager::GetInstance()->GetPolicy("", GetPolicyName(), mergePolicyStr, userId);
     std::vector<int32_t> mergePolicyData;
     if (!serializer->Deserialize(mergePolicyStr, mergePolicyData)) {
+        EDMLOGE("HiddenSettingsMenuPlugin::GetOthersMergePolicyData Deserialize merge policy failed");
         return ERR_EDM_OPERATE_JSON;
     }
     if (!serializer->Serialize(result, othersMergePolicyData)) {
+        EDMLOGE("HiddenSettingsMenuPlugin::GetOthersMergePolicyData Serialize failed");
         return ERR_EDM_OPERATE_JSON;
     }
     return ERR_OK;
@@ -141,6 +145,7 @@ bool HiddenSettingsMenuPlugin::UnsubscribeEvent()
 {
     auto *manager = IPluginEventSubscribeManager::GetInstance();
     if (manager == nullptr) {
+        EDMLOGE("HiddenSettingsMenuPlugin UnsubscribeEvent manager is nullptr");
         return false;
     }
     manager->UnsubscribeEvent(PolicyName::POLICY_HIDDEN_SETTINGS_MENU,

@@ -181,7 +181,7 @@ ErrCode AllowUsbDevicesPlugin::OnAdminRemove(const std::string &adminName, std::
 
 void AllowUsbDevicesPlugin::OnOtherServiceStart(int32_t systemAbilityId)
 {
-    EDMLOGI("DisableUsbPlugin::OnOtherServiceStart start");
+    EDMLOGI("AllowUsbDevicesPlugin::OnOtherServiceStart start");
     std::string allowUsbDevicePolicy;
     IPolicyManager::GetInstance()->GetPolicy("", PolicyName::POLICY_ALLOWED_USB_DEVICES, allowUsbDevicePolicy,
         EdmConstants::DEFAULT_USER_ID);

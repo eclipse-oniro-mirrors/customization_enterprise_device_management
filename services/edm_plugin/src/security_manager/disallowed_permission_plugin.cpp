@@ -59,7 +59,6 @@ ErrCode DisallowedPermissionPlugin::RemoveOtherModulePolicy(const std::vector<st
     EDMLOGI("DisallowedPermissionPlugin RemoveOtherModulePolicy");
     ErrCode rel = AddOrRemoveAccessTokenPolicy(data, userId, false);
     if (FAILED(rel)) {
-        EDMLOGE("DisallowedPermissionPlugin AddOrRemoveAccessTokenPolicy failed.");
         return rel;
     }
     for (const std::string &permissionName : data) {
@@ -82,12 +81,13 @@ ErrCode DisallowedPermissionPlugin::AddOrRemoveAccessTokenPolicy(const std::vect
         Security::AccessToken::PermissionDef permissionDef;
         ErrCode perReturn = Security::AccessToken::AccessTokenKit::GetDefPermission(permission, permissionDef);
         if (FAILED(perReturn)) {
-            EDMLOGI("DisallowedPermissionPlugin AddOrRemoveAccessTokenPolicy get permission def error");
+            EDMLOGE("DisallowedPermissionPlugin AddOrRemoveAccessTokenPolicy get permission def failed, ret:%{public}d",
+                perReturn);
             return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
         }
         if (permissionDef.availableLevel != Security::AccessToken::TypeATokenAplEnum::APL_SYSTEM_BASIC
             && permissionDef.availableLevel != Security::AccessToken::TypeATokenAplEnum::APL_NORMAL) {
-            EDMLOGI("DisallowedPermissionPlugin AddOrRemoveAccessTokenPolicy invalide permission apl level");
+            EDMLOGE("DisallowedPermissionPlugin AddOrRemoveAccessTokenPolicy invalide permission apl level");
             return EdmReturnErrCode::CANNOT_DISALLOW_PERMISSION;
         }
         Security::AccessToken::UserPolicy userPolicy;
@@ -103,7 +103,7 @@ ErrCode DisallowedPermissionPlugin::AddOrRemoveAccessTokenPolicy(const std::vect
         userPermissionPolicys.emplace_back(userPermissionPolicy);
         ErrCode setRet = Security::AccessToken::AccessTokenKit::SetUserPolicy(userPermissionPolicys);
         if (FAILED(setRet)) {
-            EDMLOGI("DisallowedPermissionPlugin SetUserPolicy failed ret %{public}d", setRet);
+            EDMLOGE("DisallowedPermissionPlugin SetUserPolicy failed ret %{public}d", setRet);
             return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
         }
     }

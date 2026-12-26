@@ -47,7 +47,7 @@ ErrCode DisallowRandomMacAddressPlugin::SetOtherModulePolicy(bool data, int32_t 
     }
     ErrCode ret = wifiDevice->SetRandomMacDisabled(data);
     if (ret != ERR_OK) {
-        EDMLOGI("DisallowRandomMacAddressPlugin: wifi device set random mac failed ret: %{public}d", ret);
+        EDMLOGE("DisallowRandomMacAddressPlugin: wifi device set random mac failed ret: %{public}d", ret);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

@@ -58,7 +58,7 @@ ErrCode SetWifiProfilePlugin::OnSetPolicy(Wifi::WifiDeviceConfig &config)
     EDMLOGD("SetWifiProfilePlugin OnSetPolicy");
     auto wifiDevice = Wifi::WifiDevice::GetInstance(WIFI_DEVICE_ABILITY_ID);
     if (wifiDevice == nullptr) {
-        EDMLOGE("wifiDevice GetInstance null");
+        EDMLOGE("SetWifiProfilePlugin::OnSetPolicy wifiDevice GetInstance null");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     ErrCode ret = wifiDevice->ConnectToDevice(config);

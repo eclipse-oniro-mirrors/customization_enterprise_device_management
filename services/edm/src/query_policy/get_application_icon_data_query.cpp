@@ -127,7 +127,7 @@ ErrCode GetApplicationIconDataQuery::GetApplicationIconFromBms(const std::string
         return EdmReturnErrCode::DOCK_APP_NOT_INSTALLED;
     }
     if (FAILED(resourceResult)) {
-        EDMLOGW("GetApplicationIconDataQuery::GetApplicationIconFromBms get bundle resource failed, bundleName:"
+        EDMLOGE("GetApplicationIconDataQuery::GetApplicationIconFromBms get bundle resource failed, bundleName:"
             "%{public}s, result:%{public}d", bundleName.c_str(), resourceResult);
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }

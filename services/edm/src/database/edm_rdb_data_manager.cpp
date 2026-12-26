@@ -84,6 +84,9 @@ bool EdmRdbDataManager::Insert(const std::string &tableName, const NativeRdb::Va
     int64_t rowId = -1;
     auto ret = rdbStore->InsertWithConflictResolution(rowId, tableName, valuesBucket,
         NativeRdb::ConflictResolution::ON_CONFLICT_REPLACE);
+    if (ret != NativeRdb::E_OK) {
+        EDMLOGE("EdmRdbDataManager Insert failed, ret: %{public}d", ret);
+    }
     return ret == NativeRdb::E_OK;
 }
 
@@ -97,6 +100,9 @@ bool EdmRdbDataManager::Delete(const NativeRdb::AbsRdbPredicates &predicates)
     }
     int32_t rowId = -1;
     auto ret = rdbStore->Delete(rowId, predicates);
+    if (ret != NativeRdb::E_OK) {
+        EDMLOGE("EdmRdbDataManager Delete failed, ret: %{public}d", ret);
+    }
     return ret == NativeRdb::E_OK;
 }
 
@@ -111,6 +117,9 @@ bool EdmRdbDataManager::Update(const NativeRdb::ValuesBucket &valuesBucket,
     }
     int32_t rowId = -1;
     auto ret = rdbStore->Update(rowId, valuesBucket, predicates);
+    if (ret != NativeRdb::E_OK) {
+        EDMLOGE("EdmRdbDataManager Update failed, ret: %{public}d", ret);
+    }
     return ret == NativeRdb::E_OK;
 }
 

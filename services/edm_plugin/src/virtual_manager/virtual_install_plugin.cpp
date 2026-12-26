@@ -46,13 +46,14 @@ ErrCode VirtualInstallPlugin::OnHandlePolicy(std::uint32_t funcCode, MessageParc
         EDMLOGW("VirtualInstallPlugin unsupported operate type: %{public}d", static_cast<int32_t>(operateType));
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
+    EDMLOGE("VirtualInstallPlugin::OnHandlePolicy SET is not supported");
     return EdmReturnErrCode::EXECUTE_TIME_OUT;
 }
 
 ErrCode VirtualInstallPlugin::OnGetPolicy(std::string &policyData, MessageParcel &data, MessageParcel &reply,
     int32_t userId)
 {
-    EDMLOGI("VirtualInstallPlugin::OnGetPolicy is not supported");
+    EDMLOGE("VirtualInstallPlugin::OnGetPolicy is not supported");
     reply.WriteInt32(EdmReturnErrCode::EXECUTE_TIME_OUT);
     return EdmReturnErrCode::EXECUTE_TIME_OUT;
 }

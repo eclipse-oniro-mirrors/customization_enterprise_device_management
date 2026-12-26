@@ -120,7 +120,6 @@ std::shared_ptr<Admin> AdminManager::GetAdminByPkgName(const std::string &packag
     }
     std::vector<std::shared_ptr<Admin>> userAdmin;
     if (!GetAdminByUserId(userId, userAdmin)) {
-        EDMLOGW("GetAdminByPkgName::get userId Admin failed.");
         return nullptr;
     }
     for (const auto &item : userAdmin) {
@@ -145,7 +144,7 @@ ErrCode AdminManager::DeleteAdmin(const std::string &packageName, int32_t userId
         return ERR_GET_STORAGE_RDB_FAILED;
     }
     if (!adminPoliciesStorageRdb->DeleteAdmin(userId, packageName)) {
-        EDMLOGW("delete admin (%{public}s) failed!", packageName.c_str());
+        EDMLOGE("delete admin (%{public}s) failed!", packageName.c_str());
         return ERR_EDM_DEL_ADMIN_FAILED;
     }
     AdminContainer::GetInstance()->DeleteAdmin(packageName, userId);
@@ -163,12 +162,12 @@ ErrCode AdminManager::UpdateAdmin(int32_t userId, const AdminInfo &adminItem, ui
         return ERR_GET_STORAGE_RDB_FAILED;
     }
     if (!adminPoliciesStorageRdb->UpdateAdmin(userId, adminItem)) {
-        EDMLOGW("UpdateAdmin::update admin failed.");
+        EDMLOGE("UpdateAdmin::update admin failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if ((code & KEEP_ALIVE) != 0 &&
         !adminPoliciesStorageRdb->UpdateKeepAlive(userId, adminItem.packageName_, adminItem.keepAlive_)) {
-        EDMLOGW("UpdateAdmin::update keep alive failed.");
+        EDMLOGE("UpdateAdmin::update keep alive failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     AdminContainer::GetInstance()->UpdateAdmin(userId, adminItem.packageName_, code, adminItem);
@@ -200,7 +199,7 @@ ErrCode AdminManager::ReplaceSuperAdminByPackageName(const std::string &packageN
     }
 
     if (!adminPoliciesStorageRdb->ReplaceAdmin(packageName, EdmConstants::DEFAULT_USER_ID, newAdminInfo)) {
-        EDMLOGW("ReplaceSuperAdminByPackageName::update admin failed.");
+        EDMLOGE("ReplaceSuperAdminByPackageName::update admin failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
 
@@ -253,7 +252,7 @@ bool AdminManager::IsSuperAdmin(const std::string &bundleName)
         return false;
     }
     if (admin->adminInfo_.adminType_ == AdminType::ENT) {
-        EDMLOGW("IsSuperAdmin: admin->adminInfo_.adminType_ == AdminType::ENT.");
+        EDMLOGD("IsSuperAdmin: admin->adminInfo_.adminType_ == AdminType::ENT.");
         return true;
     }
     return false;
@@ -460,6 +459,8 @@ ErrCode AdminManager::SetEntInfo(std::shared_ptr<Admin> admin, const EntInfo &en
         AdminContainer::GetInstance()->UpdateAdmin(userId, admin->adminInfo_.packageName_, ENTI_NFO, adminInfo);
         return ERR_OK;
     }
+    EDMLOGE("AdminManager::SetEntInfo UpdateEntInfo failed, bundleName:%{public}s",
+        admin->adminInfo_.packageName_.c_str());
     
     return ERR_EDM_UNKNOWN_ADMIN;
 }
@@ -470,6 +471,7 @@ ErrCode AdminManager::SaveSubscribeEvents(const std::vector<uint32_t> &events, c
     std::lock_guard<std::recursive_mutex> lock(managedEventsLock_);
     std::shared_ptr<Admin> admin = GetAdminByPkgName(bundleName, userId);
     if (admin == nullptr) {
+        EDMLOGE("AdminManager::SaveSubscribeEvents get admin failed, bundleName:%{public}s", bundleName.c_str());
         return ERR_EDM_UNKNOWN_ADMIN;
     }
     auto adminPoliciesStorageRdb = AdminPoliciesStorageRdb::GetInstance();
@@ -488,6 +490,8 @@ ErrCode AdminManager::SaveSubscribeEvents(const std::vector<uint32_t> &events, c
     if (admin->adminInfo_.managedEvents_.size() > eventsNumber &&
         !adminPoliciesStorageRdb->UpdateManagedEvents(userId, admin->adminInfo_.packageName_,
             admin->adminInfo_.managedEvents_)) {
+        EDMLOGE("AdminManager::SaveSubscribeEvents UpdateManagedEvents failed, bundleName:%{public}s",
+            admin->adminInfo_.packageName_.c_str());
         return ERR_EDM_UNKNOWN_ADMIN;
     }
     AdminContainer::GetInstance()->UpdateAdmin(userId, admin->adminInfo_.packageName_, MANAGED_EVENTS,
@@ -501,6 +505,7 @@ ErrCode AdminManager::RemoveSubscribeEvents(const std::vector<uint32_t> &events,
     std::lock_guard<std::recursive_mutex> lock(managedEventsLock_);
     std::shared_ptr<Admin> admin = GetAdminByPkgName(bundleName, userId);
     if (admin == nullptr) {
+        EDMLOGE("AdminManager::RemoveSubscribeEvents get admin failed, bundleName:%{public}s", bundleName.c_str());
         return ERR_EDM_UNKNOWN_ADMIN;
     }
     auto adminPoliciesStorageRdb = AdminPoliciesStorageRdb::GetInstance();
@@ -519,6 +524,8 @@ ErrCode AdminManager::RemoveSubscribeEvents(const std::vector<uint32_t> &events,
     if (admin->adminInfo_.managedEvents_.size() < eventsNumber &&
         !adminPoliciesStorageRdb->UpdateManagedEvents(userId, admin->adminInfo_.packageName_,
             admin->adminInfo_.managedEvents_)) {
+        EDMLOGE("AdminManager::RemoveSubscribeEvents UpdateManagedEvents failed, bundleName:%{public}s",
+            admin->adminInfo_.packageName_.c_str());
         return ERR_EDM_UNKNOWN_ADMIN;
     }
     AdminContainer::GetInstance()->UpdateAdmin(userId, admin->adminInfo_.packageName_, MANAGED_EVENTS,
@@ -532,6 +539,7 @@ ErrCode AdminManager::GetPoliciesByVirtualAdmin(const std::string &bundleName, c
     policies.clear();
     std::shared_ptr<Admin> virtualAdmin = GetAdminByPkgName(bundleName, EdmConstants::DEFAULT_USER_ID);
     if (virtualAdmin == nullptr) {
+        EDMLOGE("GetPoliciesByVirtualAdmin: admin %{public}s not found", bundleName.c_str());
         return EdmReturnErrCode::PARAM_ERROR;
     }
     if (virtualAdmin->GetAdminType() != AdminType::VIRTUAL_ADMIN || virtualAdmin->GetParentAdminName() != parentName) {

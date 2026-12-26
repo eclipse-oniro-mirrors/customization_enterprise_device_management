@@ -71,16 +71,12 @@ ErrCode PluginPolicyReader::GetPolicyByCodeInner(
     
     ErrCode featureCheck = PolicyQueryFactory::CheckFeatureEnabled(code);
     if (FAILED(featureCheck)) {
-        EDMLOGI("PluginPolicyReader: feature not enabled for code %{public}u", code);
+        EDMLOGE("PluginPolicyReader: feature not enabled for code %{public}u", code);
         return featureCheck;
     }
     
     std::shared_ptr<IPolicyQuery> obj = PolicyQueryFactory::CreateQuery(code);
-    EDMLOGI("GetPolicyQuery errcode = %{public}d",
-        obj ? ERR_OK : EdmReturnErrCode::INTERFACE_UNSUPPORTED);
-    
     if (obj == nullptr) {
-        EDMLOGI("GetPolicyQuery obj is null, query from plugin");
         return ERR_CANNOT_FIND_QUERY_FAILED;
     }
     
@@ -95,16 +91,12 @@ ErrCode PluginPolicyReader::GetPolicyByCodeInnerNew(
     
     ErrCode featureCheck = PolicyQueryFactory::CheckFeatureEnabled(code);
     if (FAILED(featureCheck)) {
-        EDMLOGI("PluginPolicyReader: feature not enabled for code %{public}u", code);
+        EDMLOGE("PluginPolicyReader: feature not enabled for code %{public}u", code);
         return featureCheck;
     }
     
     std::shared_ptr<IPolicyQuery> obj = PolicyQueryFactory::CreateQuery(code);
-    EDMLOGI("GetPolicyQuery errcode = %{public}d",
-        obj ? ERR_OK : EdmReturnErrCode::INTERFACE_UNSUPPORTED);
-    
     if (obj == nullptr) {
-        EDMLOGI("GetPolicyQuery obj is null, query from plugin");
         return ERR_CANNOT_FIND_QUERY_FAILED;
     }
     

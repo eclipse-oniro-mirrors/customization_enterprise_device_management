@@ -67,6 +67,8 @@ ErrCode DisallowedNearlinkProtocolsPlugin::OnSetPolicy(
     for (size_t i = 0; i < data.size(); ++i) {
         std::string protocol;
         if (!NearlinkProtocolUtils::IntToProtocolStr(data[i], protocol)) {
+            EDMLOGE("DisallowedNearlinkProtocolsPlugin OnSetPolicy IntToProtocolStr failed, protocol: %{public}d",
+                data[i]);
             return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
         }
         if (!nearlinkConfigUtils.UpdateProtocol(std::to_string(userId), protocol, true)) {
@@ -95,6 +97,8 @@ ErrCode DisallowedNearlinkProtocolsPlugin::OnRemovePolicy(
     for (size_t i = 0; i < data.size(); ++i) {
         std::string protocol;
         if (!NearlinkProtocolUtils::IntToProtocolStr(data[i], protocol)) {
+            EDMLOGE("DisallowedNearlinkProtocolsPlugin OnRemovePolicy IntToProtocolStr failed, protocol: %{public}d",
+                data[i]);
             return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
         }
         if (!nearlinkConfigUtils.UpdateProtocol(std::to_string(userId), protocol, false)) {
@@ -114,6 +118,7 @@ ErrCode DisallowedNearlinkProtocolsPlugin::OnGetPolicy(
     std::vector<int32_t> protocols;
     NearlinkConfigUtils nearlinkConfigUtils;
     if (!nearlinkConfigUtils.QueryProtocols(std::to_string(userId), protocols)) {
+        EDMLOGE("DisallowedNearlinkProtocolsPlugin OnGetPolicy QueryProtocols failed");
         reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
@@ -128,6 +133,7 @@ ErrCode DisallowedNearlinkProtocolsPlugin::OnAdminRemove(
     EDMLOGI("DisallowedNearlinkProtocolsPlugin OnAdminRemove");
     NearlinkConfigUtils nearlinkConfigUtils;
     if (!nearlinkConfigUtils.RemoveProtocolDenyList()) {
+        EDMLOGE("DisallowedNearlinkProtocolsPlugin OnAdminRemove RemoveProtocolDenyList failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     NotifyNearlinkProtocolsChanged();

@@ -93,7 +93,6 @@ ErrCode TelephonySmsPolicyQuery::QueryPolicy(std::string &policyData, MessagePar
         numberList = it->second.numberList;
     }
     if (!WriteSmsNumberListToReply(numberList, reply)) {
-        EDMLOGE("TelephonySmsPolicyQuery::OnGetPolicy WriteSmsNumberListToReply failed.");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     return ERR_OK;

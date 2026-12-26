@@ -123,10 +123,10 @@ bool DevicePoliciesStorageRdb::UpdateAdminPolicy(int32_t userId, const std::stri
 bool DevicePoliciesStorageRdb::ReplaceAdminPolicy(int32_t userId, const std::string &adminName,
     const std::string &newAdminName)
 {
-    EDMLOGD("DevicePoliciesStorageRdb::UpdateAdminPolicy.");
+    EDMLOGD("DevicePoliciesStorageRdb::ReplaceAdminPolicy.");
     auto edmRdbDataManager = EdmRdbDataManager::GetInstance();
     if (edmRdbDataManager == nullptr) {
-        EDMLOGE("DevicePoliciesStorageRdb::UpdateAdminPolicy get edmRdbDataManager failed.");
+        EDMLOGE("DevicePoliciesStorageRdb::ReplaceAdminPolicy get edmRdbDataManager failed.");
         return false;
     }
     // update device_admin_policies set policy_value=? where user_id=? and admin_name=?
@@ -141,7 +141,7 @@ bool DevicePoliciesStorageRdb::ReplaceAdminPolicy(int32_t userId, const std::str
 bool DevicePoliciesStorageRdb::DeleteAdminPolicy(int32_t userId, const std::string &adminName,
     const std::string &policyName)
 {
-    EDMLOGD("AdminPoliciesStorageRdb::DeleteAdminPolicy.");
+    EDMLOGD("DevicePoliciesStorageRdb::DeleteAdminPolicy.");
     auto edmRdbDataManager = EdmRdbDataManager::GetInstance();
     if (edmRdbDataManager == nullptr) {
         EDMLOGE("DevicePoliciesStorageRdb::DeleteAdminPolicy get edmRdbDataManager failed.");
@@ -169,7 +169,7 @@ bool DevicePoliciesStorageRdb::QueryAdminPolicy(int32_t userId, std::unordered_m
     predicates.EqualTo(EdmRdbFiledConst::FILED_USER_ID, std::to_string(userId));
     auto resultSet = edmRdbDataManager->Query(predicates, std::vector<std::string>());
     if (resultSet == nullptr) {
-        EDMLOGD("DevicePoliciesStorageRdb::QueryAdminPolicy failed.");
+        EDMLOGE("DevicePoliciesStorageRdb::QueryAdminPolicy failed.");
         return false;
     }
     int resultSetNum = resultSet->GoToFirstRow();
@@ -278,7 +278,7 @@ bool DevicePoliciesStorageRdb::QueryCombinedPolicy(int32_t userId, PolicyItemsMa
     predicates.EqualTo(EdmRdbFiledConst::FILED_USER_ID, std::to_string(userId));
     auto resultSet = edmRdbDataManager->Query(predicates, std::vector<std::string>());
     if (resultSet == nullptr) {
-        EDMLOGD("DevicePoliciesStorageRdb::QueryCombinedPolicy failed.");
+        EDMLOGE("DevicePoliciesStorageRdb::QueryCombinedPolicy failed.");
         return false;
     }
     int resultSetNum = resultSet->GoToFirstRow();
@@ -308,7 +308,7 @@ bool DevicePoliciesStorageRdb::QueryAllUserId(std::vector<int32_t> &userIds)
     std::vector<std::string> queryColumns = { EdmRdbFiledConst::FILED_USER_ID };
     auto resultSet = edmRdbDataManager->Query(predicates, queryColumns);
     if (resultSet == nullptr) {
-        EDMLOGD("DevicePoliciesStorageRdb::QueryAllUserId failed.");
+        EDMLOGE("DevicePoliciesStorageRdb::QueryAllUserId failed.");
         return false;
     }
     int resultSetNum = resultSet->GoToFirstRow();

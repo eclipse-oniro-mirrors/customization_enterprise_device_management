@@ -34,7 +34,7 @@ bool CommonEventAdapter::SubscribeEvent()
     }
     auto result = EventFwk::CommonEventManager::NewSubscribeCommonEvent(subscriber_);
     if (result != ERR_OK) {
-        EDMLOGE("CommonEventAdapter::SubscribeEvent failed");
+        EDMLOGE("CommonEventAdapter::SubscribeEvent failed result=%{public}d", result);
         return false;
     }
     return true;
@@ -48,7 +48,7 @@ bool CommonEventAdapter::UnsubscribeEvent()
     }
     auto result = EventFwk::CommonEventManager::NewUnSubscribeCommonEvent(subscriber_);
     if (result != ERR_OK) {
-        EDMLOGE("CommonEventAdapter::UnsubscribeEvent failed");
+        EDMLOGE("CommonEventAdapter::UnsubscribeEvent failed result=%{public}d", result);
         return false;
     }
     return true;

@@ -44,6 +44,7 @@ ErrCode GlobalProxyPlugin::OnSetPolicy(NetManagerStandard::HttpProxy &httpProxy)
     int32_t ret = NetManagerStandard::NetConnClient::GetInstance().SetGlobalHttpProxy(httpProxy);
     EDMLOGI("GlobalProxyPlugin::SetGlobalHttpProxy set result = %{public}d", ret);
     if (ret != ERR_OK) {
+        EDMLOGE("GlobalProxyPlugin::OnSetPolicy SetGlobalHttpProxy failed, ret:%{public}d", ret);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     std::string interfaceName = OverrideInterfaceName::NetworkManager::SET_GLOBAL_PROXY_SYNC;
@@ -83,6 +84,7 @@ ErrCode GlobalProxyPlugin::OnGetPolicy(std::string &policyData, MessageParcel &d
         }
         return ERR_OK;
     } else {
+        EDMLOGE("GlobalProxyPlugin::OnGetPolicy GetGlobalHttpProxy failed, ret:%{public}d", ret);
         reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }

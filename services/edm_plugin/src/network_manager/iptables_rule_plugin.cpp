@@ -68,6 +68,7 @@ ErrCode IptablesRulePlugin::OnGetPolicy(std::string &policyData, MessageParcel &
         reply.WriteString(result);
         return ERR_OK;
     }
+    EDMLOGE("IptablesRulePlugin::OnGetPolicy SetIptablesCommandForRes failed, ret:%{public}d", ret);
     reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
     return EdmReturnErrCode::SYSTEM_ABNORMALLY;
 }
@@ -85,6 +86,9 @@ ErrCode IptablesRulePlugin::AddIptablesFilterRule(MessageParcel &data)
     std::string result;
     int32_t ret = NetManagerStandard::NetsysController::GetInstance().SetIptablesCommandForRes(command, result);
     EDMLOGI("AddIptablesFilterRule errcode = %{public}d, response = %{public}s", ret, result.c_str());
+    if (FAILED(ret)) {
+        EDMLOGE("IptablesRulePlugin::AddIptablesFilterRule SetIptablesCommandForRes failed, ret:%{public}d", ret);
+    }
     return ret;
 }
 
@@ -152,6 +156,7 @@ bool IptablesRulePlugin::ConvertAddFilterToIptablesCommand(const IPTABLES::AddFi
 ErrCode IptablesRulePlugin::ExecRemoveFilterIptablesCommand(const IPTABLES::RemoveFilter &removeFilter)
 {
     if (removeFilter.direction == IPTABLES::Direction::INVALID) {
+        EDMLOGE("IptablesRulePlugin::ExecRemoveFilterIptablesCommand direction is invalid");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     if (removeFilter.srcAddr.empty() && removeFilter.destAddr.empty() && removeFilter.srcPort.empty() &&
@@ -176,6 +181,7 @@ ErrCode IptablesRulePlugin::ExecRemoveFilterBySimpleCommand(const IPTABLES::Dire
             commandDeny.append(" " + EDM_CHAIN_DENY_OUTPUT);
             break;
         default:
+            EDMLOGE("IptablesRulePlugin::ExecRemoveFilterBySimpleCommand unsupported direction");
             return EdmReturnErrCode::PARAM_ERROR;
     }
     std::string result;

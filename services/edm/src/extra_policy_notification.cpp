@@ -43,12 +43,14 @@ ErrCode ExtraPolicyNotification::Notify(const std::string &adminName, const int3
         std::string bundleName = admin->adminInfo_.packageName_;
         std::string abilityName = admin->adminInfo_.className_;
         if (abilityName.empty()) {
+            EDMLOGE("Notify abilityName is empty");
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
         auto manager = DelayedSingleton<EnterpriseConnManager>::GetInstance();
         auto strategy = std::make_shared<LogCollectedStrategy>(isSuccess);
         bool ret = manager->ExecuteCallback(bundleName, abilityName, userId, strategy);
         if (!ret) {
+            EDMLOGE("Notify ExecuteCallback failed");
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
     }
@@ -67,12 +69,14 @@ ErrCode ExtraPolicyNotification::ReportKeyEvent(const std::string &adminName, co
         std::string bundleName = admin->adminInfo_.packageName_;
         std::string abilityName = admin->adminInfo_.className_;
         if (abilityName.empty()) {
+            EDMLOGE("ReportKeyEvent abilityName is empty");
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
         auto manager = DelayedSingleton<EnterpriseConnManager>::GetInstance();
         auto strategy = std::make_shared<KeyEventStrategy>(keyEvent);
         bool ret = manager->ExecuteCallback(bundleName, abilityName, userId, strategy);
         if (!ret) {
+            EDMLOGE("ReportKeyEvent ExecuteCallback failed");
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
     }

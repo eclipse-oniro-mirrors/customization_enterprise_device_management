@@ -91,7 +91,7 @@ ErrCode FontManagerPlugin::OnHandlePolicy(std::uint32_t funcCode, MessageParcel 
     if (operateType == FuncOperateType::REMOVE) {
         return HandleUninstall(data, userId);
     }
-    EDMLOGW("FontManagerPlugin unsupported operate type: %{public}d.", static_cast<int32_t>(operateType));
+    EDMLOGE("FontManagerPlugin unsupported operate type: %{public}d.", static_cast<int32_t>(operateType));
     return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
 }
 
@@ -115,7 +115,7 @@ ErrCode FontManagerPlugin::HandleInstall(MessageParcel &data, int32_t userId)
     if (ret == ERR_OK) {
         // InstallFontByFd does not close the fd; it must stay open with stable content during the call.
         int32_t installRet = Global::FontManager::FontManagerInnerApi::InstallFontByFd(fd, userId);
-        EDMLOGI("FontManagerPlugin InstallFontByFd userId=%{public}d ret=%{public}d.", userId, installRet);
+        EDMLOGE("FontManagerPlugin InstallFontByFd userId=%{public}d ret=%{public}d.", userId, installRet);
         ret = MapFontManagerErrCode(installRet);
     }
     fdsan_close_with_tag(fd, EdmConstants::LOG_DOMAINID);
@@ -126,11 +126,11 @@ ErrCode FontManagerPlugin::HandleUninstall(MessageParcel &data, int32_t userId)
 {
     std::string fontName = data.ReadString();
     if (fontName.empty()) {
-        EDMLOGW("FontManagerPlugin invalid fontName.");
+        EDMLOGE("FontManagerPlugin invalid fontName.");
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     int32_t ret = Global::FontManager::FontManagerInnerApi::UninstallFontByFullName(fontName, userId);
-    EDMLOGI("FontManagerPlugin UninstallFontByFullName userId=%{public}d ret=%{public}d.", userId, ret);
+    EDMLOGE("FontManagerPlugin UninstallFontByFullName userId=%{public}d ret=%{public}d.", userId, ret);
     return MapFontManagerErrCode(ret);
 }
 } // namespace EDM

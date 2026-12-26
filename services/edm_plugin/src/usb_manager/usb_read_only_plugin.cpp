@@ -172,7 +172,7 @@ bool UsbReadOnlyPlugin::GetDisallowedUsbDeviceTypes(std::vector<USB::UsbDeviceTy
     std::string disallowUsbDevicePolicy;
     policyManager->GetPolicy("", PolicyName::POLICY_DISALLOWED_USB_DEVICES, disallowUsbDevicePolicy);
     if (!ArrayUsbDeviceTypeSerializer::GetInstance()->Deserialize(disallowUsbDevicePolicy, usbDeviceTypes)) {
-        EDMLOGI("UsbReadOnlyPlugin Deserialize failed");
+        EDMLOGE("UsbReadOnlyPlugin Deserialize failed");
         return false;
     }
     EDMLOGI("UsbReadOnlyPlugin GetDisallowedUsbDeviceTypes: size: %{public}zu", usbDeviceTypes.size());
@@ -220,6 +220,7 @@ ErrCode UsbReadOnlyPlugin::DealReadPolicy(int32_t accessPolicy, const std::strin
         EDMLOGW("UsbReadOnlyPlugin OnHandlePolicy: ManageInterfaceType failed! USB interface not init!");
     }
     if (usbRet != ERR_OK && usbRet != EdmConstants::USB_ERRCODE_INTERFACE_NO_INIT) {
+        EDMLOGE("UsbReadOnlyPlugin::DealReadPolicy ManageInterfaceType failed, ret:%{public}d", usbRet);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     std::string value = system::GetParameter(
@@ -259,7 +260,7 @@ ErrCode UsbReadOnlyPlugin::ReloadUsbDevice()
     }
     return ERR_OK;
 #else
-    EDMLOGE("UsbReadOnlyPlugin::ReloadUsbDevice not support");
+    EDMLOGW("UsbReadOnlyPlugin::ReloadUsbDevice not support");
     return ERR_OK;
 #endif
 }
@@ -293,7 +294,7 @@ ErrCode UsbReadOnlyPlugin::OnAdminRemove(const std::string &adminName, const std
     int32_t mergePolicy = 0;
     if (!IntSerializer::GetInstance()->Deserialize(policyData, adminPolicy) ||
         !IntSerializer::GetInstance()->Deserialize(mergeData, mergePolicy)) {
-        EDMLOGE("UsbReadOnlyPlugin OnHandlePolicy deserialize admin policy and merge policy failed.");
+        EDMLOGE("UsbReadOnlyPlugin OnAdminRemove deserialize admin policy and merge policy failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (adminPolicy > mergePolicy) {
@@ -331,6 +332,7 @@ ErrCode UsbReadOnlyPlugin::GetOthersMergePolicyData(const std::string &adminName
         int32_t dataItem = 0;
         if (!item.second.empty()) {
             if (!IntSerializer::GetInstance()->Deserialize(item.second, dataItem)) {
+                EDMLOGE("UsbReadOnlyPlugin::GetOthersMergePolicyData Deserialize failed");
                 return EdmReturnErrCode::SYSTEM_ABNORMALLY;
             }
             if (dataItem > result) {
@@ -339,6 +341,7 @@ ErrCode UsbReadOnlyPlugin::GetOthersMergePolicyData(const std::string &adminName
         }
     }
     if (!IntSerializer::GetInstance()->Serialize(result, othersMergePolicyData)) {
+        EDMLOGE("UsbReadOnlyPlugin::GetOthersMergePolicyData Serialize failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

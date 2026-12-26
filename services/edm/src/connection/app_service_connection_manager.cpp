@@ -75,7 +75,7 @@ int32_t AppServiceConnectionManager::ConnectAppServiceExtensionAbilityByOsAccoun
     auto ret = AAFwk::AbilityManagerClient::GetInstance()->ConnectAbilityWithIndirectCallerInfo(
         want, stub, nullptr, accountId, AppExecFwk::ExtensionAbilityType::APP_SERVICE, indirectCallerInfo);
     if (FAILED(ret)) {
-        EDMLOGE("ConnectAbilityWithIndirectCallerInfo failed ret=%{public}d", ret);
+        EDMLOGE("ConnectAbilityWithIndirectCallerInfo failed rawRet=%{public}d", ret);
         return MapConnectSyncErrorCode(ret);
     }
     std::lock_guard<std::recursive_mutex> lock(mutex_);
@@ -106,7 +106,7 @@ int32_t AppServiceConnectionManager::DisconnectAppServiceExtensionAbility(int32_
     }
     auto ret = AAFwk::AbilityManagerClient::GetInstance()->DisconnectAbility(stub);
     if (FAILED(ret)) {
-        EDMLOGE("DisconnectAbility failed ret=%{public}d", ret);
+        EDMLOGE("DisconnectAbility failed rawRet=%{public}d", ret);
         if (ret == CONNECTION_NOT_EXIST) {
             return EdmReturnErrCode::DISCONNECT_APP_SERVICE_EXTENSION_CONNECTION_NOT_EXIST;
         }

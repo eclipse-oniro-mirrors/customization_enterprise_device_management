@@ -119,9 +119,11 @@ bool LanguageManager::GetValueFromLocal(std::string& result)
 {
     std::shared_ptr<Global::Resource::ResourceManager> resMgr(Global::Resource::CreateResourceManager(false));
     if (resMgr == nullptr) {
+        EDMLOGE("GetValueFromLocal: CreateResourceManager failed");
         return false;
     }
     if (!InitResourceManager(resMgr)) {
+        EDMLOGE("GetValueFromLocal: InitResourceManager failed");
         return false;
     }
     AddDataToResourceManager(resMgr);
@@ -134,6 +136,7 @@ bool LanguageManager::GetValueFromLocal(std::string& result)
             result = resultValue;
             return true;
         }
+        EDMLOGE("GetValueFromLocal: GetStringByName failed, res:%{public}d", res);
         return false;
     }
     std::vector<std::tuple<Global::Resource::ResourceManager::NapiValueType, std::string>> jsParams;
@@ -144,6 +147,7 @@ bool LanguageManager::GetValueFromLocal(std::string& result)
         result = resultValue;
         return true;
     }
+    EDMLOGE("GetValueFromLocal: GetStringFormatByName failed, res:%{public}d", res);
     return false;
 }
 
@@ -151,9 +155,11 @@ std::string LanguageManager::GetSystemStringByName(const std::string &name)
 {
     std::shared_ptr<Global::Resource::ResourceManager> resMgr(Global::Resource::CreateResourceManager(false));
     if (resMgr == nullptr) {
+        EDMLOGE("GetSystemStringByName: CreateResourceManager failed");
         return "";
     }
     if (!InitResourceManager(resMgr)) {
+        EDMLOGE("GetSystemStringByName: InitResourceManager failed");
         return "";
     }
     AddDataToResourceManager(resMgr);
@@ -162,7 +168,7 @@ std::string LanguageManager::GetSystemStringByName(const std::string &name)
     if (res == Global::Resource::RState::SUCCESS) {
         return resultValue;
     }
-    EDMLOGE("GetTargetLanguageValue GetSystemStringByName failed. %{public}d", res);
+    EDMLOGE("GetSystemStringByName failed. %{public}d", res);
     return "";
 }
 
@@ -170,9 +176,11 @@ std::string LanguageManager::GetSystemStringFormatByName(const std::string &name
 {
     std::shared_ptr<Global::Resource::ResourceManager> resMgr(Global::Resource::CreateResourceManager(false));
     if (resMgr == nullptr) {
+        EDMLOGE("GetSystemStringFormatByName: CreateResourceManager failed");
         return "";
     }
     if (!InitResourceManager(resMgr)) {
+        EDMLOGE("GetSystemStringFormatByName: InitResourceManager failed");
         return "";
     }
     AddDataToResourceManager(resMgr);

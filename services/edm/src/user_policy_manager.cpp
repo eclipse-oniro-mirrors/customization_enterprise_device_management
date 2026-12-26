@@ -233,12 +233,12 @@ ErrCode UserPolicyManager::ReplacePolicyByAdminName(int32_t userId, const std::s
 {
     auto devicePoliciesStorageRdb = DevicePoliciesStorageRdb::GetInstance();
     if (devicePoliciesStorageRdb == nullptr) {
-        EDMLOGE("PolicyManager::DeleteCombinedPolicy get devicePoliciesStorageRdb failed.");
+        EDMLOGE("UserPolicyManager::ReplacePolicyByAdminName get devicePoliciesStorageRdb failed.");
         return ERR_GET_STORAGE_RDB_FAILED;
     }
 
     if (!devicePoliciesStorageRdb->ReplaceAdminPolicy(userId, adminName, newAdminName)) {
-        EDMLOGE("PolicyManager DeleteCombinedPolicy failed.");
+        EDMLOGE("UserPolicyManager ReplacePolicyByAdminName ReplaceAdminPolicy failed.");
         return ERR_EDM_POLICY_REPLACE_FAILED;
     }
     auto iter = adminPolicies_.find(adminName);
@@ -292,6 +292,7 @@ ErrCode UserPolicyManager::SetPolicy(const std::string &adminName, const std::st
     const std::string &adminPolicy, const std::string &mergedPolicy)
 {
     if (policyName.empty()) {
+        EDMLOGE("UserPolicyManager::SetPolicy policyName is empty");
         return ERR_EDM_POLICY_SET_FAILED;
     }
 

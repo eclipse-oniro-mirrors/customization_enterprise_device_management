@@ -113,7 +113,6 @@ ErrCode TelephonySmsPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
     std::vector<std::string> addList;
     ErrCode readRet = ReadSmsNumberListFromAshmem(data, addList);
     if (readRet != ERR_OK) {
-        EDMLOGE("OnHandlePolicy ReadSmsNumberListFromAshmem failed.");
         return readRet;
     }
     auto serializer = TelephonySmsPolicySerializer::GetInstance();
@@ -205,7 +204,7 @@ ErrCode TelephonySmsPolicyPlugin::AddCurrentAndMergePolicy(
     policyManager->GetPolicy("", PolicyName::POLICY_TELEPHONY_SMS_POLICY, allPolicy);
     auto serializer = TelephonySmsPolicySerializer::GetInstance();
     if (!serializer->Deserialize(allPolicy, allpolicies)) {
-        EDMLOGE("OnHandlePolicy Deserialize current policy and merge policy failed.");
+        EDMLOGE("TelephonySmsPolicyPlugin::AddCurrentAndMergePolicy Deserialize policy failed.");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     // 黑/白名单 互斥
@@ -241,6 +240,8 @@ ErrCode TelephonySmsPolicyPlugin::RemoveCurrentAndMergePolicy(
     }
     auto iter = policies.find(policyType);
     if (iter == policies.end() || policies[policyType].policyFlag != flag) {
+        EDMLOGE("TelephonySmsPolicyPlugin RemoveCurrentAndMergePolicy policy type:%{public}s not exist or flag not "
+            "match", policyType.c_str());
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
 
@@ -287,6 +288,7 @@ ErrCode TelephonySmsPolicyPlugin::GetOthersMergePolicyData(const std::string &ad
             continue;
         }
         if (!serializer->Deserialize(item.second, dataItem)) {
+            EDMLOGE("TelephonySmsPolicyPlugin::GetOthersMergePolicyData Deserialize failed");
             return EdmReturnErrCode::EXECUTE_TIME_OUT;
         }
         for (auto item : dataItem) {
@@ -301,6 +303,7 @@ ErrCode TelephonySmsPolicyPlugin::GetOthersMergePolicyData(const std::string &ad
     }
 
     if (!serializer->Serialize(mergeData, othersMergePolicyData)) {
+        EDMLOGE("TelephonySmsPolicyPlugin::GetOthersMergePolicyData Serialize failed");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     return ERR_OK;

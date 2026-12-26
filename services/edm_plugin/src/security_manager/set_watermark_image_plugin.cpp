@@ -83,6 +83,7 @@ ErrCode SetWatermarkImagePlugin::OnHandlePolicy(std::uint32_t funcCode, MessageP
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (type != FuncOperateType::SET && type != FuncOperateType::REMOVE) {
+        EDMLOGE("SetWatermarkImagePlugin::OnHandlePolicy get invalid operate type:%{public}u", typeCode);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     ErrCode ret = EdmReturnErrCode::SYSTEM_ABNORMALLY;
@@ -98,7 +99,7 @@ ErrCode SetWatermarkImagePlugin::OnHandlePolicy(std::uint32_t funcCode, MessageP
     std::string afterHandle;
     std::string afterMerge;
     if (!serializer->Serialize(currentData, afterHandle) || !serializer->Serialize(mergeData, afterMerge)) {
-        EDMLOGE("FingerprintAuthPlugin Serialize current policy and merge policy failed.");
+        EDMLOGE("SetWatermarkImagePlugin::OnHandlePolicy Serialize current policy and merge policy failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     policyData.isChanged = (afterHandle != policyData.policyData);
@@ -131,6 +132,7 @@ ErrCode SetWatermarkImagePlugin::SetPolicy(MessageParcel &data,
         }
         return SetProcessWatermarkByPid(pid, fileName, enabled);
     }
+    EDMLOGE("SetWatermarkImagePlugin::SetPolicy get unknown watermark type");
     return EdmReturnErrCode::SYSTEM_ABNORMALLY;
 }
 
@@ -531,6 +533,7 @@ ErrCode SetWatermarkImagePlugin::GetOthersMergePolicyData(const std::string &adm
         std::map<std::pair<std::string, int32_t>, WatermarkImageType> dataItem;
         if (!item.second.empty()) {
             if (!serializer->Deserialize(item.second, dataItem)) {
+                EDMLOGE("SetWatermarkImagePlugin::GetOthersMergePolicyData Deserialize failed");
                 return EdmReturnErrCode::SYSTEM_ABNORMALLY;
             }
         }
@@ -539,6 +542,7 @@ ErrCode SetWatermarkImagePlugin::GetOthersMergePolicyData(const std::string &adm
         }
     }
     if (!serializer->Serialize(mergeData, othersMergePolicyData)) {
+        EDMLOGE("SetWatermarkImagePlugin::GetOthersMergePolicyData Serialize failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;
