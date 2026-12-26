@@ -111,6 +111,10 @@ ErrCode TelephonySmsPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
         EDMLOGE("OnHandlePolicy ReadSmsNumberListFromAshmem failed.");
         return readRet;
     }
+    if (addList.size() > EdmConstants::SmsPolicy::NUMBER_LIST_MAX_SIZE) {
+        EDMLOGE("OnHandlePolicy addList size=[%{public}zu] exceeds single-call limit.", addList.size());
+        return EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
+    }
     auto serializer = TelephonySmsPolicySerializer::GetInstance();
     std::map<std::string, TelephonySmsPolicyType> policies;
     std::map<std::string, TelephonySmsPolicyType> mergePolicies;
@@ -206,7 +210,13 @@ ErrCode TelephonySmsPolicyPlugin::AddCurrentAndMergePolicy(
 
     std::vector<std::string> &numberList = policies[policyType].numberList;
     // 合并去重
-    policies[policyType].numberList = MergeAndRemoveDuplicates(numberList, addList);
+    std::vector<std::string> mergedNumberList = MergeAndRemoveDuplicates(numberList, addList);
+    if (mergedNumberList.size() > EdmConstants::SmsPolicy::NUMBER_LIST_TOTAL_MAX_SIZE) {
+        EDMLOGE("AddCurrentAndMergePolicy current admin number list total size=[%{public}zu] exceeds limit.",
+            mergedNumberList.size());
+        return EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
+    }
+    policies[policyType].numberList = mergedNumberList;
     policies[policyType].policyFlag = flag;
 
     for (auto policy : policies) {
@@ -214,8 +224,14 @@ ErrCode TelephonySmsPolicyPlugin::AddCurrentAndMergePolicy(
             mergePolicies[policy.first] = policy.second;
             continue;
         }
-        mergePolicies[policy.first].numberList = MergeAndRemoveDuplicates(mergePolicies[policy.first].numberList,
+        std::vector<std::string> mergedDeviceList = MergeAndRemoveDuplicates(mergePolicies[policy.first].numberList,
             policy.second.numberList);
+        if (mergedDeviceList.size() > EdmConstants::SmsPolicy::NUMBER_LIST_TOTAL_MAX_SIZE) {
+            EDMLOGE("AddCurrentAndMergePolicy device number list total size=[%{public}zu] exceeds limit.",
+                mergedDeviceList.size());
+            return EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
+        }
+        mergePolicies[policy.first].numberList = mergedDeviceList;
         mergePolicies[policy.first].policyFlag = policy.second.policyFlag;
     }
     return ERR_OK;
