@@ -337,6 +337,7 @@ void PluginManager::LoadAllPlugin()
     LoadPlugin(SONAME::COMMUNICATION_PLUGIN_SO);
     LoadPlugin(SONAME::SYS_SERVICE_PLUGIN_SO);
     LoadPlugin(SONAME::NEED_EXTRA_PLUGIN_SO);
+    LoadPlugin(SONAME::WATERMARK_PLUGIN_SO);
     LoadExtraPlugin();
 }
 
