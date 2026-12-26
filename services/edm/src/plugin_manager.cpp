@@ -118,6 +118,7 @@ std::vector<uint32_t> PluginManager::deviceCoreSoCodes_ = {
     EdmInterfaceCode::DISALLOW_COMPANION_AI,
     EdmInterfaceCode::INSTALL_EXISTED,
     EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS,
+    EdmInterfaceCode::PAD_MODE,
 };
 
 std::vector<uint32_t> PluginManager::communicationSoCodes_ = {
@@ -163,6 +164,7 @@ std::vector<uint32_t> PluginManager::communicationSoCodes_ = {
     EdmInterfaceCode::GET_USB_DEVICE_INFOS,
     EdmInterfaceCode::SET_USB_DEVICE_STATES,
     EdmInterfaceCode::NETWORK_INTERFACE_STATE,
+    EdmInterfaceCode::SET_HOTSPOT_PASSWORD,
 };
 
 std::vector<uint32_t> PluginManager::sysServiceSoCodes_ = {
@@ -184,6 +186,8 @@ std::vector<uint32_t> PluginManager::sysServiceSoCodes_ = {
     EdmInterfaceCode::OPTIMIZATION_BATTERY_EXCLUSION_APPS,
     EdmInterfaceCode::ENABLED_NOTIFICATION_BUNDLES,
     EdmInterfaceCode::INSTALL_DEVICE_CERTIFICATE,
+    EdmInterfaceCode::ALLOWED_ODD_BURN_APPS,
+    EdmInterfaceCode::ALLOWED_ODD_ERASE_APPS,
 };
 
 std::vector<uint32_t> PluginManager::needExtraSoCodes_ = {
@@ -199,7 +203,7 @@ std::vector<uint32_t> PluginManager::needExtraSoCodes_ = {
     EdmInterfaceCode::GET_PATCH_INFO, EdmInterfaceCode::DISALLOW_POWER_SAVING_MODE,
     EdmInterfaceCode::GET_SHARED_PATH_LIST, EdmInterfaceCode::DISALLOW_APP_LOCK,
     EdmInterfaceCode::INSTALL_INHOUSE_APPS, EdmInterfaceCode::DISALLOW_SAFE_MODE,
-    EdmInterfaceCode::DISALLOWED_RUNNING_APPS
+    EdmInterfaceCode::DISALLOWED_RUNNING_APPS, EdmInterfaceCode::VIRTUAL_INSTALL,
 };
 
 std::vector<uint32_t> PluginManager::watermarkSoCodes_ = {
@@ -777,15 +781,42 @@ ErrCode PluginManager::GetPolicy(uint32_t funcCode, const std::string &bundleNam
 }
 
 // LCOV_EXCL_START
+namespace {
+ErrCode DeleteAdminPolicyOnRemove(const std::string &adminName, const std::string &policyName,
+    const std::string &mergedPolicyData, int32_t userId)
+{
+    std::unordered_map<std::string, std::string> adminListMap;
+    ErrCode ret = PolicyManager::GetInstance()->GetAdminByPolicyName(policyName, adminListMap, userId);
+    ErrCode setRet = ((ret == ERR_EDM_POLICY_NOT_FOUND) || adminListMap.empty()) ?
+        PolicyManager::GetInstance()->SetPolicy("", policyName, "", "", userId) :
+        PolicyManager::GetInstance()->SetPolicy(adminName, policyName, "", mergedPolicyData, userId);
+    if (FAILED(setRet)) {
+        EDMLOGW("RemoveAdminItem: DeleteAdminPolicy failed, admin:%{public}s, policy:%{public}s, res:%{public}d.",
+            adminName.c_str(), policyName.c_str(), ret);
+        return ERR_EDM_DEL_ADMIN_FAILED;
+    }
+    return ERR_OK;
+}
+} // namespace
+
 ErrCode PluginManager::RemoveAdminItem(const std::string &adminName, const std::string &policyName,
     const std::string &policyValue, int32_t userId)
 {
-    std::unique_lock<std::shared_timed_mutex> autoLock(mutexLock_);
-    LoadAllPlugin();
-    std::shared_ptr<IPlugin> plugin = GetPluginByPolicyName(policyName);
-    if (plugin == nullptr) {
-        EDMLOGW("RemoveAdminItem: Get plugin by policyName failed: %{public}s", policyName.c_str());
-        return ERR_EDM_GET_PLUGIN_MGR_FAILED;
+    std::shared_ptr<IPlugin> plugin;
+    {
+        std::unique_lock<std::shared_timed_mutex> autoLock(mutexLock_);
+        LoadAllPlugin();
+        plugin = GetPluginByPolicyName(policyName);
+        if (plugin == nullptr) {
+            EDMLOGW("RemoveAdminItem: Get plugin by policyName failed: %{public}s", policyName.c_str());
+            return ERR_EDM_GET_PLUGIN_MGR_FAILED;
+        }
+    }
+    std::shared_lock<std::shared_timed_mutex> pinLock(soPinMutex_);
+    std::unique_lock<std::mutex> codeLock;
+    if (plugin->NeedSavePolicy()) {
+        int32_t groupId = ConflictGroupRegistry::GetInstance().GetConflictGroupId(plugin->GetCode());
+        codeLock = std::unique_lock<std::mutex>(policyStripes_[groupId]);
     }
     auto funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET, plugin->GetCode());
     std::string mergedPolicyData;
@@ -796,33 +827,45 @@ ErrCode PluginManager::RemoveAdminItem(const std::string &adminName, const std::
         EDMLOGW("RemoveAdminItem: OnAdminRemove failed, admin:%{public}s, value:%{public}s, res:%{public}d.",
             adminName.c_str(), policyValue.c_str(), ret);
     }
-    if (plugin->NeedSavePolicy()) {
-        ErrCode setRet = ERR_OK;
-        std::unordered_map<std::string, std::string> adminListMap;
-        ret = PolicyManager::GetInstance()->GetAdminByPolicyName(policyName, adminListMap, userId);
-        if ((ret == ERR_EDM_POLICY_NOT_FOUND) || adminListMap.empty()) {
-            setRet = PolicyManager::GetInstance()->SetPolicy("", policyName, "", "", userId);
-        } else {
-            setRet = PolicyManager::GetInstance()->SetPolicy(adminName, policyName, "", mergedPolicyData, userId);
-        }
-
-        if (FAILED(setRet)) {
-            EDMLOGW("RemoveAdminItem: DeleteAdminPolicy failed, admin:%{public}s, policy:%{public}s, res:%{public}d.",
-                adminName.c_str(), policyName.c_str(), ret);
-            return ERR_EDM_DEL_ADMIN_FAILED;
-        }
+    if (plugin->NeedSavePolicy() &&
+        FAILED(DeleteAdminPolicyOnRemove(adminName, policyName, mergedPolicyData, userId))) {
+        return ERR_EDM_DEL_ADMIN_FAILED;
     }
     plugin->OnAdminRemoveDone(adminName, policyValue, userId);
     std::string currentMerge;
     PolicyManager::GetInstance()->GetPolicy("", policyName, currentMerge, userId);
     if (currentMerge.empty()) {
-        EDMLOGI("RemoveAdminItem: policy fully removed, unsubscribe events for %{public}s",
-            policyName.c_str());
+        EDMLOGI("RemoveAdminItem: policy fully removed, unsubscribe events for %{public}s", policyName.c_str());
         plugin->UnsubscribeEvent();
     }
     return ERR_OK;
 }
 // LCOV_EXCL_STOP
+
+ErrCode PluginManager::ExecuteWithPolicyLock(uint32_t funcCode,
+    const std::function<ErrCode(const std::shared_ptr<IPlugin> &plugin)> &task)
+{
+    if (!task) {
+        return ERR_EDM_HANDLE_POLICY_FAILED;
+    }
+    std::shared_ptr<IPlugin> plugin;
+    {
+        std::unique_lock<std::shared_timed_mutex> lock(mutexLock_);
+        plugin = GetPluginByFuncCode(funcCode);
+        if (plugin == nullptr) {
+            EDMLOGW("ExecuteWithPolicyLock: get plugin failed, funcCode=%{public}u", funcCode);
+            return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
+        }
+    }
+    std::shared_lock<std::shared_timed_mutex> pinLock(soPinMutex_);
+    std::unique_lock<std::mutex> codeLock;
+    if (plugin->NeedSavePolicy()) {
+        int32_t groupId = ConflictGroupRegistry::GetInstance().GetConflictGroupId(
+            FuncCodeUtils::GetPolicyCode(funcCode));
+        codeLock = std::unique_lock<std::mutex>(policyStripes_[groupId]);
+    }
+    return task(plugin);
+}
 
 void PluginManager::CallOnOtherServiceStart(uint32_t interfaceCode, int32_t systemAbilityId)
 {

@@ -194,6 +194,7 @@ std::unordered_map<int32_t, uint32_t> RestrictionsAddon::featureEnum2InterfaceCo
         EdmInterfaceCode::SWITCH_DATACARD_DISABLE},
     {static_cast<int32_t>(RestrictionsFeature::COMPANION_AI), EdmInterfaceCode::DISALLOW_COMPANION_AI},
     {static_cast<int32_t>(RestrictionsFeature::SAFE_MODE), EdmInterfaceCode::DISALLOW_SAFE_MODE},
+    {static_cast<int32_t>(RestrictionsFeature::PAD_MODE), EdmInterfaceCode::PAD_MODE},
 };
 
 std::unordered_map<int32_t, uint32_t> RestrictionsAddon::featureForAccountEnum2InterfaceCodeMap = {
@@ -1464,6 +1465,7 @@ void RestrictionsAddon::CreateFeatureForDevicePart2(napi_env env, napi_value val
         {"COMPANION_AI", static_cast<uint32_t>(RestrictionsFeature::COMPANION_AI)},
         {"SWITCH_DATACARD", static_cast<uint32_t>(RestrictionsFeature::SWITCH_DATACARD)},
         {"SAFE_MODE", static_cast<uint32_t>(RestrictionsFeature::SAFE_MODE)},
+        {"PAD_MODE", static_cast<uint32_t>(RestrictionsFeature::PAD_MODE)},
     };
     for (auto &e : entries) {
         SetEnumProperty(env, value, e.name, e.val);

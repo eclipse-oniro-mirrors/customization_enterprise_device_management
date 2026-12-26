@@ -42,6 +42,7 @@ struct AdminInfo {
     bool isDebug_ = false;
     RunningMode runningMode_ = RunningMode::DEFAULT;
     EnableSource enableSource_ = EnableSource::DEPLOY;
+    bool keepAlive_ = false;
 };
 
 class Admin {

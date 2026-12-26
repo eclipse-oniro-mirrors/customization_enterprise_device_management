@@ -423,6 +423,64 @@ HWTEST_F(PluginTemplateTest, TestPluginSingletonSubscribeEvent, TestSize.Level1)
     EXPECT_TRUE(plugin.UnsubscribeEvent());
 }
 
+/**
+ * @tc.name: TestOnInstallTaskFinishedIPluginDefault
+ * @tc.desc: Test IPlugin::OnInstallTaskFinished default implementation returns false.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PluginTemplateTest, TestOnInstallTaskFinishedIPluginDefault, TestSize.Level1)
+{
+    PLUGIN::StringTestPlugin plugin;
+    ASSERT_FALSE(plugin.OnInstallTaskFinished(INSTALL_TASK_BUNDLE_NAME, 0));
+}
+
+/**
+ * @tc.name: TestOnInstallTaskFinishedPluginSingletonDefault
+ * @tc.desc: Test PluginSingleton::OnInstallTaskFinished default implementation returns false via IPluginTemplate.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PluginTemplateTest, TestOnInstallTaskFinishedPluginSingletonDefault, TestSize.Level1)
+{
+    std::shared_ptr<IPlugin> plugin = PLUGIN::ArrayTestPlugin::GetPlugin();
+    ASSERT_NE(plugin, nullptr);
+    ASSERT_FALSE(plugin->OnInstallTaskFinished(INSTALL_TASK_BUNDLE_NAME, 0));
+}
+
+/**
+ * @tc.name: TestOnInstallTaskFinishedPluginOverrideSuc
+ * @tc.desc: Test IPluginTemplate dispatches OnInstallTaskFinished to the plugin override and returns true on success.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PluginTemplateTest, TestOnInstallTaskFinishedPluginOverrideSuc, TestSize.Level1)
+{
+    std::shared_ptr<IPlugin> plugin = PLUGIN::InstallTaskPlugin::GetPlugin();
+    ASSERT_NE(plugin, nullptr);
+    ASSERT_TRUE(plugin->OnInstallTaskFinished(INSTALL_TASK_BUNDLE_NAME, 0));
+}
+
+/**
+ * @tc.name: TestOnInstallTaskFinishedPluginOverrideFail
+ * @tc.desc: Test the plugin override returns false when the install task status is not success.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PluginTemplateTest, TestOnInstallTaskFinishedPluginOverrideFail, TestSize.Level1)
+{
+    std::shared_ptr<IPlugin> plugin = PLUGIN::InstallTaskPlugin::GetPlugin();
+    ASSERT_NE(plugin, nullptr);
+    ASSERT_FALSE(plugin->OnInstallTaskFinished(INSTALL_TASK_BUNDLE_NAME, -1));
+}
+
+/**
+ * @tc.name: TestOnInstallTaskFinishedTemplateWithoutInstance
+ * @tc.desc: Test IPluginTemplate::OnInstallTaskFinished returns false when no plugin instance is set.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PluginTemplateTest, TestOnInstallTaskFinishedTemplateWithoutInstance, TestSize.Level1)
+{
+    IPluginTemplate<PLUGIN::ArrayTestPlugin, std::vector<std::string>> pluginTemplate;
+    ASSERT_FALSE(pluginTemplate.OnInstallTaskFinished(INSTALL_TASK_BUNDLE_NAME, 0));
+}
+
 void PluginTemplateTest::SetUp()
 {
     if (policyManager_ == nullptr) {

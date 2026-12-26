@@ -68,6 +68,7 @@ ohos_unittest("EdmPluginTest") {
     "../../../../services/edm_plugin/src/system_manager/set_update_policy_plugin.cpp",
     "../../../../services/edm_plugin/src/utils/battery_utils.cpp",
     "../../common/mock/src/edm_data_ability_utils_mock.cpp",
+    "../../common/mock/src/edm_sys_manager_mock.cpp",
     "./src/allowed_app_distribution_types_plugin_test.cpp",
     "./src/allowed_collaboration_service_bundles_plugin_test.cpp",
     "./src/allowed_install_apps_plugin_test.cpp",
@@ -115,6 +116,7 @@ ohos_unittest("EdmPluginTest") {
     "./src/disallowed_install_apps_plugin_test.cpp",
     "./src/disallowed_running_apps_plugin_test.cpp",
     "./src/disallowed_uninstall_apps_plugin_test.cpp",
+    "./src/virtual_install_plugin_test.cpp",
     "./src/enable_self_device_admin_plugin_test.cpp",
     "./src/enabled_notification_bundles_plugin_test.cpp",
     "./src/get_all_main_window_states_plugin_test.cpp",
@@ -286,6 +288,7 @@ ohos_unittest("EdmPluginTest") {
       "./src/disallowed_p2p_plugin_test.cpp",
       "./src/disallowed_wifi_list_plugin_test.cpp",
       "./src/is_wifi_active_plugin_test.cpp",
+      "./src/set_hotspot_password_plugin_test.cpp",
       "./src/message_parcel_utils_test.cpp",
       "./src/set_wifi_disabled_plugin_test.cpp",
       "./src/set_wifi_profile_plugin_test.cpp",
@@ -375,8 +378,7 @@ ohos_unittest("EdmPluginTest") {
     ]
   }
 
-  if (netmanager_base_edm_enable && netmanager_ext_edm_enable &&
-      enterprise_device_management_feature_pc_only) {
+  if (netmanager_base_edm_enable && netmanager_ext_edm_enable) {
     sources += [ "./src/network_interface_state_plugin_test.cpp" ]
   }
 
@@ -479,6 +481,8 @@ ohos_unittest("EdmPluginTest") {
       "./src/utils/install_local_enterprise_app_policy_utils_test.cpp",
       "./src/utils/nearlink_config_utils_test.cpp",
       "./src/utils/nearlink_protocol_utils_test.cpp",
+      "../../../../services/edm_plugin/src/restrictions/pad_mode_plugin.cpp",
+      "./src/pad_mode_plugin_test.cpp",
     ]
     defines += [ "FEATURE_PC_ONLY" ]
     external_deps += [ "window_manager:libdm" ]
@@ -509,6 +513,7 @@ ohos_unittest("EdmPluginTest") {
       "user_auth_framework:userauth_client",
     ]
     sources += [
+      "./src/security_manager/ukey_iam_error_converter_test.cpp",
       "./src/security_manager/user_ext_credential_plugin_test.cpp",
       "./src/security_manager/user_ext_session_plugin_test.cpp",
     ]
@@ -534,11 +539,16 @@ ohos_unittest("EdmPluginTest") {
     sources += [
       "../../../../services/edm_plugin/src/account_manager/set_domain_account_policy_plugin.cpp",
       "./src/disable_sudo_plugin_test.cpp",
-      "./src/disallow_screen_record_for_account_plugin_test.cpp",
-      "./src/disallow_screen_shot_for_account_plugin_test.cpp",
       "./src/disallowed_device_sudo_plugin_test.cpp",
       "./src/set_domain_account_policy_plugin_test.cpp",
       "./src/set_watermark_plugin_test.cpp",
+    ]
+  }
+
+  if (os_account_edm_enable) {
+    sources += [
+      "./src/disallow_screen_record_for_account_plugin_test.cpp",
+      "./src/disallow_screen_shot_for_account_plugin_test.cpp",
     ]
   }
 
@@ -670,6 +680,7 @@ ohos_unittest("ManageAutoStartAppsPluginTest") {
     "hilog:libhilog",
     "init:libbegetutil",
     "ipc:ipc_core",
+    "samgr:samgr_proxy",
     "udmf:udmf_client",
     "window_manager:session_manager_lite",
   ]
@@ -756,6 +767,8 @@ ohos_static_library("edm_all_plugin_static") {
     "../../../../services/edm/src/strategy/replace_execute_strategy.cpp",
     "../../../../services/edm/src/strategy/single_execute_strategy.cpp",
     "../../../../services/edm/src/user_policy_manager.cpp",
+    "../../../../services/edm_plugin/src/application_manager/allowed_odd_burn_apps_plugin.cpp",
+    "../../../../services/edm_plugin/src/application_manager/allowed_odd_erase_apps_plugin.cpp",
     "../../../../services/edm_plugin/src/application_manager/clear_up_application_data_plugin.cpp",
     "../../../../services/edm_plugin/src/application_manager/enabled_notification_bundles_plugin.cpp",
     "../../../../services/edm_plugin/src/application_manager/get_all_main_window_states_plugin.cpp",
@@ -841,6 +854,7 @@ ohos_static_library("edm_all_plugin_static") {
     "../../../../services/edm_plugin/src/utils/uninstall_param_serializer.cpp",
     "../../../../services/edm_plugin/src/virtual_manager/allowed_install_apps_plugin.cpp",
     "../../../../services/edm_plugin/src/virtual_manager/disallowed_install_apps_plugin.cpp",
+    "../../../../services/edm_plugin/src/virtual_manager/virtual_install_plugin.cpp",
     "../../../../services/edm_plugin/src/virtual_manager/disallowed_running_apps_plugin.cpp",
   ]
 
@@ -981,6 +995,7 @@ ohos_static_library("edm_all_plugin_static") {
       "../../../../services/edm_plugin/src/restrictions/disallowed_p2p_plugin.cpp",
       "../../../../services/edm_plugin/src/utils/wifi_device_config_serializer.cpp",
       "../../../../services/edm_plugin/src/utils/wifi_policy_utils.cpp",
+      "../../../../services/edm_plugin/src/device_settings/set_hotspot_password_plugin.cpp",
       "../../../../services/edm_plugin/src/wifi_manager/allowed_hotspot_client_list_plugin.cpp",
       "../../../../services/edm_plugin/src/wifi_manager/allowed_wifi_list_plugin.cpp",
       "../../../../services/edm_plugin/src/wifi_manager/disallowed_wifi_list_plugin.cpp",
@@ -1087,8 +1102,7 @@ ohos_static_library("edm_all_plugin_static") {
     ]
   }
 
-  if (netmanager_base_edm_enable && netmanager_ext_edm_enable &&
-      enterprise_device_management_feature_pc_only) {
+  if (netmanager_base_edm_enable && netmanager_ext_edm_enable) {
     sources += [
       "../../../../services/edm_plugin/src/network_manager/network_interface_state_plugin.cpp",
     ]
@@ -1248,11 +1262,16 @@ ohos_static_library("edm_all_plugin_static") {
     defines += [ "UINPUT_MANAGER_EDM_ENABLE" ]
   }
 
+  if (os_account_edm_enable) {
+    sources += [
+      "../../../../services/edm_plugin/src/restrictions/disallow_screen_record_for_account_plugin.cpp",
+      "../../../../services/edm_plugin/src/restrictions/disallow_screen_shot_for_account_plugin.cpp",
+    ]
+  }
+
   if (os_account_edm_enable && enterprise_device_management_feature_pc_only) {
     sources += [
       "../../../../services/edm_plugin/src/restrictions/disable_sudo_plugin.cpp",
-      "../../../../services/edm_plugin/src/restrictions/disallow_screen_record_for_account_plugin.cpp",
-      "../../../../services/edm_plugin/src/restrictions/disallow_screen_shot_for_account_plugin.cpp",
       "../../../../services/edm_plugin/src/restrictions/disallowed_device_sudo_plugin.cpp",
     ]
     defines += [

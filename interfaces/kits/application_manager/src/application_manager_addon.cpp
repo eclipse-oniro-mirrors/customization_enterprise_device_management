@@ -18,6 +18,7 @@
 #include "clear_up_application_data_param.h"
 #include "edm_constants.h"
 #include "edm_errors.h"
+#include "edm_ipc_interface_code.h"
 #include "edm_log.h"
 #include "func_code.h"
 #include "kiosk_feature.h"
@@ -160,6 +161,9 @@ std::vector<napi_property_descriptor> ApplicationManagerAddon::InitOne()
         DECLARE_NAPI_FUNCTION("addEnabledNotificationBundles", AddEnabledNotificationBundles),
         DECLARE_NAPI_FUNCTION("removeEnabledNotificationBundles", RemoveEnabledNotificationBundles),
         DECLARE_NAPI_FUNCTION("getEnabledNotificationBundles", GetEnabledNotificationBundles),
+        DECLARE_NAPI_FUNCTION("addAllowedOpticalDiscDriveApps", AddAllowedOpticalDiscDriveApps),
+        DECLARE_NAPI_FUNCTION("removeAllowedOpticalDiscDriveApps", RemoveAllowedOpticalDiscDriveApps),
+        DECLARE_NAPI_FUNCTION("getAllowedOpticalDiscDriveApps", GetAllowedOpticalDiscDriveApps),
     };
     return property;
 }
@@ -2304,6 +2308,117 @@ napi_value ApplicationManagerAddon::GetEnabledNotificationBundles(napi_env env, 
         NAPI_CALL(env, napi_set_element(env, bundleList, i, item));
     }
     return bundleList;
+}
+
+#ifdef FEATURE_PC_ONLY
+static OHOS::ErrCode ConvertOddControlType2Data(napi_env env, napi_value argv, OHOS::MessageParcel &data,
+    int32_t &controlType)
+{
+    if (!ParseInt(env, controlType, argv)) {
+        EDMLOGE("NAPI_AllowedOpticalDiscDriveApps controlType ParseInt fail");
+        return EdmReturnErrCode::PARAM_ERROR;
+    }
+    if (controlType != EdmConstants::ODD_CONTROL_TYPE_BURN &&
+        controlType != EdmConstants::ODD_CONTROL_TYPE_ERASE) {
+        EDMLOGE("NAPI_AllowedOpticalDiscDriveApps controlType param error");
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
+    data.WriteInt32(controlType);
+    return OHOS::ERR_OK;
+}
+#endif
+
+napi_value ApplicationManagerAddon::AddAllowedOpticalDiscDriveApps(napi_env env, napi_callback_info info)
+{
+    EDMLOGI("NAPI_AddAllowedOpticalDiscDriveApps called");
+    return AddOrRemoveAllowedOpticalDiscDriveApps(env, info, FuncOperateType::SET);
+}
+
+napi_value ApplicationManagerAddon::RemoveAllowedOpticalDiscDriveApps(napi_env env, napi_callback_info info)
+{
+    EDMLOGI("NAPI_RemoveAllowedOpticalDiscDriveApps called");
+    return AddOrRemoveAllowedOpticalDiscDriveApps(env, info, FuncOperateType::REMOVE);
+}
+
+napi_value ApplicationManagerAddon::AddOrRemoveAllowedOpticalDiscDriveApps(napi_env env, napi_callback_info info,
+    FuncOperateType operateType)
+{
+#ifdef FEATURE_PC_ONLY
+    int32_t controlType = EdmConstants::ODD_CONTROL_TYPE_BURN;
+    auto convertControlType2Data = [&controlType](napi_env env, napi_value argv, OHOS::MessageParcel &data,
+        const AddonMethodSign &methodSign) -> OHOS::ErrCode {
+        return ConvertOddControlType2Data(env, argv, data, controlType);
+    };
+    AddonMethodSign addonMethodSign;
+    addonMethodSign.name = operateType == FuncOperateType::SET ?
+        "AddAllowedOpticalDiscDriveApps" : "RemoveAllowedOpticalDiscDriveApps";
+    addonMethodSign.argsType = {EdmAddonCommonType::ARRAY_STRING, EdmAddonCommonType::CUSTOM};
+    addonMethodSign.argsConvert = {nullptr, convertControlType2Data};
+    addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
+    addonMethodSign.errcodeType = ErrcodeType::NUMBER;
+    AdapterAddonData adapterAddonData{};
+    napi_value result = JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData);
+    if (result == nullptr) {
+        return nullptr;
+    }
+    EdmInterfaceCode code = controlType == EdmConstants::ODD_CONTROL_TYPE_BURN ?
+        EdmInterfaceCode::ALLOWED_ODD_BURN_APPS : EdmInterfaceCode::ALLOWED_ODD_ERASE_APPS;
+    int32_t ret = ApplicationManagerProxy::GetApplicationManagerProxy()->
+        AddOrRemoveAllowedOddApps(adapterAddonData.data, operateType, code);
+    if (FAILED(ret)) {
+        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
+        EDMLOGE("AddOrRemoveAllowedOpticalDiscDriveApps failed!");
+    }
+    return nullptr;
+#else
+    EDMLOGW("ApplicationManagerAddon::AddOrRemoveAllowedOpticalDiscDriveApps Unsupported Capabilities");
+    napi_throw(env, CreateError(env, EdmReturnErrCode::INTERFACE_UNSUPPORTED, ErrcodeType::NUMBER));
+    return nullptr;
+#endif
+}
+
+napi_value ApplicationManagerAddon::GetAllowedOpticalDiscDriveApps(napi_env env, napi_callback_info info)
+{
+#ifdef FEATURE_PC_ONLY
+    int32_t controlType = EdmConstants::ODD_CONTROL_TYPE_BURN;
+    auto convertControlType2Data = [&controlType](napi_env env, napi_value argv, OHOS::MessageParcel &data,
+        const AddonMethodSign &methodSign) -> OHOS::ErrCode {
+        return ConvertOddControlType2Data(env, argv, data, controlType);
+    };
+    AddonMethodSign addonMethodSign;
+    addonMethodSign.name = "GetAllowedOpticalDiscDriveApps";
+    addonMethodSign.argsType = {EdmAddonCommonType::CUSTOM, EdmAddonCommonType::QUERY_POLICY};
+    addonMethodSign.argsConvert = {convertControlType2Data, nullptr};
+    addonMethodSign.methodAttribute = MethodAttribute::GET;
+    addonMethodSign.errcodeType = ErrcodeType::NUMBER;
+    addonMethodSign.defaultArgSize = 1;
+    AdapterAddonData adapterAddonData{};
+    napi_value result = JsObjectToDataNew(env, info, addonMethodSign, &adapterAddonData);
+    if (result == nullptr) {
+        return nullptr;
+    }
+    EdmInterfaceCode code = controlType == EdmConstants::ODD_CONTROL_TYPE_BURN ?
+        EdmInterfaceCode::ALLOWED_ODD_BURN_APPS : EdmInterfaceCode::ALLOWED_ODD_ERASE_APPS;
+    std::vector<std::string> apps;
+    int32_t ret = ApplicationManagerProxy::GetApplicationManagerProxy()->
+        GetAllowedOddApps(adapterAddonData.data, apps, code);
+    if (FAILED(ret)) {
+        napi_throw(env, CreateError(env, ret, ErrcodeType::NUMBER));
+        return nullptr;
+    }
+    napi_value appList = nullptr;
+    NAPI_CALL(env, napi_create_array_with_length(env, apps.size(), &appList));
+    for (size_t i = 0; i < apps.size(); i++) {
+        napi_value item;
+        NAPI_CALL(env, napi_create_string_utf8(env, apps[i].c_str(), NAPI_AUTO_LENGTH, &item));
+        NAPI_CALL(env, napi_set_element(env, appList, i, item));
+    }
+    return appList;
+#else
+    napi_value emptyList = nullptr;
+    NAPI_CALL(env, napi_create_array(env, &emptyList));
+    return emptyList;
+#endif
 }
 
 static napi_module g_applicationManagerModule = {

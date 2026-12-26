@@ -96,6 +96,7 @@ private:
     static napi_value GetSwitchStatus(napi_env env, napi_callback_info info);
     static napi_value SetEnterpriseDisplayInfo(napi_env env, napi_callback_info info);
     static napi_value GetEnterpriseDisplayInfo(napi_env env, napi_callback_info info);
+    static napi_value SetHotspotPassword(napi_env env, napi_callback_info info);
     static napi_value SetControlPanelRestricted(napi_env env, napi_callback_info info);
     static napi_value GetControlPanelRestricted(napi_env env, napi_callback_info info);
     static napi_value SetControlPanelQuickToggleListForAccount(napi_env env, napi_callback_info info);

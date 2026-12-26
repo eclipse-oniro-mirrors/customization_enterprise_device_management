@@ -20,6 +20,9 @@
 #endif
 #include "parameters.h"
 #include "wifi_device.h"
+#ifdef WIFI_EDM_ENABLE
+#include "inner_api/wifi_hotspot.h"
+#endif
 
 #include "edm_bluetooth_manager_impl.h"
 #include "edm_ipc_interface_code.h"
@@ -40,6 +43,9 @@ const std::string MDM_BLUETOOTH_PROP = "persist.edm.prohibit_bluetooth";
 const std::string MDM_WIFI_PROP = "persist.edm.wifi_enable";
 const std::string PARAM_FORCE_OPEN_WIFI = "persist.edm.force_open_wifi";
 const std::string PARAM_FORCE_ENABLE_BLUETOOTH = "persist.edm.force_enable_bluetooth";
+#ifdef WIFI_EDM_ENABLE
+const std::string PARAM_EDM_TETHERING_DISALLOWED = "persist.edm.tethering_disallowed";
+#endif
 #ifdef NFC_EDM_ENABLE
 const std::string PARAM_FORCE_ENABLE_NFC = "persist.edm.force_enable_nfc";
 const std::string PARAM_EDM_NFC_DISABLE = "persist.edm.nfc_disable";
@@ -99,6 +105,11 @@ ErrCode SetSwitchStatusPlugin::OnSetPolicy(std::vector<SwitchParam> &paramVec, M
         case SwitchKey::WIFI:
             ret = OnSetWifiStatus(param.status);
             break;
+#ifdef WIFI_EDM_ENABLE
+        case SwitchKey::HOTSPOT:
+            ret = OnSetHotspotStatus(param.status);
+            break;
+#endif
 #ifdef NFC_EDM_ENABLE
         case SwitchKey::NFC:
             ret = OnSetNFCStatus(param.status);
@@ -126,7 +137,7 @@ ErrCode SetSwitchStatusPlugin::OnGetPolicy(std::string &policyData, MessageParce
     MessageParcel &reply, int32_t userId)
 {
     int32_t key = data.ReadInt32();
-    if (key < static_cast<int32_t>(SwitchKey::NEARLINK) || key > static_cast<int32_t>(SwitchKey::NFC)) {
+    if (key <= static_cast<int32_t>(SwitchKey::UNKNOWN) || key >= static_cast<int32_t>(SwitchKey::END)) {
         EDMLOGW("SetSwitchStatusPlugin::OnGetPolicy switchKey invalid");
         reply.WriteInt32(EdmReturnErrCode::INTERFACE_UNSUPPORTED);
         return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
@@ -141,11 +152,12 @@ ErrCode SetSwitchStatusPlugin::OnGetPolicy(std::string &policyData, MessageParce
         case SwitchKey::WIFI:
             ret = OnGetWifiStatus(status);
             break;
-#ifdef NFC_EDM_ENABLE
+        case SwitchKey::HOTSPOT:
+            ret = OnGetHotspotStatus(status);
+            break;
         case SwitchKey::NFC:
             ret = OnGetNFCStatus(status);
             break;
-#endif
         default:
             ret = EdmReturnErrCode::INTERFACE_UNSUPPORTED;
             break;
@@ -328,6 +340,70 @@ ErrCode SetSwitchStatusPlugin::OnSetWifiStatus(SwitchStatus status)
         return EdmReturnErrCode::SWITCH_STATUS_FAILED;
     }
     return ERR_OK;
+}
+// LCOV_EXCL_STOP
+
+// LCOV_EXCL_START
+ErrCode SetSwitchStatusPlugin::OnSetHotspotStatus(SwitchStatus status)
+{
+#ifdef WIFI_EDM_ENABLE
+    if (status == SwitchStatus::FORCE_ON) {
+        EDMLOGE("SetSwitchStatusPlugin OnSetHotspotStatus failed, hotspot not support force on");
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
+    if (system::GetBoolParameter(PARAM_EDM_TETHERING_DISALLOWED, false)) {
+        EDMLOGE("SetSwitchStatusPlugin OnSetHotspotStatus failed, because tethering disallowed");
+        return EdmReturnErrCode::ENTERPRISE_POLICES_DENIED;
+    }
+    auto hotspot = Wifi::WifiHotspot::GetInstance(WIFI_HOTSPOT_ABILITY_ID);
+    if (hotspot == nullptr) {
+        EDMLOGE("SetSwitchStatusPlugin::OnSetHotspotStatus WifiHotspot null");
+        return EdmReturnErrCode::SWITCH_STATUS_FAILED;
+    }
+    int32_t ret = Wifi::WIFI_OPT_SUCCESS;
+    if (status == SwitchStatus::ON) {
+        ret = hotspot->EnableHotspot();
+    } else if (status == SwitchStatus::OFF) {
+        ret = hotspot->DisableHotspot();
+    } else {
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
+    if (ret != Wifi::WIFI_OPT_SUCCESS) {
+        EDMLOGE("SetSwitchStatusPlugin:OnSetHotspotStatus send request fail. %{public}d", ret);
+        return EdmReturnErrCode::SWITCH_STATUS_FAILED;
+    }
+    return ERR_OK;
+#else
+    return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
+#endif
+}
+// LCOV_EXCL_STOP
+
+// LCOV_EXCL_START
+ErrCode SetSwitchStatusPlugin::OnGetHotspotStatus(SwitchStatus &status)
+{
+#ifdef WIFI_EDM_ENABLE
+    if (system::GetBoolParameter(PARAM_EDM_TETHERING_DISALLOWED, false)) {
+        status = SwitchStatus::OFF;
+        return ERR_OK;
+    }
+    auto hotspot = Wifi::WifiHotspot::GetInstance(WIFI_HOTSPOT_ABILITY_ID);
+    if (hotspot == nullptr) {
+        EDMLOGE("SetSwitchStatusPlugin::OnGetHotspotStatus WifiHotspot null");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    bool isHotspotActive = false;
+    int32_t ret = hotspot->IsHotspotActive(isHotspotActive);
+    if (ret != Wifi::WIFI_OPT_SUCCESS) {
+        EDMLOGE("SetSwitchStatusPlugin:OnGetHotspotStatus IsHotspotActive fail. %{public}d", ret);
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    status = isHotspotActive ? SwitchStatus::ON : SwitchStatus::OFF;
+    return ERR_OK;
+#else
+    status = SwitchStatus::OFF;
+    return ERR_OK;
+#endif
 }
 // LCOV_EXCL_STOP
 

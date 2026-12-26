@@ -26,6 +26,8 @@ protected:
     static void SetUpTestSuite(void);
 
     static void TearDownTestSuite(void);
+
+    void TearDown() override;
 };
 } // namespace TEST
 } // namespace EDM

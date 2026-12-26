@@ -71,6 +71,9 @@ ohos_fuzztest("GetApplicationIconDataQueryFuzzTest") {
   ]
 
   if (enterprise_device_management_support_all) {
+    if (ability_form_fwk_edm_enable) {
+      external_deps += [ "form_fwk:fmskit_native" ]
+    }
     if (wifi_edm_enable) {
       external_deps += [ "wifi:wifi_sdk" ]
     }

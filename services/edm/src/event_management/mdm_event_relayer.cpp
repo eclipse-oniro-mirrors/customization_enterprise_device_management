@@ -21,6 +21,7 @@
 #include "callback_strategies.h"
 #include "edm_constants.h"
 #include "edm_log.h"
+#include "edm_os_account_manager_impl.h"
 #include "edm_utils.h"
 #include "enterprise_conn_manager.h"
 #include "event_subscription_manager.h"
@@ -297,10 +298,19 @@ void MdmEventRelayer::OnAdminSubscribe(const std::string &adminName, int32_t use
 
     auto &factory = it->second;
     auto callback = [factory, adminName, className, userId](const EdmEventData &data) {
+        int32_t effectiveUserId = userId;
+        auto admin = AdminManager::GetInstance()->GetAdminByPkgName(adminName, userId);
+        if (admin != nullptr && admin->adminInfo_.runningMode_ == RunningMode::MULTI_USER) {
+            EdmOsAccountManagerImpl osAccountMgr;
+            int32_t currentUserId = osAccountMgr.GetCurrentUserId();
+            if (currentUserId >= 0) {
+                effectiveUserId = currentUserId;
+            }
+        }
         auto strategy = factory(data);
         if (strategy != nullptr) {
             DelayedSingleton<EnterpriseConnManager>::GetInstance()->ExecuteCallback(
-                adminName, className, userId, strategy);
+                adminName, className, effectiveUserId, strategy);
         }
     };
 

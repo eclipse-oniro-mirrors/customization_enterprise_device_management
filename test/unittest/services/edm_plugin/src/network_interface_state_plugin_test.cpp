@@ -77,11 +77,11 @@ public:
     }
 
 protected:
-    int32_t SetInterfaceState(const std::string &ifaceName, int32_t state) override
+    int32_t SetInterfaceState(const std::string &ifaceName, NetworkInterfaceState state) override
     {
         callCount_++;
         lastInterfaceName_ = ifaceName;
-        lastState_ = state;
+        lastState_ = static_cast<int32_t>(state);
         if (getRet_ != ERR_OK) {
             return getRet_;
         }
@@ -91,11 +91,11 @@ protected:
         return ERR_OK;
     }
 
-    int32_t GetInterfaceState(const std::string &ifaceName, int32_t &state) override
+    int32_t GetInterfaceState(const std::string &ifaceName, NetworkInterfaceState &state) override
     {
         callCount_++;
         lastInterfaceName_ = ifaceName;
-        state = linkState_;
+        state = static_cast<NetworkInterfaceState>(linkState_);
         return getRet_;
     }
 };

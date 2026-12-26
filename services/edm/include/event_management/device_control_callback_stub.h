@@ -26,9 +26,14 @@ constexpr uint32_t USB_DEVICE_CONTROL_EVENT_CODE = 1;
 
 class DeviceControlCallbackStub : public IPCObjectStub {
 public:
+    DECLARE_INTERFACE_DESCRIPTOR(u"ohos.edm.UsbDeviceControlCallback");
     explicit DeviceControlCallbackStub(UsbDeviceControlEventAdapter &owner);
     int OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
         MessageOption &option) override;
+
+protected:
+    virtual bool IsNativeCaller() const;
+    virtual int32_t GetCallerUid() const;
 
 private:
     UsbDeviceControlEventAdapter &owner_;

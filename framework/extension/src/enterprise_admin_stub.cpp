@@ -127,6 +127,10 @@ void EnterpriseAdminStub::InitInstallHandleFuncs()
         [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
             return OnLogCollectedInner(code, data, reply);
         };
+    handleFuncMap_[IEnterpriseAdmin::COMMAND_ON_VIRTUAL_APP_INSTALL_RESULT] =
+        [this](uint32_t code, MessageParcel& data, MessageParcel& reply) {
+            return OnVirtualAppInstallResultInner(code, data, reply);
+        };
 }
 
 void EnterpriseAdminStub::InitSystemEventHandleFuncs()
@@ -260,6 +264,16 @@ bool EnterpriseAdminStub::OnMarketAppsInstallStatusChangedInner(uint32_t code, M
     std::string bundleName = data.ReadString();
     int32_t status = data.ReadInt32();
     return OnMarketAppsInstallStatusChanged(bundleName, status);
+}
+
+bool EnterpriseAdminStub::OnVirtualAppInstallResultInner(uint32_t code, MessageParcel& data,
+    MessageParcel& reply)
+{
+    std::string bundleName = data.ReadString();
+    int32_t accountId = data.ReadInt32();
+    int32_t status = data.ReadInt32();
+    std::string errMsg = data.ReadString();
+    return OnVirtualAppInstallResult(bundleName, accountId, status, errMsg);
 }
 
 bool EnterpriseAdminStub::OnInhouseAppsInstallStatusChangedInner(uint32_t code, MessageParcel& data,

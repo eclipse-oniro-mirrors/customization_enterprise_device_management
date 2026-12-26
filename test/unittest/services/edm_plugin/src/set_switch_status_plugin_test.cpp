@@ -39,6 +39,9 @@ const std::string MDM_BLUETOOTH_PROP = "persist.edm.prohibit_bluetooth";
 const std::string MDM_WIFI_PROP = "persist.edm.wifi_enable";
 const std::string PARAM_FORCE_OPEN_WIFI = "persist.edm.force_open_wifi";
 const std::string PARAM_FORCE_ENABLE_BLUETOOTH = "persist.edm.force_enable_bluetooth";
+#ifdef WIFI_EDM_ENABLE
+const std::string PARAM_EDM_TETHERING_DISALLOWED = "persist.edm.tethering_disallowed";
+#endif
 #ifdef NFC_EDM_ENABLE
 const std::string PARAM_FORCE_ENABLE_NFC = "persist.edm.force_enable_nfc";
 const std::string PARAM_EDM_NFC_DISABLE = "persist.edm.nfc_disable";
@@ -79,6 +82,9 @@ void SetSwitchStatusPluginTest::TearDown()
     system::SetParameter(PARAM_FORCE_ENABLE_BLUETOOTH, "false");
     system::SetParameter(MDM_WIFI_PROP, "false");
     system::SetParameter(PARAM_FORCE_OPEN_WIFI, "false");
+#ifdef WIFI_EDM_ENABLE
+    system::SetParameter(PARAM_EDM_TETHERING_DISALLOWED, "false");
+#endif
 #ifdef NFC_EDM_ENABLE
     system::SetParameter(PARAM_FORCE_ENABLE_NFC, "false");
     system::SetParameter(PARAM_EDM_NFC_DISABLE, "false");
@@ -130,6 +136,80 @@ HWTEST_F(SetSwitchStatusPluginTest, OnSetWifiStatusSuccess, TestSize.Level1)
     ASSERT_TRUE(ret == ERR_OK);
 }
 
+#ifdef WIFI_EDM_ENABLE
+/**
+ * @tc.name: OnSetHotspotStatusSuccess
+ * @tc.desc: Test SetSwitchStatusPluginTest::OnSetPolicy with hotspot switch success.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetSwitchStatusPluginTest, OnSetHotspotStatusSuccess, TestSize.Level1)
+{
+    SetSwitchStatusPlugin plugin;
+    std::vector<SwitchParam> param;
+    SwitchParam paramItem{SwitchKey::HOTSPOT, SwitchStatus::OFF};
+    param.push_back(paramItem);
+    MessageParcel reply;
+    ErrCode ret = plugin.OnSetPolicy(param, reply);
+    ASSERT_TRUE(ret == ERR_OK);
+    param[0].status = SwitchStatus::ON;
+    ret = plugin.OnSetPolicy(param, reply);
+    ASSERT_TRUE(ret == ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnSetHotspotStatusForceOn
+ * @tc.desc: Test OnSetPolicy with hotspot FORCE_ON status which is not supported.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetSwitchStatusPluginTest, TestOnSetHotspotStatusForceOn, TestSize.Level1)
+{
+    SetSwitchStatusPlugin plugin;
+    std::vector<SwitchParam> param;
+    SwitchParam paramItem{SwitchKey::HOTSPOT, SwitchStatus::FORCE_ON};
+    param.push_back(paramItem);
+    MessageParcel reply;
+    ErrCode ret = plugin.OnSetPolicy(param, reply);
+    EXPECT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnSetHotspotStatusUnknownStatus
+ * @tc.desc: Test OnSetPolicy with hotspot UNKNOWN status.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetSwitchStatusPluginTest, TestOnSetHotspotStatusUnknownStatus, TestSize.Level1)
+{
+    SetSwitchStatusPlugin plugin;
+    std::vector<SwitchParam> param;
+    SwitchParam paramItem{SwitchKey::HOTSPOT, SwitchStatus::UNKNOWN};
+    param.push_back(paramItem);
+    MessageParcel reply;
+    ErrCode ret = plugin.OnSetPolicy(param, reply);
+    EXPECT_EQ(ret, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestOnSetHotspotStatusTetheringDisallowed
+ * @tc.desc: Test OnSetPolicy with hotspot switch when tethering is disallowed,
+ *           and set hotspot success after cancel disallowed.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetSwitchStatusPluginTest, TestOnSetHotspotStatusTetheringDisallowed, TestSize.Level1)
+{
+    SetSwitchStatusPlugin plugin;
+    system::SetParameter(PARAM_EDM_TETHERING_DISALLOWED, "true");
+    std::vector<SwitchParam> param;
+    SwitchParam paramItem{SwitchKey::HOTSPOT, SwitchStatus::ON};
+    param.push_back(paramItem);
+    MessageParcel reply;
+    ErrCode ret = plugin.OnSetPolicy(param, reply);
+    EXPECT_EQ(ret, EdmReturnErrCode::ENTERPRISE_POLICES_DENIED);
+    param[0].status = SwitchStatus::OFF;
+    ret = plugin.OnSetPolicy(param, reply);
+    EXPECT_EQ(ret, EdmReturnErrCode::ENTERPRISE_POLICES_DENIED);
+}
+#endif
+
 /**
  * @tc.name: TestOnAdminRemoveSuccess
  * @tc.desc: Test SetSwitchStatusPlugin::OnAdminRemove when there are multiple admins
@@ -175,6 +255,23 @@ HWTEST_F(SetSwitchStatusPluginTest, TestOnAdminRemoveWifi, TestSize.Level1)
     std::string adminName = "com.edm.test.admin";
     std::vector<SwitchParam> dataVec;
     dataVec.push_back({SwitchKey::WIFI, SwitchStatus::FORCE_ON});
+    std::vector<SwitchParam> mergeData;
+    int32_t userId = 100;
+    ErrCode ret = plugin.OnAdminRemove(adminName, dataVec, mergeData, userId);
+    ASSERT_TRUE(ret == ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnAdminRemoveHotspot
+ * @tc.desc: Test SetSwitchStatusPlugin::OnAdminRemove for hotspot switch
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetSwitchStatusPluginTest, TestOnAdminRemoveHotspot, TestSize.Level1)
+{
+    SetSwitchStatusPlugin plugin;
+    std::string adminName = "com.edm.test.admin";
+    std::vector<SwitchParam> dataVec;
+    dataVec.push_back({SwitchKey::HOTSPOT, SwitchStatus::ON});
     std::vector<SwitchParam> mergeData;
     int32_t userId = 100;
     ErrCode ret = plugin.OnAdminRemove(adminName, dataVec, mergeData, userId);
@@ -273,7 +370,7 @@ HWTEST_F(SetSwitchStatusPluginTest, TestOnGetPolicyInvalidKeyLarge, TestSize.Lev
     MessageParcel data;
     MessageParcel reply;
     std::string policyData;
-    data.WriteInt32(static_cast<int32_t>(SwitchKey::NFC) + 1);
+    data.WriteInt32(static_cast<int32_t>(SwitchKey::END));
     ErrCode ret = plugin.OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
     EXPECT_EQ(ret, EdmReturnErrCode::INTERFACE_UNSUPPORTED);
 }
@@ -333,6 +430,60 @@ HWTEST_F(SetSwitchStatusPluginTest, TestOnGetPolicyWifiForceOn, TestSize.Level1)
     EXPECT_EQ(reply.ReadInt32(), ERR_OK);
     EXPECT_EQ(reply.ReadInt32(), static_cast<int32_t>(SwitchStatus::FORCE_ON));
 }
+
+#ifdef WIFI_EDM_ENABLE
+/**
+ * @tc.name: TestOnGetPolicyHotspot
+ * @tc.desc: Test OnGetPolicy with hotspot key.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetSwitchStatusPluginTest, TestOnGetPolicyHotspot, TestSize.Level1)
+{
+    SetSwitchStatusPlugin plugin;
+    system::SetParameter(PARAM_EDM_TETHERING_DISALLOWED, "false");
+    MessageParcel data;
+    MessageParcel reply;
+    std::string policyData;
+    data.WriteInt32(static_cast<int32_t>(SwitchKey::HOTSPOT));
+    ErrCode ret = plugin.OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, ERR_OK);
+    EXPECT_EQ(reply.ReadInt32(), ERR_OK);
+}
+
+/**
+ * @tc.name: TestOnGetPolicyHotspotTetheringDisallowed
+ * @tc.desc: Test OnGetPolicy with hotspot key when tethering is disallowed.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetSwitchStatusPluginTest, TestOnGetPolicyHotspotTetheringDisallowed, TestSize.Level1)
+{
+    SetSwitchStatusPlugin plugin;
+    system::SetParameter(PARAM_EDM_TETHERING_DISALLOWED, "true");
+    MessageParcel data;
+    MessageParcel reply;
+    std::string policyData;
+    data.WriteInt32(static_cast<int32_t>(SwitchKey::HOTSPOT));
+    ErrCode ret = plugin.OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, ERR_OK);
+    EXPECT_EQ(reply.ReadInt32(), ERR_OK);
+    EXPECT_EQ(reply.ReadInt32(), static_cast<int32_t>(SwitchStatus::OFF));
+}
+
+/**
+ * @tc.name: TestOnGetHotspotStatusTetheringDisallowed
+ * @tc.desc: Test OnGetHotspotStatus when tethering is disallowed.
+ * @tc.type: FUNC
+ */
+HWTEST_F(SetSwitchStatusPluginTest, TestOnGetHotspotStatusTetheringDisallowed, TestSize.Level1)
+{
+    SetSwitchStatusPlugin plugin;
+    system::SetParameter(PARAM_EDM_TETHERING_DISALLOWED, "true");
+    SwitchStatus status = SwitchStatus::UNKNOWN;
+    ErrCode ret = plugin.OnGetHotspotStatus(status);
+    EXPECT_EQ(ret, ERR_OK);
+    EXPECT_EQ(status, SwitchStatus::OFF);
+}
+#endif
 
 /**
  * @tc.name: TestOnGetBluetoothStatusMdmDisabled

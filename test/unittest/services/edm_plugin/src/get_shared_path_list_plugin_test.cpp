@@ -190,26 +190,6 @@ HWTEST_F(GetSharedPathListPluginTest, TestPluginApiType, TestSize.Level1)
     ASSERT_EQ(plugin.GetApiType(FuncOperateType::GET), IPlugin::ApiType::PUBLIC);
     ASSERT_EQ(plugin.GetApiType(FuncOperateType::SET), IPlugin::ApiType::PUBLIC);
 }
-
-HWTEST_F(GetSharedPathListPluginTest, TestOnHandlePolicyDone, TestSize.Level1)
-{
-    GetSharedPathListPlugin plugin;
-    std::string adminName = "test_admin";
-    bool isGlobalChanged = false;
-    int32_t userId = 0;
-    plugin.OnHandlePolicyDone(EdmInterfaceCode::GET_SHARED_PATH_LIST, adminName, isGlobalChanged, userId);
-    SUCCEED();
-}
-
-HWTEST_F(GetSharedPathListPluginTest, TestOnAdminRemoveDone, TestSize.Level1)
-{
-    GetSharedPathListPlugin plugin;
-    std::string adminName = "test_admin";
-    std::string currentJsonData = "{}";
-    int32_t userId = 0;
-    plugin.OnAdminRemoveDone(adminName, currentJsonData, userId);
-    SUCCEED();
-}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

@@ -81,6 +81,33 @@ ErrCode ExtraPolicyNotification::ReportKeyEvent(const std::string &adminName, co
 // LCOV_EXCL_STOP
 
 // LCOV_EXCL_START
+ErrCode ExtraPolicyNotification::NotifyVirtualAppInstallResult(const std::string &adminName, const int32_t userId,
+    const VirtualAppInstallResult &installResult)
+{
+    EDMLOGI("ExtraPolicyNotification::NotifyVirtualAppInstallResult start");
+    std::string truncatedErrMsg = installResult.errMsg.substr(0, EdmConstants::VIRTUAL_INSTALL_ERR_MSG_MAX_SIZE);
+    std::shared_ptr<Admin> admin = AdminManager::GetInstance()->GetAdminByPkgName(adminName, userId);
+    if (admin != nullptr) {
+        std::string adminBundleName = admin->adminInfo_.packageName_;
+        std::string abilityName = admin->adminInfo_.className_;
+        if (abilityName.empty()) {
+            EDMLOGE("NotifyVirtualAppInstallResult abilityName is empty");
+            return EdmReturnErrCode::EXECUTE_TIME_OUT;
+        }
+        auto manager = DelayedSingleton<EnterpriseConnManager>::GetInstance();
+        auto strategy = std::make_shared<VirtualAppInstallResultStrategy>(installResult.bundleName,
+            installResult.accountId, installResult.status, truncatedErrMsg);
+        bool ret = manager->ExecuteCallback(adminBundleName, abilityName, userId, strategy);
+        if (!ret) {
+            EDMLOGE("NotifyVirtualAppInstallResult ExecuteCallback failed");
+            return EdmReturnErrCode::EXECUTE_TIME_OUT;
+        }
+    }
+    return ERR_OK;
+}
+// LCOV_EXCL_STOP
+
+// LCOV_EXCL_START
 ErrCode ExtraPolicyNotification::UnloadPlugin(uint32_t code)
 {
     EDMLOGI("ExtraPolicyNotification::UnloadCollectLogPlugin");

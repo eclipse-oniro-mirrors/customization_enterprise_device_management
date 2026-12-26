@@ -417,13 +417,7 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
     }},
     {EdmInterfaceCode::TELEPHONY_CALL_POLICY, {PolicyName::POLICY_TELEPHONY_CALL_POLICY,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY), true, IPlugin::ApiType::PUBLIC,
-#ifdef TELEPHONY_EDM_ENABLE
-        true
-#else
-        false
-#endif
-    }},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOWED_TELEPHONY_CALL, {PolicyName::POLICY_DISALLOWED_TELEPHONY_CALL,
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true,
         IPlugin::ApiType::PUBLIC,
@@ -613,10 +607,22 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
     }},
     {EdmInterfaceCode::ALLOWED_ODD_BURN_USB_DEVICES, {PolicyName::POLICY_ALLOWED_ODD_BURN_USB_DEVICES,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB), true, IPlugin::ApiType::PUBLIC, true}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB), true, IPlugin::ApiType::PUBLIC,
+#ifdef FEATURE_PC_ONLY
+        true
+#else
+        false
+#endif
+    }},
     {EdmInterfaceCode::IS_ALLOWED_ODD_BURN, {PolicyName::POLICY_ALLOWED_ODD_BURN_USB_DEVICES,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB), true, IPlugin::ApiType::PUBLIC, true}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB), true, IPlugin::ApiType::PUBLIC,
+#ifdef FEATURE_PC_ONLY
+        true
+#else
+        false
+#endif
+    }},
     {EdmInterfaceCode::EXTERNAL_STORAGE_INTERCEPT_ENABLE,
         {PolicyName::POLICY_EXTERNAL_STORAGE_INTERCEPT_ENABLE, PolicyDataType::BOOL,
         PermissionConfig::SpecificPermission(EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB), true,
@@ -710,13 +716,7 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::TELEPHONY_SMS_POLICY, {PolicyName::POLICY_TELEPHONY_SMS_POLICY,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY), true, IPlugin::ApiType::PUBLIC,
-#ifdef TELEPHONY_EDM_ENABLE
-        true
-#else
-        false
-#endif
-    }},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::IS_ALLOWED_TELEPHONY_SMS, {PolicyName::POLICY_TELEPHONY_SMS_POLICY,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_TELEPHONY), true, IPlugin::ApiType::PUBLIC, true}},
@@ -732,7 +732,15 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
     {EdmInterfaceCode::ALLOWED_ODD_BURN_USB_DEVICES_FOR_ACCOUNT,
         {PolicyName::POLICY_ALLOWED_ODD_BURN_USB_DEVICES_FOR_ACCOUNT,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(
-        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB), true, IPlugin::ApiType::PUBLIC, true}},
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB), true, IPlugin::ApiType::PUBLIC,
+#ifdef FEATURE_PC_ONLY
+        true
+#else
+        false
+#endif
+    }},
+    {EdmInterfaceCode::PAD_MODE, {PolicyName::POLICY_PAD_MODE,
+        PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOW_SAFE_MODE, {PolicyName::POLICY_DISALLOW_SAFE_MODE,
         PolicyDataType::BOOL, PermissionConfig::RestrictionPermission(), true, IPlugin::ApiType::PUBLIC, true}},
     {EdmInterfaceCode::DISALLOWED_UNINSTALL_APPS, {PolicyName::POLICY_DISALLOWED_UNINSTALL_APPS,
@@ -747,6 +755,12 @@ static const PolicyQueryConfigEntry CONFIG_TABLE[] = {
     {EdmInterfaceCode::DISALLOWED_RUNNING_APPS, {PolicyName::POLICY_DISALLOWED_RUNNING_APPS,
         PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
         EdmPermission::PERMISSION_ENTERPRISE_MANAGE_VIRTUAL), true, IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::ALLOWED_ODD_BURN_APPS, {PolicyName::POLICY_ALLOWED_ODD_BURN_APPS,
+        PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION), true, IPlugin::ApiType::PUBLIC, true}},
+    {EdmInterfaceCode::ALLOWED_ODD_ERASE_APPS, {PolicyName::POLICY_ALLOWED_ODD_ERASE_APPS,
+        PolicyDataType::ARRAY_STRING, PermissionConfig::SpecificPermission(
+        EdmPermission::PERMISSION_ENTERPRISE_MANAGE_APPLICATION), true, IPlugin::ApiType::PUBLIC, true}},
     {static_cast<uint32_t>(EdmInterfaceCode::POLICY_CODE_END +
         EdmConstants::PolicyCode::HIDE_LAUNCHER_ICON), {PolicyName::POLICY_HIDE_LAUNCHER_ICON,
         PolicyDataType::CUSTOM, PermissionConfig::SpecificPermission(

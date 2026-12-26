@@ -47,19 +47,33 @@ ErrCode PolicyManager::GetPolicy(const std::string &adminName, const std::string
     return userPolicyMgr->GetPolicy(adminName, policyName, policyValue);
 }
 
-void PolicyManager::Init(std::vector<int32_t> userIds)
+void PolicyManager::Init()
 {
     std::lock_guard<std::recursive_mutex> lock(mutex_);
+    std::vector<int32_t> userIds;
+    auto devicePolicies = DevicePoliciesStorageRdb::GetInstance();
+    if (devicePolicies == nullptr) {
+        EDMLOGW("PolicyManager::Init get rdbStore failed.");
+        return;
+    }
+    devicePolicies->QueryAllUserId(userIds);
+    EDMLOGI("InitAllPolices userIds size %{public}zu", userIds.size());
     for (auto userId : userIds) {
-        EDMLOGI("PolicyManager::Init");
         if (userId == EdmConstants::DEFAULT_USER_ID) {
             defaultPolicyMgr_ = std::make_shared<UserPolicyManager>(userId);
             defaultPolicyMgr_->Init();
-        } else {
-            std::shared_ptr<UserPolicyManager> userPolicyMgr = std::make_shared<UserPolicyManager>(userId);
-            userPolicyMgr->Init();
-            policyMgrMap_.insert(std::make_pair(userId, userPolicyMgr));
+            continue;
         }
+        auto iter = policyMgrMap_.find(userId);
+        if (iter != policyMgrMap_.end()) {
+            // Reload the cached manager too: it may have been initialized while the database
+            // was unavailable, so its in-memory policy data is empty (issue #2020).
+            iter->second->Init();
+            continue;
+        }
+        std::shared_ptr<UserPolicyManager> userPolicyMgr = std::make_shared<UserPolicyManager>(userId);
+        userPolicyMgr->Init();
+        policyMgrMap_.insert(std::make_pair(userId, userPolicyMgr));
     }
     return;
 }

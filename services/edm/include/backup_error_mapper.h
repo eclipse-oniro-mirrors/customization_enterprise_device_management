@@ -31,6 +31,8 @@ public:
     static uint32_t PassThroughApCode(int32_t apCode);
 
     static std::string GetErrorMessage(uint32_t resultCode);
+
+    static bool IsCalledByBackupRestoreFramework();
 };
 
 } // namespace EDM

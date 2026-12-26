@@ -25,6 +25,8 @@ enum class SwitchKey {
     BLUETOOTH = 1,
     WIFI = 2,
     NFC = 3,
+    HOTSPOT = 4,
+    END = 5,
 };
  
 enum class SwitchStatus {

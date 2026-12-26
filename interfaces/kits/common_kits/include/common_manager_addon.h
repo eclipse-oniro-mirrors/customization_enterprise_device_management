@@ -39,6 +39,7 @@ private:
     static void CreateManagedFeatureObjectNext(napi_env env, napi_value value);
     static napi_value IsFeatureSupported(napi_env env, napi_callback_info info);
     static void CreateQueryPolicyObject(napi_env env, napi_value value);
+    static void CreateNetworkInterfaceStateObject(napi_env env, napi_value value);
     static void CreateSlotTypeObject(napi_env env, napi_value value);
 };
 } // namespace EDM

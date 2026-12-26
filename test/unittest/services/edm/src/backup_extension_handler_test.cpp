@@ -20,9 +20,13 @@
 
 #include <string>
 
+#include "admin_container.h"
 #include "admin_manager.h"
 #include "cJSON.h"
+#include "admin_backup_data_codec.h"
+#include "edm_constants.h"
 #include "edm_errors.h"
+#include "ent_info.h"
 #include "message_parcel.h"
 #include "utils.h"
 
@@ -128,8 +132,32 @@ HWTEST_F(BackupExtensionHandlerTest, CollectBackupAdmins_001, TestSize.Level1)
     BackupPayload payload;
     payload.version = 0;
     BackupExtensionHandler::GetInstance()->CollectBackupAdmins(payload);
-    ASSERT_EQ(payload.version, 1);
+    ASSERT_EQ(payload.version, CURRENT_BACKUP_PAYLOAD_VERSION);
     ASSERT_TRUE(payload.admins.empty());
+}
+
+/**
+ * @tc.name: OnBackup_DebugAdminSkipped_001
+ * @tc.desc: OnBackup excludes admins activated by hdc (isDebug=true) from the backup admins.
+ * @tc.type: FUNC
+ */
+HWTEST_F(BackupExtensionHandlerTest, OnBackup_DebugAdminSkipped_001, TestSize.Level1)
+{
+    EntInfo entInfo("test", "test");
+    AdminInfo adminInfo = { .packageName_ = "com.test.debug.admin", .className_ = "DebugAdminExtAbility",
+        .entInfo_ = entInfo, .permission_ = {}, .adminType_ = AdminType::NORMAL, .isDebug_ = true };
+    AdminContainer::GetInstance()->SetAdminByUserId(EdmConstants::DEFAULT_USER_ID, adminInfo);
+
+    BackupPayload payload;
+    payload.version = 0;
+    BackupExtensionHandler::GetInstance()->CollectBackupAdmins(payload);
+    AdminContainer::GetInstance()->DeleteAdmin("com.test.debug.admin", EdmConstants::DEFAULT_USER_ID);
+
+    ASSERT_EQ(payload.version, CURRENT_BACKUP_PAYLOAD_VERSION);
+    // isDebug=true 的 admin 不参与备份
+    for (const auto &item : payload.admins) {
+        ASSERT_NE(item.bundleName, "com.test.debug.admin");
+    }
 }
 
 } // namespace EDM

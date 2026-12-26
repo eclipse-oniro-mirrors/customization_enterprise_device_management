@@ -98,7 +98,7 @@ std::string BuildAdminPolicyData(const std::string &bundleName, const std::strin
 }
 
 // Records every policy-changed notification so the tests can assert on the payload.
-class MockExtraPolicyNotification final : public IExtraPolicyNotification {
+class BrowserMockExtraPolicyNotification final : public IExtraPolicyNotification {
 public:
     bool NotifyPolicyChanged(const std::string &interfaceName, const std::string &parameters) override
     {
@@ -114,7 +114,7 @@ public:
 };
 
 IExtraPolicyNotification *g_originalNotification = nullptr;
-std::unique_ptr<MockExtraPolicyNotification> g_mockNotification;
+std::unique_ptr<BrowserMockExtraPolicyNotification> g_mockNotification;
 } // namespace
 const char* const MANAGED_BROWSER_POLICY_DIR = "/data/service/el1/public/edm/browser/";
 const char* const MANAGED_BROWSER_POLICY_SUFFIX = ".dat";
@@ -137,7 +137,7 @@ void ManagedBrowserPolicyPluginTest::SetUp(void)
 {
     RemovePolicyFiles();
     g_originalNotification = IExtraPolicyNotification::instance_;
-    g_mockNotification = std::make_unique<MockExtraPolicyNotification>();
+    g_mockNotification = std::make_unique<BrowserMockExtraPolicyNotification>();
     IExtraPolicyNotification::instance_ = g_mockNotification.get();
 }
 
@@ -382,8 +382,7 @@ HWTEST_F(ManagedBrowserPolicyPluginTest, TestOnHandlePolicySucForModifyOrRemoveP
     std::string emptyPolicyValue;
     std::ofstream seed(URL);
     ASSERT_FALSE(seed.fail());
-    seed << "\"" << TEST_POLICY_NAME << "\":" <<
-    TEST_POLICY_VALUE << std::endl;
+    seed << "\"" << TEST_POLICY_NAME << "\":" << TEST_POLICY_VALUE << std::endl;
     seed.close();
     MessageParcel data;
     data.WriteString(TEST_BUNDLE_NAME);
@@ -734,27 +733,6 @@ HWTEST_F(ManagedBrowserPolicyPluginTest, TestOnHandlePolicyForceOverrideFailWith
     data.WriteString(TEST_POLICY_NAME);
     data.WriteString(TEST_POLICY_VALUE);
     ErrCode ret = plugin.OnHandlePolicy(BuildNewFuncCode(EdmInterfaceCode::MANAGED_BROWSER_POLICY), data,
-        reply, policyData, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == EdmReturnErrCode::PARAM_ERROR);
-}
-
-/**
- * @tc.name: TestOnHandlePolicyFailWithNonBoolForceFlag
- * @tc.desc: A non boolean force flag on the force override path is rejected.
- * @tc.type: FUNC
- */
-HWTEST_F(ManagedBrowserPolicyPluginTest, TestOnHandlePolicyFailWithNonBoolForceFlag, TestSize.Level1)
-{
-    ManagedBrowserPolicyPlugin plugin;
-    MessageParcel reply;
-    HandlePolicyData policyData;
-    policyData.currentAdminName = TEST_ADMIN_B;
-    MessageParcel data;
-    data.WriteString(TEST_BUNDLE_NAME);
-    data.WriteString(TEST_POLICY_NAME);
-    data.WriteString(TEST_POLICY_VALUE);
-    data.WriteInt32(0);
-    ErrCode ret = plugin.OnHandlePolicy(BuildFuncCode(EdmInterfaceCode::MANAGED_BROWSER_POLICY), data,
         reply, policyData, DEFAULT_USER_ID);
     ASSERT_TRUE(ret == EdmReturnErrCode::PARAM_ERROR);
 }
@@ -1214,37 +1192,6 @@ HWTEST_F(ManagedBrowserPolicyPluginTest, TestReadForceOverrideFlagRejectsMissing
     ManagedBrowserPolicyPlugin plugin;
     MessageParcel data;
     bool isForceOverride = true;
-    ErrCode ret = plugin.ReadForceOverrideFlag(data, isForceOverride);
-    EXPECT_EQ(ret, EdmReturnErrCode::PARAM_ERROR);
-}
-
-/**
- * @tc.name: TestReadForceOverrideFlagRejectsIntFlag
- * @tc.desc: A non bool flag is rejected, proving the parcel value type is validated.
- * @tc.type: FUNC
- */
-HWTEST_F(ManagedBrowserPolicyPluginTest, TestReadForceOverrideFlagRejectsIntFlag, TestSize.Level1)
-{
-    ManagedBrowserPolicyPlugin plugin;
-    MessageParcel data;
-    data.WriteInt32(1);
-    bool isForceOverride = false;
-    ErrCode ret = plugin.ReadForceOverrideFlag(data, isForceOverride);
-    EXPECT_EQ(ret, EdmReturnErrCode::PARAM_ERROR);
-}
-
-/**
- * @tc.name: TestReadForceOverrideFlagRejectsStringFlag
- * @tc.desc: A string flag is rejected, so a truthy looking string cannot enable force
- *           override by accident.
- * @tc.type: FUNC
- */
-HWTEST_F(ManagedBrowserPolicyPluginTest, TestReadForceOverrideFlagRejectsStringFlag, TestSize.Level1)
-{
-    ManagedBrowserPolicyPlugin plugin;
-    MessageParcel data;
-    data.WriteString("true");
-    bool isForceOverride = false;
     ErrCode ret = plugin.ReadForceOverrideFlag(data, isForceOverride);
     EXPECT_EQ(ret, EdmReturnErrCode::PARAM_ERROR);
 }

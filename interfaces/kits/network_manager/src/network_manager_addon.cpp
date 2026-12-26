@@ -2032,9 +2032,6 @@ napi_value NetworkManagerAddon::SetNetworkInterfaceState(napi_env env, napi_call
     addonData->errcodeType = ErrcodeType::NUMBER;
     if (JsObjectToDataNew(env, info, addonMethodSign, addonData) == nullptr) {
         delete addonData;
-        napi_value error = nullptr;
-        napi_get_and_clear_last_exception(env, &error);
-        napi_throw(env, CreateError(env, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED, ErrcodeType::NUMBER));
         return nullptr;
     }
     return HandleAsyncWork(env, addonData, "SetNetworkInterfaceState",
@@ -2073,9 +2070,6 @@ napi_value NetworkManagerAddon::GetNetworkInterfaceState(napi_env env, napi_call
     addonData->errcodeType = ErrcodeType::NUMBER;
     if (JsObjectToDataNew(env, info, addonMethodSign, addonData) == nullptr) {
         delete addonData;
-        napi_value error = nullptr;
-        napi_get_and_clear_last_exception(env, &error);
-        napi_throw(env, CreateError(env, EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED, ErrcodeType::NUMBER));
         return nullptr;
     }
     return HandleAsyncWork(env, addonData, "GetNetworkInterfaceState",

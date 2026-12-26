@@ -16,6 +16,8 @@
 #include "plugin_manager_test.h"
 #include <ipc_skeleton.h>
 #include <iservice_registry.h>
+#include <unordered_map>
+#include "device_policies_storage_rdb.h"
 #include "edm_ipc_interface_code.h"
 #include "func_code_utils.h"
 #define private public
@@ -32,6 +34,8 @@ namespace OHOS {
 namespace EDM {
 namespace TEST {
 constexpr uint32_t INVAILD_PLUGIN_CODE = 10000;
+// The UpdateDevicePolicy tests persist policy rows for this user id.
+constexpr int32_t TEST_POLICY_USER_ID = 0;
 
 void PluginManagerTest::SetUp()
 {
@@ -50,6 +54,24 @@ void PluginManagerTest::TearDown()
     for (const char *name : {"TestPlugin",
         "TestExtensionPlugin", "TestPluginWithAdminName"}) {
         pluginManager->pluginsName_.erase(name);
+    }
+    // The UpdateDevicePolicy tests persist policy rows of TEST_POLICY_USER_ID through the
+    // real PolicyManager; delete them so later test modules start from a clean database.
+    auto devicePolicies = DevicePoliciesStorageRdb::GetInstance();
+    if (devicePolicies != nullptr) {
+        std::unordered_map<std::string, PolicyItemsMap> adminPolicies;
+        std::unordered_map<std::string, AdminValueItemsMap> policyAdmins;
+        devicePolicies->QueryAdminPolicy(TEST_POLICY_USER_ID, adminPolicies, policyAdmins);
+        for (const auto &admin : adminPolicies) {
+            for (const auto &policy : admin.second) {
+                devicePolicies->DeleteAdminPolicy(TEST_POLICY_USER_ID, admin.first, policy.first);
+            }
+        }
+        PolicyItemsMap combinedPolicies;
+        devicePolicies->QueryCombinedPolicy(TEST_POLICY_USER_ID, combinedPolicies);
+        for (const auto &policy : combinedPolicies) {
+            devicePolicies->DeleteCombinedPolicy(TEST_POLICY_USER_ID, policy.first);
+        }
     }
     PluginManager::GetInstance().reset();
 }

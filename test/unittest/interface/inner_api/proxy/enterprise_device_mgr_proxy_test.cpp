@@ -87,7 +87,7 @@ HWTEST_F(EnterpriseDeviceMgrProxyTest, TestEnableAdminSuc, TestSize.Level0)
     admin.SetBundleName("com.edm.test.demo");
     admin.SetAbilityName("com.edm.test.demo.Ability");
     EntInfo entInfo("test", "this is test");
-    EXPECT_CALL(*object_, EnableAdmin(_, _, _, _, _))
+    EXPECT_CALL(*object_, EnableAdmin(_, _, _, _, _, A<const std::unordered_map<std::string, std::string> &>()))
         .Times(1)
         .WillOnce(Return(ERR_OK));
     ErrCode errVal = enterpriseDeviceMgrProxyTest->EnableAdmin(admin, entInfo, AdminType::NORMAL, DEFAULT_USERID);
@@ -105,7 +105,7 @@ HWTEST_F(EnterpriseDeviceMgrProxyTest, TestEnableAdminFail, TestSize.Level1)
     admin.SetBundleName("com.edm.test.demo");
     admin.SetAbilityName("com.edm.test.demo.Ability");
     EntInfo entInfo("test", "this is test");
-    EXPECT_CALL(*object_, EnableAdmin(_, _, _, _, _))
+    EXPECT_CALL(*object_, EnableAdmin(_, _, _, _, _, A<const std::unordered_map<std::string, std::string> &>()))
         .Times(1)
         .WillOnce(Return(EdmReturnErrCode::SYSTEM_ABNORMALLY));
     ErrCode errVal = enterpriseDeviceMgrProxyTest->EnableAdmin(admin, entInfo, AdminType::NORMAL, DEFAULT_USERID);
@@ -1045,6 +1045,20 @@ HWTEST_F(EnterpriseDeviceMgrProxyTest, TestUnsubscribeNotificationEventWithEdmDi
 }
 
 /**
+ * @tc.name: TestUnsubscribeNotificationEventServiceUnavailable
+ * @tc.desc: Test UnsubscribeNotificationEvent returns EXECUTE_TIME_OUT when the remote service is unavailable.
+ * @tc.type: FUNC
+ */
+HWTEST_F(EnterpriseDeviceMgrProxyTest, TestUnsubscribeNotificationEventServiceUnavailable, TestSize.Level1)
+{
+    edmSysManager_->SetSystemAbilityUnavailable(ENTERPRISE_DEVICE_MANAGER_SA_ID, true);
+    EXPECT_CALL(*object_, UnsubscribeNotificationEvent()).Times(0);
+    ErrCode errVal = enterpriseDeviceMgrProxyTest->UnsubscribeNotificationEvent();
+    edmSysManager_->SetSystemAbilityUnavailable(ENTERPRISE_DEVICE_MANAGER_SA_ID, false);
+    EXPECT_EQ(errVal, EdmReturnErrCode::EXECUTE_TIME_OUT);
+}
+
+/**
  * @tc.name: TestAuthorizeAdminEdmDisable
  * @tc.desc: Test AuthorizeAdmin without enable edm service func.
  * @tc.type: FUNC
@@ -1118,7 +1132,7 @@ HWTEST_F(EnterpriseDeviceMgrProxyTest, TestDisableAdmin, TestSize.Level1)
     admin.SetAbilityName("com.edm.test.demo.Ability");
     EntInfo entInfo("test", "this is test");
 
-    EXPECT_CALL(*object_, EnableAdmin(_, _, _, _, _))
+    EXPECT_CALL(*object_, EnableAdmin(_, _, _, _, _, A<const std::unordered_map<std::string, std::string> &>()))
         .Times(1)
         .WillOnce(Return(ERR_PROXY_SENDREQUEST_FAIL));
     ErrCode errVal = enterpriseDeviceMgrProxyTest->EnableAdmin(admin, entInfo, AdminType::NORMAL, DEFAULT_USERID);
@@ -1171,7 +1185,7 @@ HWTEST_F(EnterpriseDeviceMgrProxyTest, TestDisableSuperAdmin, TestSize.Level1)
     admin.SetAbilityName("com.edm.test.demo.Ability");
     EntInfo entInfo("test", "this is test");
 
-    EXPECT_CALL(*object_, EnableAdmin(_, _, _, _, _))
+    EXPECT_CALL(*object_, EnableAdmin(_, _, _, _, _, A<const std::unordered_map<std::string, std::string> &>()))
         .Times(1)
         .WillOnce(Return(ERR_PROXY_SENDREQUEST_FAIL));
     ErrCode errVal = enterpriseDeviceMgrProxyTest->EnableAdmin(admin, entInfo, AdminType::ENT, DEFAULT_USERID);
@@ -1756,7 +1770,8 @@ HWTEST_F(EnterpriseDeviceMgrProxyTest, TestEnableAdminWithEnableSource, TestSize
     admin.SetBundleName("com.edm.test.demo");
     admin.SetAbilityName("com.edm.test.demo.Ability");
     EntInfo entInfo("test", "this is test");
-    EXPECT_CALL(*object_, EnableAdmin(_, _, _, _, EnableSource::SELF))
+    EXPECT_CALL(*object_, EnableAdmin(_, _, _, _, EnableSource::SELF,
+        A<const std::unordered_map<std::string, std::string> &>()))
         .Times(1)
         .WillOnce(Return(ERR_OK));
     ErrCode errVal = enterpriseDeviceMgrProxyTest->EnableAdmin(admin, entInfo, AdminType::NORMAL,
@@ -1775,7 +1790,8 @@ HWTEST_F(EnterpriseDeviceMgrProxyTest, TestEnableAdminWithEnableSourceDefault, T
     admin.SetBundleName("com.edm.test.demo");
     admin.SetAbilityName("com.edm.test.demo.Ability");
     EntInfo entInfo("test", "this is test");
-    EXPECT_CALL(*object_, EnableAdmin(_, _, _, _, EnableSource::DEPLOY))
+    EXPECT_CALL(*object_, EnableAdmin(_, _, _, _, EnableSource::DEPLOY,
+        A<const std::unordered_map<std::string, std::string> &>()))
         .Times(1)
         .WillOnce(Return(ERR_OK));
     ErrCode errVal = enterpriseDeviceMgrProxyTest->EnableAdmin(admin, entInfo, AdminType::NORMAL, DEFAULT_USERID);
@@ -1940,7 +1956,7 @@ HWTEST_F(EnterpriseDeviceMgrProxyTest, TestUninstallSelfServiceUnavailable, Test
     EXPECT_CALL(*object_, UninstallSelf()).Times(0);
     ErrCode errVal = enterpriseDeviceMgrProxyTest->UninstallSelf();
     edmSysManager_->SetSystemAbilityUnavailable(ENTERPRISE_DEVICE_MANAGER_SA_ID, false);
-    EXPECT_EQ(errVal, EdmReturnErrCode::SYSTEM_ABNORMALLY);
+    EXPECT_EQ(errVal, EdmReturnErrCode::EXECUTE_TIME_OUT);
 }
 
 /**

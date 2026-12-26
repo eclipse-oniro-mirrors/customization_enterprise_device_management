@@ -27,10 +27,6 @@
 
 namespace OHOS {
 namespace EDM {
-namespace {
-constexpr int32_t INTERFACE_STATE_UP = 0;
-constexpr int32_t INTERFACE_STATE_DOWN = 1;
-} // namespace
 
 const bool REGISTER_RESULT =
     IPluginManager::GetInstance()->AddPlugin(std::make_shared<NetworkInterfaceStatePlugin>());
@@ -54,15 +50,20 @@ ErrCode NetworkInterfaceStatePlugin::OnHandlePolicy(std::uint32_t funcCode, Mess
         EDMLOGE("NetworkInterfaceStatePlugin: read interface name failed.");
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
-    int32_t state = INTERFACE_STATE_UP;
-    if (!data.ReadInt32(state) || (state != INTERFACE_STATE_UP && state != INTERFACE_STATE_DOWN)) {
+    int32_t stateValue = 0;
+    if (!data.ReadInt32(stateValue)) {
+        EDMLOGE("NetworkInterfaceStatePlugin: read interface state failed.");
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
+    if (stateValue != static_cast<int32_t>(NetworkInterfaceState::UP) &&
+        stateValue != static_cast<int32_t>(NetworkInterfaceState::DOWN)) {
         EDMLOGE("NetworkInterfaceStatePlugin: invalid interface state.");
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
-    int32_t ret = SetInterfaceState(ifaceName, state);
+    int32_t ret = SetInterfaceState(ifaceName, static_cast<NetworkInterfaceState>(stateValue));
     if (ret != ERR_OK) {
         EDMLOGE("NetworkInterfaceStatePlugin: set state failed, iface=%{public}s, state=%{public}d, ret=%{public}d",
-            ifaceName.c_str(), state, ret);
+            ifaceName.c_str(), stateValue, ret);
         return ret;
     }
     return ERR_OK;
@@ -78,20 +79,20 @@ ErrCode NetworkInterfaceStatePlugin::OnGetPolicy(std::string &policyData, Messag
         reply.WriteInt32(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
-    int32_t state = INTERFACE_STATE_UP;
+    NetworkInterfaceState state = NetworkInterfaceState::UP;
     int32_t ret = GetInterfaceState(ifaceName, state);
     if (ret != ERR_OK) {
         reply.WriteInt32(ret);
         return ret;
     }
     reply.WriteInt32(ERR_OK);
-    reply.WriteInt32(state);
+    reply.WriteInt32(static_cast<int32_t>(state));
     return ERR_OK;
 }
 
-int32_t NetworkInterfaceStatePlugin::SetInterfaceState(const std::string &ifaceName, int32_t state)
+int32_t NetworkInterfaceStatePlugin::SetInterfaceState(const std::string &ifaceName, NetworkInterfaceState state)
 {
-    int32_t currentState = INTERFACE_STATE_UP;
+    NetworkInterfaceState currentState = NetworkInterfaceState::UP;
     int32_t ret = GetInterfaceState(ifaceName, currentState);
     if (ret != ERR_OK) {
         EDMLOGE("NetworkInterfaceStatePlugin: interface %{public}s check failed, ret=%{public}d",
@@ -99,7 +100,7 @@ int32_t NetworkInterfaceStatePlugin::SetInterfaceState(const std::string &ifaceN
         return ret;
     }
     auto &netsysController = NetManagerStandard::NetsysController::GetInstance();
-    if (state == INTERFACE_STATE_DOWN) {
+    if (state == NetworkInterfaceState::DOWN) {
         ret = netsysController.SetInterfaceDown(ifaceName);
     } else {
         ret = netsysController.SetInterfaceUp(ifaceName);
@@ -110,7 +111,7 @@ int32_t NetworkInterfaceStatePlugin::SetInterfaceState(const std::string &ifaceN
     return ERR_OK;
 }
 
-int32_t NetworkInterfaceStatePlugin::GetInterfaceState(const std::string &ifaceName, int32_t &state)
+int32_t NetworkInterfaceStatePlugin::GetInterfaceState(const std::string &ifaceName, NetworkInterfaceState &state)
 {
     std::vector<NetManagerStandard::InterfaceAdminStatus> statusList;
     int32_t ret = NetManagerStandard::NetsysController::GetInstance().GetAllInterfaceStatus(statusList);
@@ -122,7 +123,7 @@ int32_t NetworkInterfaceStatePlugin::GetInterfaceState(const std::string &ifaceN
         if (status.ifName != ifaceName) {
             continue;
         }
-        state = (status.adminDown || !status.linkUp) ? INTERFACE_STATE_DOWN : INTERFACE_STATE_UP;
+        state = (status.adminDown || !status.linkUp) ? NetworkInterfaceState::DOWN : NetworkInterfaceState::UP;
         return ERR_OK;
     }
     EDMLOGE("NetworkInterfaceStatePlugin: interface %{public}s not found.", ifaceName.c_str());

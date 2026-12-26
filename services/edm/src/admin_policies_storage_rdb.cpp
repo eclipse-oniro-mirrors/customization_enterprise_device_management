@@ -49,7 +49,8 @@ bool AdminPoliciesStorageRdb::CreateAdminPoliciesTable()
         .append(EdmRdbFiledConst::FILED_IS_DEBUG + " INTEGER,")
         .append(EdmRdbFiledConst::FILED_ACCESSIBLE_POLICIES + " TEXT,")
         .append(EdmRdbFiledConst::FILED_RUNNING_MODE + " INTEGER,")
-        .append(EdmRdbFiledConst::FILED_ENABLE_SOURCE + " INTEGER DEFAULT 0);");
+        .append(EdmRdbFiledConst::FILED_ENABLE_SOURCE + " INTEGER DEFAULT 0,")
+        .append(EdmRdbFiledConst::FILED_KEEP_ALIVE + " INTEGER DEFAULT 0);");
     auto edmRdbDataManager = EdmRdbDataManager::GetInstance();
     if (edmRdbDataManager != nullptr) {
         return edmRdbDataManager->CreateTable(createTableSql);
@@ -144,6 +145,7 @@ NativeRdb::ValuesBucket AdminPoliciesStorageRdb::CreateInsertValuesBucket(int32_
     NativeRdb::ValuesBucket valuesBucket;
     valuesBucket.PutInt(EdmRdbFiledConst::FILED_RUNNING_MODE, static_cast<int>(admin.runningMode_));
     valuesBucket.PutInt(EdmRdbFiledConst::FILED_ENABLE_SOURCE, static_cast<int32_t>(admin.enableSource_));
+    valuesBucket.PutBool(EdmRdbFiledConst::FILED_KEEP_ALIVE, admin.keepAlive_);
     CreateUpdateValuesBucket(userId, admin, valuesBucket);
     valuesBucket.PutInt(EdmRdbFiledConst::FILED_USER_ID, userId);
     valuesBucket.PutString(EdmRdbFiledConst::FILED_PACKAGE_NAME, admin.packageName_);
@@ -237,6 +239,22 @@ bool AdminPoliciesStorageRdb::UpdateEntInfo(int32_t userId, const std::string &p
     valuesBucket.PutString(EdmRdbFiledConst::FILED_ENT_NAME, entInfo.enterpriseName);
     valuesBucket.PutString(EdmRdbFiledConst::FILED_ENT_DESC, entInfo.description);
 
+    NativeRdb::AbsRdbPredicates predicates(EdmRdbFiledConst::ADMIN_POLICIES_RDB_TABLE_NAME);
+    predicates.EqualTo(EdmRdbFiledConst::FILED_USER_ID, std::to_string(userId));
+    predicates.EqualTo(EdmRdbFiledConst::FILED_PACKAGE_NAME, packageName);
+    return edmRdbDataManager->Update(valuesBucket, predicates);
+}
+
+bool AdminPoliciesStorageRdb::UpdateKeepAlive(int32_t userId, const std::string &packageName, bool keepAlive)
+{
+    EDMLOGD("AdminPoliciesStorageRdb::UpdateKeepAlive.");
+    auto edmRdbDataManager = EdmRdbDataManager::GetInstance();
+    if (edmRdbDataManager == nullptr) {
+        EDMLOGE("AdminPoliciesStorageRdb::UpdateKeepAlive get edmRdbDataManager failed.");
+        return false;
+    }
+    NativeRdb::ValuesBucket valuesBucket;
+    valuesBucket.PutBool(EdmRdbFiledConst::FILED_KEEP_ALIVE, keepAlive);
     NativeRdb::AbsRdbPredicates predicates(EdmRdbFiledConst::ADMIN_POLICIES_RDB_TABLE_NAME);
     predicates.EqualTo(EdmRdbFiledConst::FILED_USER_ID, std::to_string(userId));
     predicates.EqualTo(EdmRdbFiledConst::FILED_PACKAGE_NAME, packageName);
@@ -384,6 +402,9 @@ void AdminPoliciesStorageRdb::SetAdminItems(std::shared_ptr<NativeRdb::ResultSet
     int32_t enableSource = 0;
     resultSet->GetInt(EdmRdbFiledConst::FILED_COLUMN_INDEX_THIRTEEN, enableSource);
     adminInfo.enableSource_ = static_cast<EnableSource>(enableSource);
+    int32_t keepAlive = 0;
+    resultSet->GetInt(EdmRdbFiledConst::FILED_COLUMN_INDEX_FOURTEEN, keepAlive);
+    adminInfo.keepAlive_ = keepAlive != 0;
 }
 
 void AdminPoliciesStorageRdb::SetManagedEventStr(std::shared_ptr<NativeRdb::ResultSet> resultSet,

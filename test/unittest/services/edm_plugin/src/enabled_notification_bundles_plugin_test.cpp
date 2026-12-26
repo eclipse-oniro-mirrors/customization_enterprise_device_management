@@ -51,7 +51,7 @@ protected:
     }
 };
 
-class NotificationConflictPolicyManager : public IPolicyManager {
+class EnabledConflictPolicyManager : public IPolicyManager {
 public:
     std::string allowedPolicy_;
     std::string enabledPolicy_;
@@ -387,7 +387,7 @@ HWTEST_F(EnabledNotificationBundlesPluginTest, OnAdminRemove_003, TestSize.Level
  */
 HWTEST_F(EnabledNotificationBundlesPluginTest, OnSetPolicy_Conflict_001, TestSize.Level1)
 {
-    NotificationConflictPolicyManager mgr;
+    EnabledConflictPolicyManager mgr;
     std::vector<AllowedNotificationBundlesType> allowedVec;
     AllowedNotificationBundlesType item;
     item.userId = ACCOUNT_ID;
@@ -413,7 +413,7 @@ HWTEST_F(EnabledNotificationBundlesPluginTest, OnSetPolicy_Conflict_001, TestSiz
  */
 HWTEST_F(EnabledNotificationBundlesPluginTest, OnSetPolicy_Conflict_002, TestSize.Level1)
 {
-    NotificationConflictPolicyManager mgr;
+    EnabledConflictPolicyManager mgr;
     std::vector<AllowedNotificationBundlesType> allowedVec;
     AllowedNotificationBundlesType item;
     item.userId = ACCOUNT_ID;
@@ -440,7 +440,7 @@ HWTEST_F(EnabledNotificationBundlesPluginTest, OnSetPolicy_Conflict_002, TestSiz
  */
 HWTEST_F(EnabledNotificationBundlesPluginTest, OnSetPolicy_Conflict_003, TestSize.Level1)
 {
-    NotificationConflictPolicyManager mgr;
+    EnabledConflictPolicyManager mgr;
     auto saved = IPolicyManager::policyManagerInstance_;
     IPolicyManager::policyManagerInstance_ = &mgr;
     EnabledNotificationBundlesPluginMock plugin;
@@ -460,7 +460,7 @@ HWTEST_F(EnabledNotificationBundlesPluginTest, OnSetPolicy_Conflict_003, TestSiz
  */
 HWTEST_F(EnabledNotificationBundlesPluginTest, OnSetPolicy_Conflict_004, TestSize.Level1)
 {
-    NotificationConflictPolicyManager mgr;
+    EnabledConflictPolicyManager mgr;
     std::vector<AllowedNotificationBundlesType> allowedVec;
     AllowedNotificationBundlesType item;
     item.userId = ACCOUNT_ID + 1;

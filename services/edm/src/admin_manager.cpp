@@ -24,6 +24,7 @@
 #include "directory_ex.h"
 #include "edm_constants.h"
 #include "edm_log.h"
+#include "policy_manager.h"
 
 namespace OHOS {
 namespace EDM {
@@ -54,7 +55,25 @@ AdminManager::~AdminManager()
 
 bool AdminManager::GetAdminByUserId(int32_t userId, std::vector<std::shared_ptr<Admin>> &userAdmin)
 {
-    return AdminContainer::GetInstance()->GetAdminCopyByUserId(userId, userAdmin);
+    if (AdminContainer::GetInstance()->GetAdminCopyByUserId(userId, userAdmin)) {
+        return true;
+    }
+    // Fallback double-check for issue #2020: an entirely empty cache is the signature of a
+    // failed startup database load (the load is all-or-nothing), so reload once from the
+    // database and retry before reporting no admins. Once any admin is cached, lookups for
+    // users without admins are answered from memory without touching the database.
+    if (AdminContainer::GetInstance()->IsAdminExist()) {
+        return false;
+    }
+    Init();
+    bool recovered = AdminContainer::GetInstance()->GetAdminCopyByUserId(userId, userAdmin);
+    if (recovered) {
+        EDMLOGI("GetAdminByUserId recovered admins of user %{public}d from database, reload policies.", userId);
+        // Admins and policies are loaded by the same failed startup; when admins are recovered
+        // the policy data in memory is stale too, so reload it as well (issue #2020).
+        PolicyManager::GetInstance()->Init();
+    }
+    return recovered;
 }
 
 void AdminManager::GetAdminBySubscribeEvent(ManagedEvent event,
@@ -73,7 +92,7 @@ ErrCode AdminManager::SetAdminValue(int32_t userId, const AdminInfo &adminItem)
     std::shared_ptr<Admin> getAdmin = GetAdminByPkgName(adminItem.packageName_, userId);
     if (getAdmin != nullptr) {
         return UpdateAdmin(userId, adminItem,
-            CLASS_NAME | ENTI_NFO | PERMISSION | ACCESSIBLE_POLICIES | RUNNING_MODE);
+            CLASS_NAME | ENTI_NFO | PERMISSION | ACCESSIBLE_POLICIES | RUNNING_MODE | KEEP_ALIVE);
     }
     auto adminPoliciesStorageRdb = AdminPoliciesStorageRdb::GetInstance();
     if (adminPoliciesStorageRdb == nullptr) {
@@ -145,6 +164,11 @@ ErrCode AdminManager::UpdateAdmin(int32_t userId, const AdminInfo &adminItem, ui
     }
     if (!adminPoliciesStorageRdb->UpdateAdmin(userId, adminItem)) {
         EDMLOGW("UpdateAdmin::update admin failed.");
+        return EdmReturnErrCode::SYSTEM_ABNORMALLY;
+    }
+    if ((code & KEEP_ALIVE) != 0 &&
+        !adminPoliciesStorageRdb->UpdateKeepAlive(userId, adminItem.packageName_, adminItem.keepAlive_)) {
+        EDMLOGW("UpdateAdmin::update keep alive failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     AdminContainer::GetInstance()->UpdateAdmin(userId, adminItem.packageName_, code, adminItem);
@@ -350,6 +374,20 @@ void AdminManager::GetAdminPackageNames(std::vector<std::string> &packageNames, 
     GetAdmins(admins, currentUserId);
     for (const auto &admin : admins) {
         packageNames.push_back(admin->adminInfo_.packageName_);
+    }
+}
+
+void AdminManager::GetKeepAliveByodAdmins(std::vector<std::pair<std::string, int32_t>> &admins)
+{
+    std::unordered_map<int32_t, std::vector<std::shared_ptr<Admin>>> allAdmins;
+    GetAllAdmins(allAdmins);
+    for (const auto &userAdmins : allAdmins) {
+        for (const auto &admin : userAdmins.second) {
+            if (admin != nullptr && admin->adminInfo_.adminType_ == AdminType::BYOD &&
+                admin->adminInfo_.keepAlive_) {
+                admins.emplace_back(admin->adminInfo_.packageName_, userAdmins.first);
+            }
+        }
     }
 }
 

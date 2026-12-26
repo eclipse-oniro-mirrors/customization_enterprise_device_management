@@ -74,6 +74,30 @@ HWTEST_F(IExtraPolicyNotificationTest, TestReportKeyEvent_EmptyKeyEvent, TestSiz
 }
 
 /**
+ * @tc.name: TestNotifyVirtualAppInstallResult
+ * @tc.desc: Test NotifyVirtualAppInstallResult func with the default base implementation,
+ *           covering success, failure with errMsg and over-length errMsg cases.
+ * @tc.type: FUNC
+ */
+HWTEST_F(IExtraPolicyNotificationTest, TestNotifyVirtualAppInstallResult, TestSize.Level1)
+{
+    auto iExtraPolicyNotification = IExtraPolicyNotification::GetInstance();
+    VirtualAppInstallResult installResult;
+    installResult.bundleName = "com.edm.test.virtual";
+    installResult.accountId = 100;
+    installResult.status = 0;
+    ErrCode res = iExtraPolicyNotification->NotifyVirtualAppInstallResult(TEST_ADMIN_NAME, 100, installResult);
+    ASSERT_TRUE(res == ERR_OK);
+    installResult.status = -1;
+    installResult.errMsg = "the virtual machine has not been started";
+    res = iExtraPolicyNotification->NotifyVirtualAppInstallResult("", 100, installResult);
+    ASSERT_TRUE(res == ERR_OK);
+    installResult.errMsg = std::string(EdmConstants::VIRTUAL_INSTALL_ERR_MSG_MAX_SIZE + 1, 'e');
+    res = iExtraPolicyNotification->NotifyVirtualAppInstallResult(TEST_ADMIN_NAME, 100, installResult);
+    ASSERT_TRUE(res == ERR_OK);
+}
+
+/**
  * @tc.name: TestNotifyPolicyChanged
  * @tc.desc: Test NotifyPolicyChanged func.
  * @tc.type: FUNC

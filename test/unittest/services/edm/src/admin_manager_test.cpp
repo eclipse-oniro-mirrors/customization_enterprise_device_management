@@ -15,7 +15,10 @@
 
 #define private public
 #include "admin_manager_test.h"
+#include "policy_manager.h"
+#include "user_policy_manager.h"
 #undef private
+#include <string>
 #include <vector>
 
 #include "admin_container.h"
@@ -780,6 +783,144 @@ HWTEST_F(AdminManagerTest, TestUpdateAdminWithEnableSource, TestSize.Level1)
 
     res = adminMgr_->DeleteAdmin("com.edm.test.update_source", DEFAULT_USER_ID, AdminType::NORMAL);
     ASSERT_TRUE(res == ERR_OK);
+}
+
+/**
+ * @tc.name: TestGetAdminByPkgNameReloadFromDatabase
+ * @tc.desc: Issue #2020: when the startup database load fails, the in-memory admin cache is
+ *           empty while the database still keeps the activated admin; querying the admin must
+ *           fall back to reloading from the database instead of reporting the admin inactive.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AdminManagerTest, TestGetAdminByPkgNameReloadFromDatabase, TestSize.Level1)
+{
+    std::vector<std::string> permissions = {"ohos.permission.EDM_TEST_PERMISSION"};
+    EntInfo entInfo;
+    entInfo.enterpriseName = "company";
+    entInfo.description = "technology company in wuhan";
+    AdminInfo adminInfo = {.packageName_ = "com.edm.test.reload.demo", .className_ = "reloadDemo",
+        .entInfo_ = entInfo, .permission_ = permissions, .adminType_ = AdminType::NORMAL,
+        .isDebug_ = false};
+    ErrCode res = adminMgr_->SetAdminValue(DEFAULT_USER_ID, adminInfo);
+    ASSERT_TRUE(res == ERR_OK);
+
+    // Simulate the issue scenario: the service startup database load failed, so the in-memory
+    // cache is empty while the database still keeps the activated admin.
+    adminMgr_->ClearAdmins();
+
+    std::shared_ptr<Admin> admin = adminMgr_->GetAdminByPkgName("com.edm.test.reload.demo", DEFAULT_USER_ID);
+    ASSERT_TRUE(admin != nullptr);
+    EXPECT_TRUE(admin->adminInfo_.adminType_ == AdminType::NORMAL);
+    EXPECT_TRUE(admin->adminInfo_.className_ == "reloadDemo");
+}
+
+/**
+ * @tc.name: TestGetAdminByPkgNameNotActivatedAfterReload
+ * @tc.desc: A package that is not activated in the database must still get nullptr after the
+ *           fallback database reload, so the reload does not fabricate activation info.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AdminManagerTest, TestGetAdminByPkgNameNotActivatedAfterReload, TestSize.Level1)
+{
+    std::vector<std::string> permissions = {"ohos.permission.EDM_TEST_PERMISSION"};
+    EntInfo entInfo;
+    entInfo.enterpriseName = "company";
+    entInfo.description = "technology company in wuhan";
+    AdminInfo adminInfo = {.packageName_ = "com.edm.test.reload.demo", .className_ = "reloadDemo",
+        .entInfo_ = entInfo, .permission_ = permissions, .adminType_ = AdminType::NORMAL,
+        .isDebug_ = false};
+    ErrCode res = adminMgr_->SetAdminValue(DEFAULT_USER_ID, adminInfo);
+    ASSERT_TRUE(res == ERR_OK);
+
+    adminMgr_->ClearAdmins();
+
+    std::shared_ptr<Admin> admin = adminMgr_->GetAdminByPkgName("com.edm.test.reload.never", DEFAULT_USER_ID);
+    ASSERT_TRUE(admin == nullptr);
+}
+
+/**
+ * @tc.name: TestSetAdminValueAfterMemoryLossNoDuplicate
+ * @tc.desc: After the in-memory cache is lost, enabling the same admin again must take the
+ *           update path (the fallback lookup finds the database row) instead of inserting a
+ *           duplicate database row.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AdminManagerTest, TestSetAdminValueAfterMemoryLossNoDuplicate, TestSize.Level1)
+{
+    std::vector<std::string> permissions = {"ohos.permission.EDM_TEST_PERMISSION"};
+    EntInfo entInfo;
+    entInfo.enterpriseName = "company";
+    entInfo.description = "technology company in wuhan";
+    AdminInfo adminInfo = {.packageName_ = "com.edm.test.reload.demo", .className_ = "reloadDemo",
+        .entInfo_ = entInfo, .permission_ = permissions, .adminType_ = AdminType::NORMAL,
+        .isDebug_ = false};
+    ErrCode res = adminMgr_->SetAdminValue(DEFAULT_USER_ID, adminInfo);
+    ASSERT_TRUE(res == ERR_OK);
+
+    adminMgr_->ClearAdmins();
+
+    res = adminMgr_->SetAdminValue(DEFAULT_USER_ID, adminInfo);
+    ASSERT_TRUE(res == ERR_OK);
+
+    auto adminPoliciesStorageRdb = AdminPoliciesStorageRdb::GetInstance();
+    ASSERT_TRUE(adminPoliciesStorageRdb != nullptr);
+    auto allAdmins = adminPoliciesStorageRdb->QueryAllAdmin();
+    ASSERT_TRUE(allAdmins.find(DEFAULT_USER_ID) != allAdmins.end());
+    size_t count = 0;
+    for (const auto &item : allAdmins[DEFAULT_USER_ID]) {
+        if (item.packageName_ == "com.edm.test.reload.demo") {
+            count++;
+        }
+    }
+    EXPECT_TRUE(count == 1);
+}
+
+/**
+ * @tc.name: TestGetAdminByPkgNameReloadPolicyRecovered
+ * @tc.desc: Issue #2020: when the fallback reload recovers an activated admin from the
+ *           database, the policy data loaded at the same failed startup must be reloaded too,
+ *           so policy queries after recovery return the database value.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AdminManagerTest, TestGetAdminByPkgNameReloadPolicyRecovered, TestSize.Level1)
+{
+    std::vector<std::string> permissions = {"ohos.permission.EDM_TEST_PERMISSION"};
+    EntInfo entInfo;
+    entInfo.enterpriseName = "company";
+    entInfo.description = "technology company in wuhan";
+    AdminInfo adminInfo = {.packageName_ = "com.edm.test.reload.demo", .className_ = "reloadDemo",
+        .entInfo_ = entInfo, .permission_ = permissions, .adminType_ = AdminType::NORMAL,
+        .isDebug_ = false};
+    ErrCode res = adminMgr_->SetAdminValue(DEFAULT_USER_ID, adminInfo);
+    ASSERT_TRUE(res == ERR_OK);
+
+    auto policyMgr = PolicyManager::GetInstance();
+    ASSERT_TRUE(policyMgr != nullptr);
+    ErrCode policyRes = policyMgr->SetPolicy("com.edm.test.reload.demo", "reload-test-policy",
+        "reload-policy-value", "reload-policy-value", DEFAULT_USER_ID);
+    ASSERT_TRUE(policyRes == ERR_OK);
+
+    // Simulate the startup load failure: the admin cache is empty and the policy manager was
+    // initialized while the database was unavailable, so its in-memory policies are empty too.
+    adminMgr_->ClearAdmins();
+    ASSERT_TRUE(policyMgr->defaultPolicyMgr_ != nullptr);
+    policyMgr->defaultPolicyMgr_->adminPolicies_.clear();
+
+    // The fallback must recover the admin and reload the policy data into memory.
+    std::shared_ptr<Admin> admin = adminMgr_->GetAdminByPkgName("com.edm.test.reload.demo", DEFAULT_USER_ID);
+    ASSERT_TRUE(admin != nullptr);
+
+    std::string policyValue;
+    ErrCode getRes = policyMgr->GetPolicy("com.edm.test.reload.demo", "reload-test-policy", policyValue,
+        DEFAULT_USER_ID);
+    ASSERT_TRUE(getRes == ERR_OK);
+    EXPECT_TRUE(policyValue == "reload-policy-value");
+
+    // Clean the policy rows written by this test: AdminManagerTest::TearDown only removes admin
+    // rows, and leftover policy rows break the policy count assertions of later test modules.
+    ErrCode cleanRes = policyMgr->SetPolicy("com.edm.test.reload.demo", "reload-test-policy", "", "",
+        DEFAULT_USER_ID);
+    ASSERT_TRUE(cleanRes == ERR_OK);
 }
 } // namespace TEST
 } // namespace EDM

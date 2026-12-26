@@ -23,7 +23,8 @@ import AdminType;
 import EnableSource;
 
 interface OHOS.EDM.IEnterpriseDeviceMgrIdl {
-    [ipccode 1] void EnableAdmin([in] ElementName admin, [in] EntInfo entInfo, [in] AdminType adminType, [in] int userId, [in] EnableSource enableSource);
+    [ipccode 1] void EnableAdmin([in] ElementName admin, [in] EntInfo entInfo, [in] AdminType adminType,
+        [in] int userId, [in] EnableSource enableSource, [in] Map<String, String> parameters);
     [ipccode 2] void DisableAdmin([in] ElementName admin, [in] int userId);
     [ipccode 4] void DisableSuperAdmin([in] String bundleName);
     [ipccode 5] void GetEnabledAdmin([in] AdminType adminType, [out] String[] enabledAdminList);

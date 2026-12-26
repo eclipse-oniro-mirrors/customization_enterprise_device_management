@@ -16,7 +16,9 @@
 #ifndef SERVICES_EDM_INCLUDE_RESTORE_EXTENSION_HANDLER_H
 #define SERVICES_EDM_INCLUDE_RESTORE_EXTENSION_HANDLER_H
 
+#include <memory>
 #include <string>
+#include <vector>
 
 #include "admin_backup_data_codec.h"
 #include "edm_errors.h"
@@ -24,6 +26,8 @@
 
 namespace OHOS {
 namespace EDM {
+
+class IEdmBundleManager;
 
 class RestoreExtensionHandler {
 public:
@@ -37,9 +41,14 @@ private:
 
     bool IsEnterpriseDevice();
     bool ValidateRestoreDevice(RestoreSummary &summary);
+    bool ValidateInputFd(int32_t fd, RestoreSummary &summary);
     bool ReadAndVerify(int32_t fd, std::vector<AdminBackupItem> &admins, RestoreSummary &summary);
+    void RestoreAllAdmins(const std::vector<AdminBackupItem> &admins, RestoreSummary &summary);
+    bool CheckDebugAdminSkip(const AdminBackupItem &item, RestoreItem &outResult);
     bool CheckExistingAdmin(const AdminBackupItem &item, RestoreItem &outResult);
     bool CheckCapacityConstraints(const AdminBackupItem &item, RestoreItem &outResult);
+    bool CheckEnterpriseMdmApp(const std::shared_ptr<IEdmBundleManager> &bundleMgr,
+        const AdminBackupItem &item, RestoreItem &outResult);
     RestoreItem RestoreOneAdmin(const AdminBackupItem &item);
     ErrCode EnableAdminFromBackup(const AdminBackupItem &item);
     void WriteResult(MessageParcel &reply, const RestoreSummary &summary);

@@ -16,6 +16,8 @@
 #include "disallow_parent_control_plugin.h"
 
 #include <algorithm>
+#include <vector>
+
 #include <system_ability_definition.h>
 
 #include "application_instance.h"
@@ -24,6 +26,7 @@
 #include "edm_event_data.h"
 #include "edm_ipc_interface_code.h"
 #include "edm_log.h"
+#include "edm_os_account_manager_impl.h"
 #include "edm_sys_manager.h"
 #include "iext_info_manager.h"
 #include "iplugin_manager.h"
@@ -89,10 +92,25 @@ ErrCode DisallowParentControlPlugin::SetOtherModulePolicy(bool data, int32_t use
         EDMLOGE("DisallowParentControlPlugin can not get iBundleMgr");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
-    ErrCode ret = iBundleMgr->SetApplicationEnabled(IExtInfoManager::parentControlBundleName, !data, userId);
-    if (FAILED(ret)) {
-        EDMLOGE("DisallowParentControlPlugin SetApplicationEnabled failed:%{public}d", ret);
-        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    if (data) {
+        ErrCode ret = iBundleMgr->SetApplicationEnabled(IExtInfoManager::parentControlBundleName, false, userId);
+        if (FAILED(ret)) {
+            EDMLOGE("DisallowParentControlPlugin SetApplicationEnabled failed:%{public}d", ret);
+            return EdmReturnErrCode::EXECUTE_TIME_OUT;
+        }
+        return ERR_OK;
+    }
+    std::vector<int32_t> ids;
+    ErrCode queryRet = std::make_shared<EdmOsAccountManagerImpl>()->QueryActiveOsAccountIds(ids);
+    if (FAILED(queryRet) || ids.empty()) {
+        EDMLOGE("DisallowParentControlPlugin SetOtherModulePolicy QueryActiveOsAccountIds failed");
+        ids.push_back(userId);
+    }
+    for (int32_t accountId : ids) {
+        ErrCode ret = iBundleMgr->SetApplicationEnabled(IExtInfoManager::parentControlBundleName, true, accountId);
+        if (FAILED(ret)) {
+            EDMLOGE("DisallowParentControlPlugin SetApplicationEnabled re-enable failed:%{public}d", ret);
+        }
     }
     return ERR_OK;
 }

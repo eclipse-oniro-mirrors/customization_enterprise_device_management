@@ -31,6 +31,7 @@ const std::string TEST_JSON_VALID = "[{\"key\":\"BLUETOOTH\",\"status\":\"OFF\"}
 const std::string TEST_JSON_MULTIPLE =
     "[{\"key\":\"BLUETOOTH\",\"status\":\"ON\"},{\"key\":\"WIFI\",\"status\":\"OFF\"}]";
 const std::string TEST_JSON_FORCE_ON = "[{\"key\":\"BLUETOOTH\",\"status\":\"FORCE_ON\"}]";
+const std::string TEST_JSON_HOTSPOT = "[{\"key\":\"HOTSPOT\",\"status\":\"ON\"}]";
 
 void SwitchParamSerializerTest::SetUpTestSuite(void)
 {
@@ -135,6 +136,22 @@ HWTEST_F(SwitchParamSerializerTest, TestDeserializeForceOn, TestSize.Level1)
 }
 
 /**
+ * @tc.name: TestDeserializeHotspot
+ * @tc.desc: Test SwitchParamSerializer::Deserialize with hotspot key
+ * @tc.type: FUNC
+ */
+HWTEST_F(SwitchParamSerializerTest, TestDeserializeHotspot, TestSize.Level1)
+{
+    auto serializer = SwitchParamSerializer::GetInstance();
+    std::vector<SwitchParam> config;
+    bool ret = serializer->Deserialize(TEST_JSON_HOTSPOT, config);
+    ASSERT_TRUE(ret);
+    ASSERT_EQ(config.size(), 1);
+    ASSERT_EQ(config[0].key, SwitchKey::HOTSPOT);
+    ASSERT_EQ(config[0].status, SwitchStatus::ON);
+}
+
+/**
  * @tc.name: TestSerializeSuccess
  * @tc.desc: Test SwitchParamSerializer::Serialize success
  * @tc.type: FUNC
@@ -176,10 +193,12 @@ HWTEST_F(SwitchParamSerializerTest, TestSerializeMultipleItems, TestSize.Level1)
     std::vector<SwitchParam> config;
     config.push_back({SwitchKey::BLUETOOTH, SwitchStatus::ON});
     config.push_back({SwitchKey::WIFI, SwitchStatus::OFF});
+    config.push_back({SwitchKey::HOTSPOT, SwitchStatus::ON});
     std::string jsonString;
     bool ret = serializer->Serialize(config, jsonString);
     ASSERT_TRUE(ret);
     ASSERT_FALSE(jsonString.empty());
+    ASSERT_TRUE(jsonString.find("HOTSPOT") != std::string::npos);
 }
 
 /**
@@ -240,6 +259,44 @@ HWTEST_F(SwitchParamSerializerTest, TestGetPolicyInvalidStatus, TestSize.Level1)
 }
 
 /**
+ * @tc.name: TestGetPolicyHotspot
+ * @tc.desc: Test SwitchParamSerializer::GetPolicy with hotspot key
+ * @tc.type: FUNC
+ */
+HWTEST_F(SwitchParamSerializerTest, TestGetPolicyHotspot, TestSize.Level1)
+{
+    auto serializer = SwitchParamSerializer::GetInstance();
+    MessageParcel data;
+    data.WriteInt32(static_cast<int32_t>(SwitchKey::HOTSPOT));
+    data.WriteInt32(static_cast<int32_t>(SwitchStatus::ON));
+    std::vector<SwitchParam> result;
+    bool ret = serializer->GetPolicy(data, result);
+    ASSERT_TRUE(ret);
+    ASSERT_EQ(result.size(), 1);
+    ASSERT_EQ(result[0].key, SwitchKey::HOTSPOT);
+    ASSERT_EQ(result[0].status, SwitchStatus::ON);
+}
+
+/**
+ * @tc.name: TestGetPolicyHotspotBoundary
+ * @tc.desc: Test SwitchParamSerializer::GetPolicy with key above hotspot boundary
+ * @tc.type: FUNC
+ */
+HWTEST_F(SwitchParamSerializerTest, TestGetPolicyHotspotBoundary, TestSize.Level1)
+{
+    auto serializer = SwitchParamSerializer::GetInstance();
+    MessageParcel data;
+    data.WriteInt32(static_cast<int32_t>(SwitchKey::END));
+    data.WriteInt32(static_cast<int32_t>(SwitchStatus::ON));
+    std::vector<SwitchParam> result;
+    bool ret = serializer->GetPolicy(data, result);
+    ASSERT_TRUE(ret);
+    ASSERT_EQ(result.size(), 1);
+    ASSERT_EQ(result[0].key, SwitchKey::UNKNOWN);
+    ASSERT_EQ(result[0].status, SwitchStatus::ON);
+}
+
+/**
  * @tc.name: TestMergePolicySuccess
  * @tc.desc: Test SwitchParamSerializer::MergePolicy success
  * @tc.type: FUNC
@@ -272,6 +329,7 @@ HWTEST_F(SwitchParamSerializerTest, TestSwitchKeyToString, TestSize.Level1)
     config.push_back({SwitchKey::BLUETOOTH, SwitchStatus::ON});
     config.push_back({SwitchKey::WIFI, SwitchStatus::ON});
     config.push_back({SwitchKey::NFC, SwitchStatus::ON});
+    config.push_back({SwitchKey::HOTSPOT, SwitchStatus::ON});
     config.push_back({SwitchKey::UNKNOWN, SwitchStatus::ON});
 
     std::string jsonString;
@@ -281,6 +339,7 @@ HWTEST_F(SwitchParamSerializerTest, TestSwitchKeyToString, TestSize.Level1)
     ASSERT_TRUE(jsonString.find("BLUETOOTH") != std::string::npos);
     ASSERT_TRUE(jsonString.find("WIFI") != std::string::npos);
     ASSERT_TRUE(jsonString.find("NFC") != std::string::npos);
+    ASSERT_TRUE(jsonString.find("HOTSPOT") != std::string::npos);
     ASSERT_TRUE(jsonString.find("UNKNOWN") != std::string::npos);
 }
 
@@ -318,15 +377,17 @@ HWTEST_F(SwitchParamSerializerTest, TestStringToSwitchKey, TestSize.Level1)
     std::string jsonString = "[{\"key\":\"NEARLINK\",\"status\":\"ON\"},"
         "{\"key\":\"BLUETOOTH\",\"status\":\"OFF\"},"
         "{\"key\":\"WIFI\",\"status\":\"ON\"},"
-        "{\"key\":\"NFC\",\"status\":\"OFF\"}]";
+        "{\"key\":\"NFC\",\"status\":\"OFF\"},"
+        "{\"key\":\"HOTSPOT\",\"status\":\"ON\"}]";
     std::vector<SwitchParam> config;
     bool ret = serializer->Deserialize(jsonString, config);
     ASSERT_TRUE(ret);
-    ASSERT_EQ(config.size(), 4);
+    ASSERT_EQ(config.size(), 5);
     ASSERT_EQ(config[0].key, SwitchKey::NEARLINK);
     ASSERT_EQ(config[1].key, SwitchKey::BLUETOOTH);
     ASSERT_EQ(config[2].key, SwitchKey::WIFI);
     ASSERT_EQ(config[3].key, SwitchKey::NFC);
+    ASSERT_EQ(config[4].key, SwitchKey::HOTSPOT);
 }
 
 /**

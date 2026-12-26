@@ -70,7 +70,13 @@ config("edm_fuzz_pc_only_config") {
 }
 
 config("edm_fuzz_phone_pad_only_config") {
-  if (enterprise_device_management_feature_phone_pad_only) {
+  # FEATURE_PC_ONLY and FEATURE_PHONE_PAD_ONLY are mutually exclusive, which is the same
+  # convention the edmservice target follows. Keeping both of them defined breaks the
+  # compilation of enterprise_device_mgr_ability.cpp, because NotifySensitivePolicyQuery is
+  # guarded by "#ifndef FEATURE_PC_ONLY" while its only caller is guarded by
+  # "#ifdef FEATURE_PHONE_PAD_ONLY", so the symbol would be referenced but never defined.
+  if (enterprise_device_management_feature_phone_pad_only &&
+      !enterprise_device_management_feature_pc_only) {
     defines = [ "FEATURE_PHONE_PAD_ONLY" ]
   }
 }
@@ -104,6 +110,7 @@ ohos_static_library("edmservice_fuzz_static") {
     "../../../services/edm/src/database/edm_rdb_open_callback.cpp",
     "../../../services/edm/src/delay_unload_manager.cpp",
     "../../../services/edm/src/device_policies_storage_rdb.cpp",
+    "../../../services/edm/src/disallowed_running_apps_install_recovery.cpp",
     "../../../services/edm/src/edm_bluetooth_manager_impl.cpp",
     "../../../services/edm/src/edm_timer_info.cpp",
     "../../../services/edm/src/edm_timer_manager.cpp",
@@ -147,6 +154,10 @@ ohos_static_library("edmservice_fuzz_static") {
     "../../../services/edm/src/query_policy/policy_query_config_table.cpp",
     "../../../services/edm/src/query_policy/policy_query_factory.cpp",
     "../../../services/edm/src/query_policy/query_bundle_stats_infos_query.cpp",
+    "../../../services/edm/src/query_policy/telephony_call_policy_query.cpp",
+    "../../../services/edm/src/query_policy/is_allowed_telephony_call_query.cpp",
+    "../../../services/edm/src/query_policy/telephony_sms_policy_query.cpp",
+    "../../../services/edm/src/query_policy/is_allowed_telephony_sms_query.cpp",
     "../../../services/edm/src/strategy/enhance_execute_strategy.cpp",
     "../../../services/edm/src/strategy/replace_execute_strategy.cpp",
     "../../../services/edm/src/strategy/single_execute_strategy.cpp",
@@ -170,7 +181,9 @@ ohos_static_library("edmservice_fuzz_static") {
   sources += [
     "../../../services/edm_plugin/src/bluetooth_manager/disallowed_bluetooth_protocols_plugin.cpp",
     "../../../services/edm_plugin/src/browser/managed_browser_policy_plugin.cpp",
+    "../../../services/edm_plugin/src/device_settings/set_key_code_plugin.cpp",
     "../../../services/edm_plugin/src/restrictions/disallowed_nearlink_protocols_plugin.cpp",
+    "../../../services/edm_plugin/src/security_manager/enterprise_reset_policy_plugin.cpp",
     "../../../services/edm_plugin/src/security_manager/set_watermark_image_plugin.cpp",
     "../../../services/edm_plugin/src/usb_manager/disallowed_usb_devices_plugin.cpp",
     "../../../services/edm_plugin/src/usb_manager/disallowed_usb_devices_plugin_base.cpp",
@@ -268,6 +281,8 @@ ohos_static_library("edmservice_fuzz_static") {
     defines += [ "EDM_SUPPORT_ALL_ENABLE" ]
     sources += [
       "../../../services/edm_plugin/src/application_manager/allowed_notification_bundles_plugin.cpp",
+      "../../../services/edm_plugin/src/application_manager/allowed_odd_burn_apps_plugin.cpp",
+      "../../../services/edm_plugin/src/application_manager/allowed_odd_erase_apps_plugin.cpp",
       "../../../services/edm_plugin/src/application_manager/clear_up_application_data_plugin.cpp",
       "../../../services/edm_plugin/src/application_manager/enabled_notification_bundles_plugin.cpp",
       "../../../services/edm_plugin/src/application_manager/manage_user_non_stop_apps_plugin.cpp",
@@ -292,6 +307,7 @@ ohos_static_library("edmservice_fuzz_static") {
       "../../../services/edm_plugin/src/device_settings/control_panel_quick_toggle_list_plugin.cpp",
       "../../../services/edm_plugin/src/device_settings/control_panel_restricted_plugin.cpp",
       "../../../services/edm_plugin/src/device_settings/control_panel_top_toggle_list_plugin.cpp",
+      "../../../services/edm_plugin/src/device_settings/power_mode_settings_plugin.cpp",
       "../../../services/edm_plugin/src/device_settings/power_policy_plugin.cpp",
       "../../../services/edm_plugin/src/device_settings/screen_off_time_plugin.cpp",
       "../../../services/edm_plugin/src/device_settings/set_device_name_plugin.cpp",
@@ -328,6 +344,7 @@ ohos_static_library("edmservice_fuzz_static") {
       "../../../services/edm_plugin/src/system_manager/allowed_printer_ip_addresses_util.cpp",
       "../../../services/edm_plugin/src/system_manager/local_hota_domain_plugin.cpp",
       "../../../services/edm_plugin/src/utils/allowed_app_distribution_types_utils.cpp",
+      "../../../services/edm_plugin/src/utils/battery_utils.cpp",
       "../../../services/edm_plugin/src/utils/permission_managed_state_serializer.cpp",
     ]
 
@@ -340,6 +357,8 @@ ohos_static_library("edmservice_fuzz_static") {
         "../../../services/edm_plugin/src/account_manager/add_os_account_plugin.cpp",
         "../../../services/edm_plugin/src/account_manager/disallow_add_local_account_plugin.cpp",
         "../../../services/edm_plugin/src/account_manager/disallow_add_os_account_by_user_plugin.cpp",
+        "../../../services/edm_plugin/src/restrictions/disallow_screen_record_for_account_plugin.cpp",
+        "../../../services/edm_plugin/src/restrictions/disallow_screen_shot_for_account_plugin.cpp",
       ]
       defines += [ "OS_ACCOUNT_EDM_ENABLE" ]
     }
@@ -351,8 +370,6 @@ ohos_static_library("edmservice_fuzz_static") {
       ]
       sources += [
         "../../../services/edm_plugin/src/restrictions/disable_sudo_plugin.cpp",
-        "../../../services/edm_plugin/src/restrictions/disallow_screen_record_for_account_plugin.cpp",
-        "../../../services/edm_plugin/src/restrictions/disallow_screen_shot_for_account_plugin.cpp",
         "../../../services/edm_plugin/src/restrictions/disallowed_device_sudo_plugin.cpp",
       ]
       defines += [ "SUDO_EDM_ENABLE" ]
@@ -388,6 +405,7 @@ ohos_static_library("edmservice_fuzz_static") {
         "../../../services/edm/src/query_policy/disallowed_wifi_list_query.cpp",
         "../../../services/edm_plugin/src/utils/wifi_device_config_serializer.cpp",
         "../../../services/edm_plugin/src/utils/wifi_policy_utils.cpp",
+        "../../../services/edm_plugin/src/device_settings/set_hotspot_password_plugin.cpp",
         "../../../services/edm_plugin/src/wifi_manager/allowed_hotspot_client_list_plugin.cpp",
         "../../../services/edm_plugin/src/wifi_manager/allowed_wifi_list_plugin.cpp",
         "../../../services/edm_plugin/src/wifi_manager/disallowed_wifi_list_plugin.cpp",
@@ -429,6 +447,7 @@ ohos_static_library("edmservice_fuzz_static") {
         "../../../services/edm_plugin/src/network_manager/get_ip_or_mac_address_plugin.cpp",
         "../../../services/edm_plugin/src/network_manager/global_proxy_plugin.cpp",
         "../../../services/edm_plugin/src/network_manager/iptables_rule_plugin.cpp",
+        "../../../services/edm_plugin/src/network_manager/network_interface_state_plugin.cpp",
         "../../../services/edm_plugin/src/restrictions/disallow_vpn_plugin.cpp",
         "../../../services/edm_plugin/src/restrictions/disallowed_airplane_mode_plugin.cpp",
         "../../../services/edm_plugin/src/utils/domain_filter_rule_serializer.cpp",
@@ -482,6 +501,7 @@ ohos_static_library("edmservice_fuzz_static") {
         "../../../services/edm/src/event_management/device_control_callback_stub.cpp",
         "../../../services/edm/src/event_management/usb_device_control_event_adapter.cpp",
         "../../../services/edm_plugin/src/restrictions/disable_usb_plugin.cpp",
+        "../../../services/edm_plugin/src/restrictions/disallow_usb_serial_plugin.cpp",
         "../../../services/edm_plugin/src/usb_manager/allowed_usb_devices_plugin.cpp",
         "../../../services/edm_plugin/src/usb_manager/external_storage_intercept_enable_plugin.cpp",
         "../../../services/edm_plugin/src/usb_manager/get_usb_serial_number_plugin.cpp",
@@ -496,8 +516,7 @@ ohos_static_library("edmservice_fuzz_static") {
       defines += [ "USB_SERVICE_EDM_ENABLE" ]
     }
 
-    if (drivers_interface_usb_edm_enable && usb_manager_edm_enable &&
-        enterprise_device_management_feature_pc_only) {
+    if (drivers_interface_usb_edm_enable && usb_manager_edm_enable) {
       external_deps += [ "usb_manager:usbsrv_client" ]
       sources += [
         "../../../services/edm/src/query_policy/allowed_odd_burn_usb_devices_query.cpp",
@@ -506,7 +525,9 @@ ohos_static_library("edmservice_fuzz_static") {
         "../../../services/edm_plugin/src/usb_manager/allowed_odd_burn_usb_devices_plugin.cpp",
         "../../../services/edm_plugin/src/usb_manager/allowed_odd_burn_usb_devices_for_account_plugin.cpp",
       ]
-      defines += [ "FEATURE_PC_ONLY" ]
+      if (enterprise_device_management_feature_pc_only) {
+        defines += [ "FEATURE_PC_ONLY" ]
+      }
     }
 
     if (drivers_interface_usb_edm_enable &&
@@ -616,7 +637,6 @@ ohos_static_library("edmservice_fuzz_static") {
 
     if (enterprise_device_management_feature_phone_pad_only) {
       sources += [
-        "../../../services/edm_plugin/src/device_settings/set_key_code_plugin.cpp",
         "../../../services/edm_plugin/src/restrictions/disallow_free_window_plugin.cpp",
         "../../../services/edm_plugin/src/restrictions/disallow_multi_window_dock_plugin.cpp",
         "../../../services/edm_plugin/src/restrictions/disallow_multi_window_plugin.cpp",
@@ -630,12 +650,17 @@ ohos_static_library("edmservice_fuzz_static") {
         "../../../services/edm_plugin/src/bundle_manager/install_local_enterprise_app_enabled_for_account_plugin.cpp",
         "../../../services/edm_plugin/src/bundle_manager/install_local_enterprise_app_enabled_plugin.cpp",
         "../../../services/edm_plugin/src/device_info/get_patch_info_plugin.cpp",
+        "../../../services/edm_plugin/src/device_settings/extended_screen_display_mode_plugin.cpp",
         "../../../services/edm_plugin/src/restrictions/disable_hdc_remote_plugin.cpp",
         "../../../services/edm_plugin/src/restrictions/disallowed_usb_storage_device_write_plugin.cpp",
         "../../../services/edm_plugin/src/security_manager/device_security_level_policy_plugin.cpp",
         "../../../services/edm_plugin/src/utils/install_local_enterprise_app_policy_utils.cpp",
       ]
       defines += [ "FEATURE_PC_ONLY" ]
+      external_deps += [
+        "graphic_2d:librender_service_base",
+        "window_manager:libdm",
+      ]
     }
 
     if (useriam_edm_enable && os_account_edm_enable &&

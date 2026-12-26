@@ -42,6 +42,16 @@ ErrCode GetUsbSerialNumberPlugin::OnGetPolicy(std::string &policyData, MessagePa
     EDMLOGI("GetUsbSerialNumberPlugin OnGetPolicy.");
     int32_t busNum = data.ReadInt32();
     int32_t devAddress = data.ReadInt32();
+    /*
+     * USB bus numbers start at 1 and a device address of 0 means "not yet enumerated", so neither
+     * can ever name an attached device. Reject them here instead of paying an IPC round trip; the
+     * reply carries the code before returning because callers read it back from the parcel.
+     */
+    if (busNum <= 0 || devAddress <= 0) {
+        EDMLOGE("GetUsbSerialNumberPlugin invalid busNum:%{public}d devAddress:%{public}d", busNum, devAddress);
+        reply.WriteInt32(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
     std::string serial;
     ErrCode ret = UsbPolicyUtils::GetUsbSerialNumber(busNum, devAddress, serial);
     reply.WriteInt32(ret);

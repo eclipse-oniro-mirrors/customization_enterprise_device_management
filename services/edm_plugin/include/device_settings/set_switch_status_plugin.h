@@ -29,9 +29,11 @@ public:
     ErrCode OnSetBluetoothStatus(SwitchStatus status);
     ErrCode OnSetWifiStatus(SwitchStatus status);
     ErrCode OnSetNFCStatus(SwitchStatus status);
+    ErrCode OnSetHotspotStatus(SwitchStatus status);
     ErrCode OnGetBluetoothStatus(SwitchStatus &status);
     ErrCode OnGetWifiStatus(SwitchStatus &status);
     ErrCode OnGetNFCStatus(SwitchStatus &status);
+    ErrCode OnGetHotspotStatus(SwitchStatus &status);
     ErrCode OnAdminRemove(const std::string &adminName, std::vector<SwitchParam> &data,
         std::vector<SwitchParam> &mergeData, int32_t userId);
 

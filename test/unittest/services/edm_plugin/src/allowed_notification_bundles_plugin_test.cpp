@@ -38,7 +38,7 @@ void AllowedNotificationBundlesPluginTest::TearDownTestSuite(void)
     std::cout << "now ut process is original ut env : " << Utils::IsOriginalUTEnv() << std::endl;
 }
 
-class NotificationConflictPolicyManager : public IPolicyManager {
+class AllowedConflictPolicyManager : public IPolicyManager {
 public:
     std::string enabledPolicy_;
     int32_t enabledUserId_ = 0;
@@ -336,7 +336,7 @@ HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnAdminRemove, TestSize.Level
  */
 HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnSetPolicyConflictWithEnabledCovered, TestSize.Level1)
 {
-    NotificationConflictPolicyManager mgr;
+    AllowedConflictPolicyManager mgr;
     mgr.enabledUserId_ = 100;
     std::vector<std::string> enabledVec = {"com.example.test"};
     ArrayStringSerializer::GetInstance()->Serialize(enabledVec, mgr.enabledPolicy_);
@@ -363,7 +363,7 @@ HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnSetPolicyConflictWithEnable
  */
 HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnSetPolicyConflictWithEnabledNotCovered, TestSize.Level1)
 {
-    NotificationConflictPolicyManager mgr;
+    AllowedConflictPolicyManager mgr;
     mgr.enabledUserId_ = 100;
     std::vector<std::string> enabledVec = {"com.example.other"};
     ArrayStringSerializer::GetInstance()->Serialize(enabledVec, mgr.enabledPolicy_);
@@ -389,7 +389,7 @@ HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnSetPolicyConflictWithEnable
  */
 HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnSetPolicyConflictWithEnabledUnset, TestSize.Level1)
 {
-    NotificationConflictPolicyManager mgr;
+    AllowedConflictPolicyManager mgr;
     auto saved = IPolicyManager::policyManagerInstance_;
     IPolicyManager::policyManagerInstance_ = &mgr;
     AllowedNotificationBundlesPlugin plugin;
@@ -412,7 +412,7 @@ HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnSetPolicyConflictWithEnable
  */
 HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictWithEnabledNotCovered, TestSize.Level1)
 {
-    NotificationConflictPolicyManager mgr;
+    AllowedConflictPolicyManager mgr;
     mgr.enabledUserId_ = 100;
     std::vector<std::string> enabledVec = {"com.example.test"};
     ArrayStringSerializer::GetInstance()->Serialize(enabledVec, mgr.enabledPolicy_);
@@ -445,7 +445,7 @@ HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictWithEna
  */
 HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictWithEnabledCovered, TestSize.Level1)
 {
-    NotificationConflictPolicyManager mgr;
+    AllowedConflictPolicyManager mgr;
     mgr.enabledUserId_ = 100;
     std::vector<std::string> enabledVec = {"com.example.test"};
     ArrayStringSerializer::GetInstance()->Serialize(enabledVec, mgr.enabledPolicy_);
@@ -476,7 +476,7 @@ HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictWithEna
  */
 HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictWithEnabledUnset, TestSize.Level1)
 {
-    NotificationConflictPolicyManager mgr;
+    AllowedConflictPolicyManager mgr;
     auto saved = IPolicyManager::policyManagerInstance_;
     IPolicyManager::policyManagerInstance_ = &mgr;
     AllowedNotificationBundlesPlugin plugin;
@@ -503,7 +503,7 @@ HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictWithEna
  */
 HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictClearAllAllowed, TestSize.Level1)
 {
-    NotificationConflictPolicyManager mgr;
+    AllowedConflictPolicyManager mgr;
     mgr.enabledUserId_ = 100;
     std::vector<std::string> enabledVec = {"com.example.test"};
     ArrayStringSerializer::GetInstance()->Serialize(enabledVec, mgr.enabledPolicy_);
@@ -534,7 +534,7 @@ HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictClearAl
  */
 HWTEST_F(AllowedNotificationBundlesPluginTest, TestOnRemovePolicyConflictCoveredByOtherAdmin, TestSize.Level1)
 {
-    NotificationConflictPolicyManager mgr;
+    AllowedConflictPolicyManager mgr;
     mgr.enabledUserId_ = 100;
     std::vector<std::string> enabledVec = {"com.example.test"};
     ArrayStringSerializer::GetInstance()->Serialize(enabledVec, mgr.enabledPolicy_);

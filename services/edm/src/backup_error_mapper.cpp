@@ -15,8 +15,36 @@
 
 #include "backup_error_mapper.h"
 
+#include <memory>
+
+#include "edm_constants.h"
+#include "edm_log.h"
+#include "external_manager_factory.h"
+#include "ipc_skeleton.h"
+
 namespace OHOS {
 namespace EDM {
+
+bool BackupErrorMapper::IsCalledByBackupRestoreFramework()
+{
+#ifdef EDM_UT_TEST
+    return true;
+#else
+    auto accessTokenMgr = std::make_shared<ExternalManagerFactory>()->CreateAccessTokenManager();
+    if (accessTokenMgr == nullptr) {
+        EDMLOGE("IsCalledByBackupRestoreFramework: access token mgr null, reject");
+        return false;
+    }
+    bool isNativeCall = accessTokenMgr->IsNativeCall();
+    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    if (!isNativeCall || callingUid != EdmConstants::BACKUP_RESTORE_FRAMEWORK_UID) {
+        EDMLOGE("IsCalledByBackupRestoreFramework: not native call or uid mismatch, isNativeCall=%{public}d, "
+            "callingUid=%{public}d", static_cast<int32_t>(isNativeCall), callingUid);
+        return false;
+    }
+    return true;
+#endif
+}
 
 uint32_t BackupErrorMapper::ToBackupResultCode(ErrCode internal)
 {

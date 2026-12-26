@@ -32,6 +32,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include <unordered_map>
 #include <vector>
 
 #include "directory_ex.h"
@@ -153,7 +154,20 @@ void EnterpriseDeviceMgrAbilityTest::TearDown()
         Mock::VerifyAndClearExpectations(appMgrMock_.get());
         Mock::VerifyAndClearExpectations(osAccountMgrMock_.get());
         Mock::VerifyAndClearExpectations(accessTokenMgrMock_.get());
-        edmMgr_->adminMgr_->ClearAdmins();
+        // Delete the admins enabled by this test from the database as well: ClearAdmins only
+        // wipes memory, and rows leaked to the database are loaded back by the fallback reload
+        // in GetAdminByUserId of the next test (issue #2020), breaking its enable preconditions.
+        auto adminMgr = edmMgr_->adminMgr_;
+        adminMgr->Init();
+        std::unordered_map<int32_t, std::vector<std::shared_ptr<Admin>>> allAdmins;
+        adminMgr->GetAllAdmins(allAdmins);
+        for (const auto &entry : allAdmins) {
+            for (const auto &admin : entry.second) {
+                adminMgr->DeleteAdmin(admin->adminInfo_.packageName_, entry.first,
+                    admin->adminInfo_.adminType_);
+            }
+        }
+        adminMgr->ClearAdmins();
         edmMgr_->policyMgr_.reset();
         edmMgr_.clear();
     }

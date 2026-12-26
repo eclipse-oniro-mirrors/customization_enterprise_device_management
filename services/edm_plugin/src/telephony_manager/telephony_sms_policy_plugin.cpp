@@ -105,6 +105,11 @@ ErrCode TelephonySmsPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
     FuncOperateType type = FuncCodeUtils::ConvertOperateType(typeCode);
     const std::string smsType = data.ReadString();
     const int32_t flag = data.ReadInt32();
+    if (flag != static_cast<int32_t>(PolicyFlag::BLOCK_LIST) &&
+        flag != static_cast<int32_t>(PolicyFlag::TRUST_LIST)) {
+        EDMLOGE("TelephonySmsPolicyPlugin::OnHandlePolicy invalid policy flag: %{public}d.", flag);
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
     std::vector<std::string> addList;
     ErrCode readRet = ReadSmsNumberListFromAshmem(data, addList);
     if (readRet != ERR_OK) {
@@ -194,6 +199,10 @@ ErrCode TelephonySmsPolicyPlugin::AddCurrentAndMergePolicy(
     const int32_t flag, const std::vector<std::string> &addList)
 {
     EDMLOGI("TelephonySmsPolicyPlugin AddCurrentAndMergePolicy.");
+    if (addList.empty()) {
+        EDMLOGE("TelephonySmsPolicyPlugin AddCurrentAndMergePolicy addList is empty.");
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
     auto policyManager = IPolicyManager::GetInstance();
     std::string allPolicy;
     std::map<std::string, TelephonySmsPolicyType> allpolicies;
@@ -242,6 +251,10 @@ ErrCode TelephonySmsPolicyPlugin::RemoveCurrentAndMergePolicy(
     std::map<std::string, TelephonySmsPolicyType> &mergePolicies, const std::string &policyType,
     const int32_t flag, const std::vector<std::string> &addList)
 {
+    if (addList.empty()) {
+        EDMLOGE("TelephonySmsPolicyPlugin RemoveCurrentAndMergePolicy addList is empty.");
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
     auto iter = policies.find(policyType);
     if (iter == policies.end() || policies[policyType].policyFlag != flag) {
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;

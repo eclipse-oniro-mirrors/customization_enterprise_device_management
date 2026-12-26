@@ -149,6 +149,8 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::POLICY_LIST_OVER_SIZE, "The policy list has exceeded the limit."},
     {EdmReturnErrCode::USB_DYNAMIC_CONTROL_NOT_ENABLED,
         "Failed to set the state because dynamic USB control is not enabled."},
+    {EdmReturnErrCode::USB_DEVICE_OR_INTERFACE_NOT_EXIST,
+        "The specified USB device or interface does not exist."},
     {EdmReturnErrCode::AUTH_TOKEN_INVALID, "Invalid authentication token."},
     {EdmReturnErrCode::AUTH_TOKEN_INVALID_DURATION_INVALID,
         "The authentication token parsing duration is out of the allowed range."},
@@ -181,6 +183,13 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::MAIN_SCREEN_EXTEND_POLICY_NOT_ALLOWED,
         "Cannot set the extension policy on the main screen."},
     {EdmReturnErrCode::SCREEN_NOT_EXIST, "Screen does not exist."},
+    {EdmReturnErrCode::VIRTUAL_MACHINE_NOT_STARTED, "The virtual machine has not been started."},
+    {EdmReturnErrCode::INSTALL_APP_PACKAGE_NUMBER_UPPER_LIMIT,
+        "The number of installation packages exceeds the upper limit."},
+    {EdmReturnErrCode::HOTSPOT_PASSWORD_LENGTH_OR_CHAR_TYPE_INVALID,
+        "The hotspot password length or character type is invalid."},
+    {EdmReturnErrCode::SET_HOTSPOT_PASSWORD_FAILED,
+        "Failed to set the hotspot password."},
 };
 
 napi_value CreateError(napi_env env, ErrCode errorCode, ErrcodeType errcodeType)

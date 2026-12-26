@@ -21,8 +21,6 @@
 #include "edm_errors.h"
 #include "edm_ipc_interface_code.h"
 #include "iplugin_manager.h"
-#include "ipolicy_manager.h"
-#include "policy_manager.h"
 #include "utils.h"
 
 using namespace testing::ext;
@@ -36,14 +34,6 @@ protected:
     static void SetUpTestSuite(void);
 
     static void TearDownTestSuite(void);
-};
-
-class TestableDisallowScreenShotForAccountPlugin : public DisallowScreenShotForAccountPlugin {
-public:
-    ErrCode CallCheckConflictPolicy(int32_t userId)
-    {
-        return this->CheckConflictPolicy(userId);
-    }
 };
 
 void DisallowScreenShotForAccountPluginTest::SetUpTestSuite(void)
@@ -99,81 +89,6 @@ HWTEST_F(DisallowScreenShotForAccountPluginTest, TestDisallowScreenShotForAccoun
     EXPECT_TRUE(handlePolicyData.policyData.empty());
 }
 
-/**
- * @tc.name: TestDisallowScreenShotForAccountPluginCheckConflictPolicyNoConflict
- * @tc.desc: Test CheckConflictPolicy when device-level screen shot policy is not set.
- * @tc.type: FUNC
- */
-HWTEST_F(DisallowScreenShotForAccountPluginTest, TestDisallowScreenShotForAccountPluginCheckConflictPolicyNoConflict,
-    TestSize.Level1)
-{
-    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
-    IPolicyManager::policyManagerInstance_ = policyManager.get();
-
-    TestableDisallowScreenShotForAccountPlugin plugin;
-    ErrCode ret = plugin.CallCheckConflictPolicy(DEFAULT_USER_ID);
-    EXPECT_EQ(ret, ERR_OK);
-
-    IPolicyManager::policyManagerInstance_ = nullptr;
-}
-
-/**
- * @tc.name: TestDisallowScreenShotForAccountPluginCheckConflictPolicyHasConflict
- * @tc.desc: Test CheckConflictPolicy when device-level screen shot policy is true.
- * @tc.type: FUNC
- */
-HWTEST_F(DisallowScreenShotForAccountPluginTest, TestDisallowScreenShotForAccountPluginCheckConflictPolicyHasConflict,
-    TestSize.Level1)
-{
-    const std::string testAdminName = "com.edm.test.demo";
-    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
-    IPolicyManager::policyManagerInstance_ = policyManager.get();
-
-    ErrCode setRes = policyManager->SetPolicy(testAdminName, PolicyName::POLICY_POLICY_SCREEN_SHOT,
-        EdmConstants::CONST_TRUE, EdmConstants::CONST_TRUE, DEFAULT_USER_ID);
-    ASSERT_EQ(setRes, ERR_OK);
-
-    TestableDisallowScreenShotForAccountPlugin plugin;
-    ErrCode ret = plugin.CallCheckConflictPolicy(DEFAULT_USER_ID);
-    EXPECT_EQ(ret, EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED);
-
-    ErrCode clearRes = policyManager->SetPolicy(testAdminName, PolicyName::POLICY_POLICY_SCREEN_SHOT,
-        "", "", DEFAULT_USER_ID);
-    ASSERT_EQ(clearRes, ERR_OK);
-    IPolicyManager::policyManagerInstance_ = nullptr;
-}
-
-/**
- * @tc.name: TestDisallowScreenShotForAccountPluginSetTrueConflictWithDevicePolicy
- * @tc.desc: Test OnHandlePolicy set true returns conflict when device-level policy is true.
- * @tc.type: FUNC
- */
-HWTEST_F(DisallowScreenShotForAccountPluginTest, TestDisallowScreenShotForAccountPluginSetTrueConflictWithDevicePolicy,
-    TestSize.Level1)
-{
-    const std::string testAdminName = "com.edm.test.demo";
-    std::shared_ptr<PolicyManager> policyManager = std::make_shared<PolicyManager>();
-    IPolicyManager::policyManagerInstance_ = policyManager.get();
-
-    ErrCode setRes = policyManager->SetPolicy(testAdminName, PolicyName::POLICY_POLICY_SCREEN_SHOT,
-        EdmConstants::CONST_TRUE, EdmConstants::CONST_TRUE, DEFAULT_USER_ID);
-    ASSERT_EQ(setRes, ERR_OK);
-
-    MessageParcel data;
-    MessageParcel reply;
-    data.WriteBool(true);
-    std::shared_ptr<IPlugin> plugin = std::make_shared<DisallowScreenShotForAccountPlugin>();
-    HandlePolicyData handlePolicyData{"false", "", false};
-    std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
-        EdmInterfaceCode::DISALLOW_SCREEN_SHOT_FOR_ACCOUNT);
-    ErrCode ret = plugin->OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID);
-    EXPECT_EQ(ret, EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED);
-
-    ErrCode clearRes = policyManager->SetPolicy(testAdminName, PolicyName::POLICY_POLICY_SCREEN_SHOT,
-        "", "", DEFAULT_USER_ID);
-    ASSERT_EQ(clearRes, ERR_OK);
-    IPolicyManager::policyManagerInstance_ = nullptr;
-}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

@@ -40,7 +40,7 @@ public:
     ErrCode GetPolicy(const std::string &adminName, const std::string &policyName, std::string &policyValue,
         int32_t userId = EdmConstants::DEFAULT_USER_ID) override;
 
-    void Init(std::vector<int32_t> userIds);
+    void Init();
 
     ErrCode SetPolicy(const std::string &adminName, const std::string &policyName, const std::string &adminPolicyValue,
         const std::string &mergedPolicyValue, int32_t userId = EdmConstants::DEFAULT_USER_ID) override;
