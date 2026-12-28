@@ -1008,6 +1008,99 @@ HWTEST_F(DeviceSettingsProxyTest, TestRemoveHiddenSettingsMenuFail, TestSize.Lev
 }
 
 /**
+ * @tc.name: TestAddHiddenSettingsMenu_AddedPcMenuIds_SerializedCorrectly
+ * @tc.desc: Verify add hidden settings menu serializes all newly added PC menu ids
+ * @tc.type: FUNC
+ */
+HWTEST_F(DeviceSettingsProxyTest, TestAddHiddenSettingsMenu_AddedPcMenuIds_SerializedCorrectly, TestSize.Level1)
+{
+    AppExecFwk::ElementName admin;
+    admin.SetBundleName(ADMIN_PACKAGENAME);
+    int32_t userId = 100;
+    std::vector<int32_t> addedIds;
+    for (int32_t id = 43; id <= MAX_SETTINGS_MENU_ID; id++) {
+        addedIds.push_back(id);
+    }
+    uint32_t expectedCode = POLICY_FUNC_CODE(
+        static_cast<uint32_t>(FuncOperateType::SET), EdmInterfaceCode::HIDDEN_SETTINGS_MENU);
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(1)
+        .WillOnce(Invoke([&expectedCode, &userId, &addedIds](
+            uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &) {
+            EXPECT_EQ(expectedCode, code);
+            EXPECT_FALSE(data.ReadInterfaceToken().empty());
+            int32_t hasUserId = 0;
+            int32_t parsedUserId = 0;
+            std::string permissionTag;
+            std::vector<int32_t> parsedIds;
+            EXPECT_TRUE(data.ReadInt32(hasUserId));
+            EXPECT_TRUE(data.ReadInt32(parsedUserId));
+            std::unique_ptr<AppExecFwk::ElementName> parsedAdmin(data.ReadParcelable<AppExecFwk::ElementName>());
+            EXPECT_TRUE(data.ReadString(permissionTag));
+            EXPECT_TRUE(data.ReadInt32Vector(&parsedIds));
+            EXPECT_EQ(HAS_USERID, hasUserId);
+            EXPECT_EQ(userId, parsedUserId);
+            EXPECT_EQ(WITHOUT_PERMISSION_TAG, permissionTag);
+            EXPECT_EQ(addedIds, parsedIds);
+            EXPECT_NE(nullptr, parsedAdmin.get());
+            if (parsedAdmin != nullptr) {
+                EXPECT_EQ(ADMIN_PACKAGENAME, parsedAdmin->GetBundleName());
+            }
+            reply.WriteInt32(ERR_OK);
+            return 0;
+        }));
+    EXPECT_EQ(ERR_OK, deviceSettingsProxy->AddHiddenSettingsMenu(admin, userId, addedIds));
+}
+
+/**
+ * @tc.name: TestGetHiddenSettingsMenu_AddedPcMenuIds_DeserializedCorrectly
+ * @tc.desc: Verify get hidden settings menu parses all newly added PC menu ids
+ * @tc.type: FUNC
+ */
+HWTEST_F(DeviceSettingsProxyTest, TestGetHiddenSettingsMenu_AddedPcMenuIds_DeserializedCorrectly, TestSize.Level1)
+{
+    AppExecFwk::ElementName admin;
+    admin.SetBundleName(ADMIN_PACKAGENAME);
+    int32_t userId = 100;
+    std::vector<int32_t> addedIds;
+    for (int32_t id = 43; id <= MAX_SETTINGS_MENU_ID; id++) {
+        addedIds.push_back(id);
+    }
+    uint32_t expectedCode = POLICY_FUNC_CODE(
+        static_cast<uint32_t>(FuncOperateType::GET), EdmInterfaceCode::HIDDEN_SETTINGS_MENU);
+    EXPECT_CALL(*object_, SendRequest(_, _, _, _))
+        .Times(1)
+        .WillOnce(Invoke([&expectedCode, &userId, &addedIds](
+            uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &) {
+            EXPECT_EQ(expectedCode, code);
+            EXPECT_FALSE(data.ReadInterfaceToken().empty());
+            int32_t hasUserId = 0;
+            int32_t parsedUserId = 0;
+            std::string permissionTag;
+            int32_t hasAdmin = 0;
+            EXPECT_TRUE(data.ReadInt32(hasUserId));
+            EXPECT_TRUE(data.ReadInt32(parsedUserId));
+            EXPECT_TRUE(data.ReadString(permissionTag));
+            EXPECT_TRUE(data.ReadInt32(hasAdmin));
+            std::unique_ptr<AppExecFwk::ElementName> parsedAdmin(data.ReadParcelable<AppExecFwk::ElementName>());
+            EXPECT_EQ(HAS_USERID, hasUserId);
+            EXPECT_EQ(userId, parsedUserId);
+            EXPECT_EQ(WITHOUT_PERMISSION_TAG, permissionTag);
+            EXPECT_EQ(HAS_ADMIN, hasAdmin);
+            EXPECT_NE(nullptr, parsedAdmin.get());
+            if (parsedAdmin != nullptr) {
+                EXPECT_EQ(ADMIN_PACKAGENAME, parsedAdmin->GetBundleName());
+            }
+            reply.WriteInt32(ERR_OK);
+            reply.WriteInt32Vector(addedIds);
+            return 0;
+        }));
+    std::vector<int32_t> queried;
+    EXPECT_EQ(ERR_OK, deviceSettingsProxy->GetHiddenSettingsMenu(admin, userId, queried));
+    EXPECT_EQ(addedIds, queried);
+}
+
+/**
  * @tc.name: TestGetSwitchStatusFail
  * @tc.desc: Test GetSwitchStatus func without edm service enabled.
  * @tc.type: FUNC
