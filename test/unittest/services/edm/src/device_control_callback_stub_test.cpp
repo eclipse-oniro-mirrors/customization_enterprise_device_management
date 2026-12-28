@@ -211,6 +211,17 @@ HWTEST_F(DeviceControlCallbackStubTest, OnRemoteRequest_AuthorizedAttachedPayloa
     int32_t ret = stub_->OnRemoteRequest(USB_DEVICE_CONTROL_EVENT_CODE, data, reply, option);
     EXPECT_EQ(ret, ERR_OK);
 }
+
+/**
+ * @tc.name: UnsubscribeEvent_NotRegistered_ReturnsTrue
+ * @tc.desc: UnsubscribeEvent on an unregistered adapter is a no-op returning true without USB service access.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DeviceControlCallbackStubTest, UnsubscribeEvent_NotRegistered_ReturnsTrue, TestSize.Level1)
+{
+    EXPECT_TRUE(adapter_->UnsubscribeEvent());
+    EXPECT_TRUE(adapter_->UnsubscribeEvent());
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS

@@ -669,6 +669,7 @@ HWTEST_F(PolicyQueryConfigTableTest, TestSpecificPermissionEntries, TestSize.Lev
 #endif
 #ifdef USB_SERVICE_EDM_ENABLE
         {EdmInterfaceCode::ALLOWED_USB_DEVICES, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB},
+        {EdmInterfaceCode::USB_INTERCEPT_ENABLE, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_USB},
 #endif
 #ifdef WIFI_EDM_ENABLE
         {EdmInterfaceCode::ALLOWED_WIFI_LIST, EdmPermission::PERMISSION_ENTERPRISE_MANAGE_WIFI},

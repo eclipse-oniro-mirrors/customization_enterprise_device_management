@@ -507,6 +507,24 @@ HWTEST_F(AdapterFactoryCreateAdapterTest, CreateAppLifecycleAdapter_ReturnsAdapt
     EXPECT_EQ(adapter->GetAdapterType(), AdapterType::APP_LIFECYCLE);
 }
 
+/**
+ * @tc.name: Test_UsbDeviceAddedReturnsAdapter
+ * @tc.desc: Test USB_DEVICE_ADDED event creates the USB device control adapter when USB EDM is enabled.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AdapterFactoryCreateAdapterTest, UsbDeviceAdded_ReturnsAdapter, TestSize.Level1)
+{
+    EventId groupId{static_cast<uint32_t>(ManagedEvent::USB_DEVICE_ADDED)};
+    auto adapter = AdapterFactory::CreateAdapter(*manager_, groupId);
+    ASSERT_NE(adapter, nullptr);
+#ifdef USB_SERVICE_EDM_ENABLE
+    EXPECT_EQ(adapter->GetAdapterType(), AdapterType::USB_DEVICE_CONTROL);
+#else
+    // NullEventAdapter is the fallback adapter when USB EDM is disabled.
+    EXPECT_EQ(adapter->GetAdapterType(), AdapterType::COMMON_EVENT);
+#endif
+}
+
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS
