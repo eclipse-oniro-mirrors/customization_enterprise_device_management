@@ -60,7 +60,6 @@ constexpr size_t ESTIMATED_RECORD_SIZE = 64;
 constexpr int64_t ONE_DAY_SECONDS = 24LL * 60 * 60;
 constexpr int64_t MAX_TIME_RANGE_SECONDS = 31LL * ONE_DAY_SECONDS;
 constexpr int64_t MAX_CALL_LOG_RETURN_SIZE = 128LL * 1024 * 1024;
-constexpr int32_t DATASHARE_WAIT_TIME = 10;
 static std::shared_ptr<DataShare::DataShareHelper> CreateCallLogHelper()
 {
     auto saManager = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
@@ -73,7 +72,8 @@ static std::shared_ptr<DataShare::DataShareHelper> CreateCallLogHelper()
         EDMLOGE("GetCallLogsPlugin: GetSystemAbility ENTERPRISE_DEVICE_MANAGER_SA_ID failed.");
         return nullptr;
     }
-    return DataShare::DataShareHelper::Creator(remote, std::string(CALL_LOG_BASE_URI), "", DATASHARE_WAIT_TIME);
+    return DataShare::DataShareHelper::Creator(remote, std::string(CALL_LOG_BASE_URI), "",
+        EdmConstants::DATASHARE_WAIT_TIME);
 }
 
 DataShare::DataSharePredicates GetCallLogsPlugin::BuildPredicates(const TelephonyQueryConfig &config)
