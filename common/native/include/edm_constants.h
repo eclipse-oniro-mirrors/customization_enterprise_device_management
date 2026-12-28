@@ -361,6 +361,8 @@ namespace EdmConstants {
         const std::string OUTGOING = "outgoing";
         const std::string INCOMING = "incoming";
         const std::string NUMBER_LIST_ASHMEM_NAME = "EdmCallPolicyNumberList";
+        constexpr uint32_t NUMBER_LIST_MAX_SIZE = 5000;
+        constexpr uint32_t NUMBER_LIST_TOTAL_MAX_SIZE = 50000;
     }
 
     namespace SmsPolicy {
