@@ -653,11 +653,17 @@ ohos_unittest("EdmServicesUnitTest") {
     "./src/virtual_apps_policy_e2e_test.cpp",
   ]
 
+  if (ability_form_fwk_edm_enable) {
+    sources += [ "./src/edm_form_manager_impl_test.cpp" ]
+  }
+
   if (enterprise_device_management_feature_phone_pad_only && cellular_data_edm_enable) {
     sources += [
       "./src/query_policy/is_allowed_telephony_call_query_test.cpp",
+      "./src/query_policy/telephony_call_policy_query_test.cpp",
       "./src/switch_datacard_query_test.cpp",
       "./src/query_policy/is_allowed_telephony_sms_query_test.cpp",
+      "./src/query_policy/telephony_sms_policy_query_test.cpp",
     ]
   }
 
@@ -686,7 +692,10 @@ ohos_unittest("EdmServicesUnitTest") {
 
   if (drivers_interface_usb_edm_enable && usb_manager_edm_enable &&
       enterprise_device_management_feature_pc_only) {
-    sources += [ "./src/query_policy/allowed_odd_burn_usb_devices_query_test.cpp", "./src/query_policy/allowed_odd_burn_usb_devices_for_account_query_test.cpp" ]
+    sources += [
+      "./src/query_policy/allowed_odd_burn_usb_devices_query_test.cpp",
+      "./src/query_policy/allowed_odd_burn_usb_devices_for_account_query_test.cpp",
+    ]
   }
 
   defines = [ "EDM_SUPPORT_ALL_ENABLE" ]
