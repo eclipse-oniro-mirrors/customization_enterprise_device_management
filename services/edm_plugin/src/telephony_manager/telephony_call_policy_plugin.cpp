@@ -113,7 +113,7 @@ ErrCode TelephonyCallPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Messag
     }
     if (addList.size() > EdmConstants::CallPolicy::NUMBER_LIST_MAX_SIZE) {
         EDMLOGE("OnHandlePolicy addList size=[%{public}zu] exceeds single-call limit.", addList.size());
-        return EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     auto serializer = TelephonyCallPolicySerializer::GetInstance();
     std::map<std::string, TelephonyCallPolicyType> policies;
@@ -234,7 +234,7 @@ ErrCode TelephonyCallPolicyPlugin::AddCurrentAndMergePolicy(
     if (mergedNumberList.size() > EdmConstants::CallPolicy::NUMBER_LIST_TOTAL_MAX_SIZE) {
         EDMLOGE("AddCurrentAndMergePolicy current admin number list total size=[%{public}zu] exceeds limit.",
             mergedNumberList.size());
-        return EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     policies[policyTye].numberList = mergedNumberList;
     policies[policyTye].policyFlag = flag;
@@ -249,7 +249,7 @@ ErrCode TelephonyCallPolicyPlugin::AddCurrentAndMergePolicy(
         if (mergedDeviceList.size() > EdmConstants::CallPolicy::NUMBER_LIST_TOTAL_MAX_SIZE) {
             EDMLOGE("AddCurrentAndMergePolicy device number list total size=[%{public}zu] exceeds limit.",
                 mergedDeviceList.size());
-            return EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
+            return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
         }
         mergePolicies[policy.first].numberList = mergedDeviceList;
         mergePolicies[policy.first].policyFlag = policy.second.policyFlag;

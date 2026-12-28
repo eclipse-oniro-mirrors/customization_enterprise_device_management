@@ -524,7 +524,7 @@ HWTEST_F(TelephonyCallPolicyPluginTest, TestIsTrustBlockConflictNoConflict, Test
 
 /**
  * @tc.name: TestAddCallPolicyNumbersExceedSingleLimit
- * @tc.desc: Adding call policy numbers with more than the single-call limit returns POLICY_LIST_OVER_SIZE.
+ * @tc.desc: Adding call policy numbers with more than the single-call limit returns PARAMETER_VERIFICATION_FAILED.
  * @tc.type: FUNC
  */
 HWTEST_F(TelephonyCallPolicyPluginTest, TestAddCallPolicyNumbersExceedSingleLimit, TestSize.Level1)
@@ -541,12 +541,12 @@ HWTEST_F(TelephonyCallPolicyPluginTest, TestAddCallPolicyNumbersExceedSingleLimi
     }
     ASSERT_TRUE(BuildCallAshmemPolicyData(data, "incoming", 0, numbers));
     ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
 }
 
 /**
  * @tc.name: TestRemoveCallPolicyNumbersExceedSingleLimit
- * @tc.desc: Removing call policy numbers with more than the single-call limit returns POLICY_LIST_OVER_SIZE.
+ * @tc.desc: Removing call policy numbers with more than the single-call limit returns PARAMETER_VERIFICATION_FAILED.
  * @tc.type: FUNC
  */
 HWTEST_F(TelephonyCallPolicyPluginTest, TestRemoveCallPolicyNumbersExceedSingleLimit, TestSize.Level1)
@@ -564,12 +564,12 @@ HWTEST_F(TelephonyCallPolicyPluginTest, TestRemoveCallPolicyNumbersExceedSingleL
     ASSERT_TRUE(BuildCallAshmemPolicyData(data, "incoming", 0, numbers));
     uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE, EdmInterfaceCode::TELEPHONY_CALL_POLICY);
     ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
-    ASSERT_TRUE(ret == EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
 }
 
 /**
  * @tc.name: TestAddCallPolicyNumbersExceedTotalLimit
- * @tc.desc: Adding call policy numbers making the total list exceed the limit returns POLICY_LIST_OVER_SIZE.
+ * @tc.desc: Adding call policy numbers making the total list exceed the limit returns PARAMETER_VERIFICATION_FAILED.
  * @tc.type: FUNC
  */
 HWTEST_F(TelephonyCallPolicyPluginTest, TestAddCallPolicyNumbersExceedTotalLimit, TestSize.Level1)
@@ -597,7 +597,7 @@ HWTEST_F(TelephonyCallPolicyPluginTest, TestAddCallPolicyNumbersExceedTotalLimit
     }
     ErrCode ret = plugin->AddCurrentAndMergePolicy(policies, mergePolicies, "incoming",
         static_cast<int32_t>(PolicyFlag::BLOCK_LIST), addList);
-    ASSERT_TRUE(ret == EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
     IPolicyManager::policyManagerInstance_ = nullptr;
 }
 } // namespace TEST
