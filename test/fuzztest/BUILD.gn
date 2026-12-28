@@ -38,6 +38,7 @@ group("fuzztest") {
     "clearupapplicationdataplugin_fuzzer:ClearUpApplicationDataPluginFuzzTest",
     "controlpanelplugin_fuzzer:ControlPanelPluginFuzzTest",
     "devicecontrolcallbackstub_fuzzer:DeviceControlCallbackStubFuzzTest",
+    "disablecameraplugin_fuzzer:DisableCameraPluginFuzzTest",
     "disablednetworkinterfaceplugin_fuzzer:DisabledNetworkInterfacePluginFuzzTest",
     "disableusbplugin_fuzzer:DisableUsbPluginFuzzTest",
     "disableusermtpclientplugin_fuzzer:DisableUserMtpClientPluginFuzzTest",
@@ -150,6 +151,7 @@ group("fuzztest") {
     deps += [
       "disallowscreenrecordforaccountplugin_fuzzer:DisallowScreenRecordForAccountPluginFuzzTest",
       "disallowscreenshotforaccountplugin_fuzzer:DisallowScreenShotForAccountPluginFuzzTest",
+      "disablecameraforaccountplugin_fuzzer:DisableCameraForAccountPluginFuzzTest",
     ]
   }
 
