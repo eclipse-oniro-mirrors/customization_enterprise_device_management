@@ -450,10 +450,22 @@ napi_value TelephonyManagerAddon::GetSmsPolicyNumbersCommon(napi_env env, napi_c
         data.WriteInt32(policy);
         return ERR_OK;
     };
+    auto convertQueryPolicy = [](napi_env env, napi_value argv, MessageParcel &data,
+        const AddonMethodSign &methodSign) -> ErrCode {
+        int32_t queryPolicy = -1;
+        if (!ParseInt(env, queryPolicy, argv)) {
+            return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+        }
+        if (queryPolicy != static_cast<int32_t>(QueryPolicy::SELF) &&
+            queryPolicy != static_cast<int32_t>(QueryPolicy::ALL)) {
+            return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+        }
+        return ERR_OK;
+    };
     AddonMethodSign addonMethodSign;
     addonMethodSign.name = methodName;
     addonMethodSign.argsType = {EdmAddonCommonType::CUSTOM, EdmAddonCommonType::QUERY_POLICY};
-    addonMethodSign.argsConvert = {convertPolicy2Data, nullptr};
+    addonMethodSign.argsConvert = {convertPolicy2Data, convertQueryPolicy};
     addonMethodSign.defaultArgSize = 1;
     addonMethodSign.methodAttribute = MethodAttribute::GET;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;

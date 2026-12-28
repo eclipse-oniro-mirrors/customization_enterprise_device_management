@@ -479,6 +479,85 @@ HWTEST_F(TelephonySmsPolicyPluginTest, TestIsTrustBlockConflictNoConflict, TestS
     result = plugin->IsTrustBlockConflict("outgoing", static_cast<int32_t>(PolicyFlag::BLOCK_LIST), mergePolicies);
     ASSERT_FALSE(result);
 }
+
+/**
+ * @tc.name: TestAddSmsPolicyNumbersExceedSingleLimit
+ * @tc.desc: Adding SMS policy numbers with more than the single-call limit returns POLICY_LIST_OVER_SIZE.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestAddSmsPolicyNumbersExceedSingleLimit, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
+    HandlePolicyData handlePolicyData{"", "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> numbers;
+    for (uint32_t i = 0; i <= EdmConstants::SmsPolicy::NUMBER_LIST_MAX_SIZE; i++) {
+        numbers.push_back(std::to_string(i));
+    }
+    ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "incoming", 0, numbers));
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
+}
+
+/**
+ * @tc.name: TestRemoveSmsPolicyNumbersExceedSingleLimit
+ * @tc.desc: Removing SMS policy numbers with more than the single-call limit returns POLICY_LIST_OVER_SIZE.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestRemoveSmsPolicyNumbersExceedSingleLimit, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    std::string policyData = R"({"incoming":{"policyFlag":0,"numberList":["11111111"]}})";
+    HandlePolicyData handlePolicyData{policyData, "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> numbers;
+    for (uint32_t i = 0; i <= EdmConstants::SmsPolicy::NUMBER_LIST_MAX_SIZE; i++) {
+        numbers.push_back(std::to_string(i));
+    }
+    ASSERT_TRUE(BuildSmsAshmemPolicyData(data, "incoming", 0, numbers));
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE, EdmInterfaceCode::TELEPHONY_SMS_POLICY);
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
+}
+
+/**
+ * @tc.name: TestAddSmsPolicyNumbersExceedTotalLimit
+ * @tc.desc: Adding SMS policy numbers making the total list exceed the limit returns POLICY_LIST_OVER_SIZE.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonySmsPolicyPluginTest, TestAddSmsPolicyNumbersExceedTotalLimit, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_SMS, "false");
+    MockPolicyManager mockPolicyManager;
+    IPolicyManager::policyManagerInstance_ = &mockPolicyManager;
+    std::string emptyPolicy = "";
+    EXPECT_CALL(mockPolicyManager, GetPolicy(_, _, _, _))
+        .WillRepeatedly(DoAll(SetArgReferee<2>(emptyPolicy), Return(ERR_OK)));
+
+    std::shared_ptr<TelephonySmsPolicyPlugin> plugin = std::make_shared<TelephonySmsPolicyPlugin>();
+    std::map<std::string, TelephonySmsPolicyType> policies;
+    std::map<std::string, TelephonySmsPolicyType> mergePolicies;
+    TelephonySmsPolicyType currentPolicy;
+    currentPolicy.policyFlag = static_cast<int32_t>(PolicyFlag::BLOCK_LIST);
+    for (uint32_t i = 0; i < EdmConstants::SmsPolicy::NUMBER_LIST_TOTAL_MAX_SIZE - 100; i++) {
+        currentPolicy.numberList.push_back(std::to_string(i));
+    }
+    policies["incoming"] = currentPolicy;
+
+    std::vector<std::string> addList;
+    for (uint32_t i = 0; i < 200; i++) {
+        addList.push_back("add" + std::to_string(i));
+    }
+    ErrCode ret = plugin->AddCurrentAndMergePolicy(policies, mergePolicies, "incoming",
+        static_cast<int32_t>(PolicyFlag::BLOCK_LIST), addList);
+    ASSERT_TRUE(ret == EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS
