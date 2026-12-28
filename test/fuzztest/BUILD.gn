@@ -59,8 +59,8 @@ group("fuzztest") {
     "enterprisedevicemgrabilitypartone_fuzzer:EnterpriseDeviceMgrAbilityPartOneFuzzTest",
     "enterprisedevicemgrabilityparttwo_fuzzer:EnterpriseDeviceMgrAbilityPartTwoFuzzTest",
     "enterprisedevicemgrstubmock_fuzzer:EnterpriseDeviceMgrStubMockFuzzTest",
-    "enterpriseresetpolicyplugin_fuzzer:EnterpriseResetPolicyPluginFuzzTest",
     "enterprisedisplayinfo_fuzzer:EnterpriseDisplayInfoFuzzTest",
+    "enterpriseresetpolicyplugin_fuzzer:EnterpriseResetPolicyPluginFuzzTest",
     "externalstorageinterceptenableplugin_fuzzer:ExternalStorageInterceptEnablePluginFuzzTest",
     "fingerprintauthplugin_fuzzer:FingerprintAuthPluginFuzzTest",
     "firewallruleplugin_fuzzer:FireWallRulePluginFuzzTest",
@@ -141,6 +141,12 @@ group("fuzztest") {
     ]
   }
 
+  if (enterprise_device_management_support_all &&
+      certificate_manager_edm_enable &&
+      enterprise_device_management_feature_pc_only) {
+    deps += [ "disallowinstalldevicecertificateplugin_fuzzer:DisallowInstallDeviceCertificatePluginFuzzTest" ]
+  }
+
   if (ability_form_fwk_edm_enable) {
     deps += [
       "publishformtodesktopplugin_fuzzer:PublishFormToDesktopPluginFuzzTest",
@@ -149,9 +155,9 @@ group("fuzztest") {
 
   if (os_account_edm_enable) {
     deps += [
+      "disablecameraforaccountplugin_fuzzer:DisableCameraForAccountPluginFuzzTest",
       "disallowscreenrecordforaccountplugin_fuzzer:DisallowScreenRecordForAccountPluginFuzzTest",
       "disallowscreenshotforaccountplugin_fuzzer:DisallowScreenShotForAccountPluginFuzzTest",
-      "disablecameraforaccountplugin_fuzzer:DisableCameraForAccountPluginFuzzTest",
     ]
   }
 
