@@ -67,7 +67,8 @@ napi_value VirtualManagerAddon::AddOrRemoveDisallowedInstallApps(napi_env env, n
     AddonMethodSign addonMethodSign;
     addonMethodSign.name = operateType == FuncOperateType::SET ?
         "AddDisallowedInstallApps" : "RemoveDisallowedInstallApps";
-    addonMethodSign.argsType = {EdmAddonCommonType::ARRAY_STRING, EdmAddonCommonType::USERID};
+    addonMethodSign.argsType = {EdmAddonCommonType::CUSTOM, EdmAddonCommonType::USERID};
+    addonMethodSign.argsConvert = {ConvertPackageNamesToParcelData, nullptr};
     addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
     AdapterAddonData adapterAddonData{};
@@ -127,6 +128,29 @@ napi_value VirtualManagerAddon::RemoveAllowedInstallApps(napi_env env, napi_call
     return AddOrRemoveAllowedInstallApps(env, info, FuncOperateType::REMOVE);
 }
 
+OHOS::ErrCode VirtualManagerAddon::ConvertPackageNamesToParcelData(napi_env env, napi_value argv,
+    OHOS::MessageParcel &data, const AddonMethodSign &methodSign)
+{
+    std::vector<std::string> packageNames;
+    int32_t parseRet = ParsePackageNameArray(env, packageNames, argv);
+    if (FAILED(parseRet)) {
+        EDMLOGE("parameter parse error");
+        return parseRet;
+    }
+    if (packageNames.empty()) {
+        EDMLOGE("packageNames array is empty");
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
+    if (!ArrayStringSerializer::GetInstance()->WritePolicy(data, packageNames)) {
+        EDMLOGE("WritePolicy failed");
+        return EdmReturnErrCode::EXECUTE_TIME_OUT;
+    }
+    for (auto &packageName : packageNames) {
+        EdmUtils::ClearString(packageName);
+    }
+    return ERR_OK;
+}
+
 napi_value VirtualManagerAddon::AddOrRemoveAllowedInstallApps(napi_env env, napi_callback_info info,
     FuncOperateType operateType)
 {
@@ -134,7 +158,8 @@ napi_value VirtualManagerAddon::AddOrRemoveAllowedInstallApps(napi_env env, napi
     AddonMethodSign addonMethodSign;
     addonMethodSign.name = operateType == FuncOperateType::SET ?
         "AddAllowedInstallApps" : "RemoveAllowedInstallApps";
-    addonMethodSign.argsType = {EdmAddonCommonType::ARRAY_STRING, EdmAddonCommonType::USERID};
+    addonMethodSign.argsType = {EdmAddonCommonType::CUSTOM, EdmAddonCommonType::USERID};
+    addonMethodSign.argsConvert = {ConvertPackageNamesToParcelData, nullptr};
     addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
     AdapterAddonData adapterAddonData{};
@@ -196,30 +221,9 @@ napi_value VirtualManagerAddon::RemoveDisallowedUninstallApps(napi_env env, napi
 
 napi_value VirtualManagerAddon::AddOrRemoveDisallowedUninstallApps(napi_env env, napi_callback_info info, bool isAdd)
 {
-    auto convertPackageNames2Data = [](napi_env env, napi_value argv, MessageParcel &data,
-        const AddonMethodSign &methodSign) -> ErrCode {
-            std::vector<std::string> packageNames;
-            int32_t parseRet = ParsePackageNameArray(env, packageNames, argv);
-            if (FAILED(parseRet)) {
-                EDMLOGE("parameter parse error");
-                return parseRet;
-            }
-            if (packageNames.empty()) {
-                EDMLOGE("packageNames array is empty");
-                return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
-            }
-            if (!ArrayStringSerializer::GetInstance()->WritePolicy(data, packageNames)) {
-                EDMLOGE("WritePolicy failed");
-                return EdmReturnErrCode::EXECUTE_TIME_OUT;
-            }
-            for (auto &packageName : packageNames) {
-                EdmUtils::ClearString(packageName);
-            }
-            return ERR_OK;
-    };
     AddonMethodSign addonMethodSign;
     addonMethodSign.argsType = {EdmAddonCommonType::CUSTOM, EdmAddonCommonType::USERID};
-    addonMethodSign.argsConvert = {convertPackageNames2Data, nullptr};
+    addonMethodSign.argsConvert = {ConvertPackageNamesToParcelData, nullptr};
     addonMethodSign.methodAttribute = MethodAttribute::HANDLE;
     addonMethodSign.errcodeType = ErrcodeType::NUMBER;
     addonMethodSign.name = (isAdd ? "addDisallowedUninstallApps" : "removeDisallowedUninstallApps");

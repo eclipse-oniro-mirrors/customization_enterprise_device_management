@@ -25,6 +25,23 @@ namespace OHOS {
 namespace EDM {
 const bool REGISTER_RESULT = IPluginManager::GetInstance()->AddPlugin(AllowedInstallAppsPlugin::GetPlugin());
 
+namespace {
+ErrCode ValidateInstallAppsPackageNames(const std::vector<std::string> &data)
+{
+    if (data.empty()) {
+        EDMLOGE("AllowedInstallAppsPlugin packageNames is empty");
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
+    for (const auto &packageName : data) {
+        if (packageName.empty()) {
+            EDMLOGE("AllowedInstallAppsPlugin packageNames contains empty item");
+            return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+        }
+    }
+    return ERR_OK;
+}
+}
+
 void AllowedInstallAppsPlugin::InitPlugin(
     std::shared_ptr<IPluginTemplate<AllowedInstallAppsPlugin, std::vector<std::string>>> ptr)
 {
@@ -37,6 +54,26 @@ void AllowedInstallAppsPlugin::InitPlugin(
     ptr->SetOnAdminRemoveListener(&AllowedInstallAppsPlugin::OnBasicAdminRemove);
     maxListSize_ = EdmConstants::APPID_MAX_SIZE;
     overMaxReturnErrCode_ = EdmReturnErrCode::POLICY_LIST_OVER_SIZE;
+}
+
+ErrCode AllowedInstallAppsPlugin::OnBasicSetPolicy(std::vector<std::string> &data,
+    std::vector<std::string> &currentData, std::vector<std::string> &mergeData, int32_t userId)
+{
+    ErrCode ret = ValidateInstallAppsPackageNames(data);
+    if (FAILED(ret)) {
+        return ret;
+    }
+    return BasicArrayStringPlugin::OnBasicSetPolicy(data, currentData, mergeData, userId);
+}
+
+ErrCode AllowedInstallAppsPlugin::OnBasicRemovePolicy(std::vector<std::string> &data,
+    std::vector<std::string> &currentData, std::vector<std::string> &mergeData, int32_t userId)
+{
+    ErrCode ret = ValidateInstallAppsPackageNames(data);
+    if (FAILED(ret)) {
+        return ret;
+    }
+    return BasicArrayStringPlugin::OnBasicRemovePolicy(data, currentData, mergeData, userId);
 }
 
 ErrCode AllowedInstallAppsPlugin::SetOtherModulePolicy(const std::vector<std::string> &data, int32_t userId,
