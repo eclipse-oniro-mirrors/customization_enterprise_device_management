@@ -236,7 +236,7 @@ std::shared_ptr<PluginManager> PluginManager::GetInstance()
 
 std::shared_ptr<IPlugin> PluginManager::GetPluginByFuncCode(std::uint32_t funcCode)
 {
-    EDMLOGI("PluginManager::GetPluginByFuncCode %{public}u", funcCode);
+    EDMLOGD("PluginManager::GetPluginByFuncCode %{public}u", funcCode);
     auto loadRet = LoadPluginByFuncCode(funcCode);
     if (loadRet != ERR_OK) {
         return nullptr;
@@ -245,13 +245,11 @@ std::shared_ptr<IPlugin> PluginManager::GetPluginByFuncCode(std::uint32_t funcCo
     FuncFlag flag = FuncCodeUtils::GetSystemFlag(funcCode);
     if (flag == FuncFlag::POLICY_FLAG) {
         std::uint32_t code = FuncCodeUtils::GetPolicyCode(funcCode);
-        EDMLOGI("PluginManager::code %{public}u", code);
         auto it = pluginsCode_.find(code);
         if (it != pluginsCode_.end()) {
             return it->second;
         }
     }
-    EDMLOGI("GetPluginByFuncCode::return nullptr");
     return nullptr;
 }
 
@@ -266,12 +264,11 @@ std::shared_ptr<IPlugin> PluginManager::GetPluginByPolicyName(const std::string 
 
 std::shared_ptr<IPlugin> PluginManager::GetPluginByCode(std::uint32_t code)
 {
-    EDMLOGI("PluginManager::code %{public}u", code);
+    EDMLOGD("PluginManager::GetPluginByCode %{public}u", code);
     auto it = pluginsCode_.find(code);
     if (it != pluginsCode_.end()) {
         return it->second;
     }
-    EDMLOGI("GetPluginByCode::return nullptr");
     return nullptr;
 }
 
@@ -389,7 +386,7 @@ ErrCode PluginManager::LoadPluginByCode(uint32_t code)
     }
     std::string soName;
     if (!GetSoNameByCode(code, soName)) {
-        EDMLOGE("PluginManager::LoadPluginByCode soname not found");
+        EDMLOGE("PluginManager::LoadPluginByCode soname not found, code:%{public}u", code);
         return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
     }
     if (soName == SONAME::NEED_EXTRA_PLUGIN_SO) {
@@ -737,7 +734,7 @@ ErrCode PluginManager::UpdateDevicePolicy(uint32_t code, const std::string &bund
     plugin->GetOthersMergePolicyData(bundleName, userId, handlePolicyData.mergePolicyData);
     ErrCode ret = plugin->GetExecuteStrategy()->OnSetExecute(code, data, reply, handlePolicyData, userId);
     if (FAILED(ret)) {
-        EDMLOGW("UpdateDevicePolicy: OnHandlePolicy failed");
+        EDMLOGE("UpdateDevicePolicy: OnHandlePolicy failed, ret:%{public}d, code:%{public}u", ret, code);
         return ret;
     }
     EDMLOGI("UpdateDevicePolicy: isChanged:%{public}d, needSave:%{public}d", handlePolicyData.isChanged,
@@ -777,6 +774,9 @@ ErrCode PluginManager::GetPolicy(uint32_t funcCode, const std::string &bundleNam
         PolicyManager::GetInstance()->GetPolicy(bundleName, plugin->GetPolicyName(), policyValue, userId);
     }
     auto ret = plugin->GetExecuteStrategy()->OnGetExecute(funcCode, policyValue, data, reply, userId);
+    if (FAILED(ret)) {
+        EDMLOGE("PluginManager::GetPolicy OnGetExecute failed, ret:%{public}d, funcCode:%{public}u", ret, funcCode);
+    }
     return ret;
 }
 
@@ -791,8 +791,8 @@ ErrCode DeleteAdminPolicyOnRemove(const std::string &adminName, const std::strin
         PolicyManager::GetInstance()->SetPolicy("", policyName, "", "", userId) :
         PolicyManager::GetInstance()->SetPolicy(adminName, policyName, "", mergedPolicyData, userId);
     if (FAILED(setRet)) {
-        EDMLOGW("RemoveAdminItem: DeleteAdminPolicy failed, admin:%{public}s, policy:%{public}s, res:%{public}d.",
-            adminName.c_str(), policyName.c_str(), ret);
+        EDMLOGE("RemoveAdminItem: DeleteAdminPolicy failed, admin:%{public}s, policy:%{public}s, res:%{public}d.",
+            adminName.c_str(), policyName.c_str(), setRet);
         return ERR_EDM_DEL_ADMIN_FAILED;
     }
     return ERR_OK;
@@ -824,8 +824,7 @@ ErrCode PluginManager::RemoveAdminItem(const std::string &adminName, const std::
     ErrCode ret = plugin->GetExecuteStrategy()->OnAdminRemoveExecute(funcCode, adminName, policyValue, mergedPolicyData,
         userId);
     if (ret != ERR_OK) {
-        EDMLOGW("RemoveAdminItem: OnAdminRemove failed, admin:%{public}s, value:%{public}s, res:%{public}d.",
-            adminName.c_str(), policyValue.c_str(), ret);
+        EDMLOGW("RemoveAdminItem: OnAdminRemove failed, admin:%{public}s, res:%{public}d.", adminName.c_str(), ret);
     }
     if (plugin->NeedSavePolicy() &&
         FAILED(DeleteAdminPolicyOnRemove(adminName, policyName, mergedPolicyData, userId))) {
@@ -846,6 +845,7 @@ ErrCode PluginManager::ExecuteWithPolicyLock(uint32_t funcCode,
     const std::function<ErrCode(const std::shared_ptr<IPlugin> &plugin)> &task)
 {
     if (!task) {
+        EDMLOGE("PluginManager::ExecuteWithPolicyLock task is empty, funcCode:%{public}u", funcCode);
         return ERR_EDM_HANDLE_POLICY_FAILED;
     }
     std::shared_ptr<IPlugin> plugin;

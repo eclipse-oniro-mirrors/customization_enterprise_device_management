@@ -35,6 +35,9 @@ void AppServiceConnectionStub::OnAbilityConnectDone(const AppExecFwk::ElementNam
     if (resultCode == 0) {
         callback_->OnConnect(element, remoteObject);
     }
+    if (resultCode != 0) {
+        EDMLOGE("AppServiceConnectionStub::OnAbilityConnectDone failed resultCode=%{public}d", resultCode);
+    }
 }
 
 void AppServiceConnectionStub::OnAbilityDisconnectDone(const AppExecFwk::ElementName &element,

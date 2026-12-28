@@ -54,7 +54,7 @@ ErrCode DisableScreenLockPlugin::OnSetPolicy(bool &data, bool &currentData, bool
         return EdmReturnErrCode::SCREEN_LOCK_PWD_HAS_BEEN_SET;
     }
     if (ret != ScreenLock::E_SCREENLOCK_OK) {
-        EDMLOGE("SetScreenLockDisabled failed");
+        EDMLOGE("SetScreenLockDisabled failed: %{public}d", ret);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

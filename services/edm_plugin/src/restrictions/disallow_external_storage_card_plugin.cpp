@@ -51,7 +51,6 @@ ErrCode DisallowExternalStorageCardPlugin::SetOtherModulePolicy(bool data, int32
     if (data) {
         ErrCode Ret = UnmountStorageDevice();
         if (Ret != ERR_OK) {
-            EDMLOGI("DisallowExternalStorageCardPlugin: unmount storage device failed ret: %{public}d", Ret);
             return Ret;
         }
     }
@@ -78,7 +77,7 @@ ErrCode DisallowExternalStorageCardPlugin::UnmountStorageDevice()
     }
     return ERR_OK;
 #else
-    EDMLOGE("DisallowExternalStorageCardPlugin::UnmountStorageDevice not support");
+    EDMLOGI("DisallowExternalStorageCardPlugin::UnmountStorageDevice not support");
     return ERR_OK;
 #endif
 }

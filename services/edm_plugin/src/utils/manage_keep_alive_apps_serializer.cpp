@@ -89,6 +89,7 @@ bool ManageKeepAliveAppsSerializer::Deserialize(const std::string &policy, std::
     }
     cJSON* root = cJSON_Parse(policy.c_str());
     if (root == nullptr) {
+        EDMLOGE("ManageKeepAliveAppsSerializer::Deserialize cJSON_Parse failed");
         return false;
     }
     cJSON* mapItem;
@@ -98,7 +99,7 @@ bool ManageKeepAliveAppsSerializer::Deserialize(const std::string &policy, std::
         if (bundleName == nullptr && disallowModify == nullptr && cJSON_IsString(mapItem)) {
             bundleName = mapItem;
         } else if (!cJSON_IsString(bundleName) || !cJSON_IsBool(disallowModify)) {
-            EDMLOGI("ManageKeepAliveAppsSerializer::cJSON_GetObjectItem get error type.");
+            EDMLOGE("ManageKeepAliveAppsSerializer::cJSON_GetObjectItem get error type.");
             cJSON_Delete(root);
             return false;
         }
@@ -126,6 +127,7 @@ bool ManageKeepAliveAppsSerializer::Serialize(const std::vector<ManageKeepAliveA
         cJSON_AddStringToObject(policyObject, BUNDLE_NAME, mapIt.GetBundleName().c_str());
         cJSON_AddBoolToObject(policyObject, DISALLOW_MODIFY, mapIt.GetDisallowModify());
         if (!cJSON_AddItemToArray(root, policyObject)) {
+            EDMLOGE("ManageKeepAliveAppsSerializer::Serialize cJSON_AddItemToArray failed");
             cJSON_Delete(root);
             cJSON_Delete(policyObject);
             return false;

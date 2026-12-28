@@ -55,6 +55,7 @@ ErrCode PowerPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, MessageParcel 
     if (type == FuncOperateType::SET) {
         return SetPowerPolicy(data);
     }
+    EDMLOGE("PowerPolicyPlugin:OnHandlePolicy unsupported operate type: %{public}u", typeCode);
     return EdmReturnErrCode::SYSTEM_ABNORMALLY;
 }
 
@@ -98,6 +99,7 @@ ErrCode PowerPolicyPlugin::OnGetPolicy(std::string &policyData, MessageParcel &d
     uint32_t powerSence = data.ReadUint32();
     std::string policyKey;
     if (!GetPowerSceneKey(powerSence, policyKey)) {
+        EDMLOGE("PowerPolicyPlugin:OnGetPolicy GetPowerSceneKey error, powerSence: %{public}u", powerSence);
         reply.WriteInt32(EdmReturnErrCode::PARAM_ERROR);
         return EdmReturnErrCode::PARAM_ERROR;
     }
@@ -164,6 +166,7 @@ bool PowerPolicyPlugin::UpdateSuspendSettingsData(cJSON* root, const std::string
 {
     cJSON* valueObj = cJSON_GetObjectItem(root, key.c_str());
     if (valueObj == nullptr || !cJSON_IsObject(valueObj)) {
+        EDMLOGE("PowerPolicyPlugin:UpdateSuspendSettingsData invalid policy item: %{public}s", key.c_str());
         return false;
     }
 
@@ -183,6 +186,7 @@ bool PowerPolicyPlugin::UpdateSuspendSettingsData(cJSON* root, const std::string
 
     char* jsonStr = cJSON_PrintUnformatted(root);
     if (jsonStr == nullptr) {
+        EDMLOGE("PowerPolicyPlugin:UpdateSuspendSettingsData cJSON_PrintUnformatted failed");
         return false;
     }
     EDMLOGD("PowerPolicyPlugin:OnSetPolicy jsonStr = %{public}s", jsonStr);
@@ -213,6 +217,7 @@ bool PowerPolicyPlugin::SetPowerPolicyObject(cJSON* root, const std::string& key
 {
     cJSON* valueObj = cJSON_GetObjectItem(root, key.c_str());
     if (valueObj == nullptr || !cJSON_IsObject(valueObj)) {
+        EDMLOGE("PowerPolicyPlugin:SetPowerPolicyObject invalid policy item: %{public}s", key.c_str());
         return false;
     }
 
@@ -221,11 +226,14 @@ bool PowerPolicyPlugin::SetPowerPolicyObject(cJSON* root, const std::string& key
 
     if (actionValue && cJSON_IsNumber(actionValue) && delayValue && cJSON_IsNumber(delayValue)) {
         if (!powerPolicy.SetPowerPolicyAction(actionValue->valueint)) {
+            EDMLOGE("PowerPolicyPlugin:SetPowerPolicyObject invalid action: %{public}d", actionValue->valueint);
             return false;
         }
         powerPolicy.SetDelayTime(delayValue->valueint);
         return true;
     }
+    EDMLOGE("PowerPolicyPlugin:SetPowerPolicyObject action or delay is missing or invalid, key: %{public}s",
+        key.c_str());
     return false;
 }
 

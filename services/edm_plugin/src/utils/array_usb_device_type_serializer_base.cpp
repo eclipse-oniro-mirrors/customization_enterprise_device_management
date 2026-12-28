@@ -72,18 +72,18 @@ bool ArrayUsbDeviceTypeSerializerBase::Deserialize(const std::string &jsonString
         cJSON* isDeviceType = cJSON_GetObjectItem(item, IS_DEVICE_TYPE.c_str());
         cJSON* isDeviceTypeAllMatch = cJSON_GetObjectItem(item, IS_DEVICE_TYPE_ALL_MATCH.c_str());
         if (baseClass == nullptr || subClass == nullptr || protocol == nullptr || isDeviceType == nullptr) {
-            EDMLOGI("ArrayUsbDeviceTypeSerializerBase::cJSON_GetObjectItem get null.");
+            EDMLOGE("ArrayUsbDeviceTypeSerializerBase::cJSON_GetObjectItem get null.");
             cJSON_Delete(root);
             return false;
         }
         if (!cJSON_IsNumber(baseClass) || !cJSON_IsNumber(subClass) || !cJSON_IsNumber(protocol) ||
             !cJSON_IsBool(isDeviceType)) {
-            EDMLOGI("ArrayUsbDeviceTypeSerializerBase::cJSON_GetObjectItem get error type.");
+            EDMLOGE("ArrayUsbDeviceTypeSerializerBase::cJSON_GetObjectItem get error type.");
             cJSON_Delete(root);
             return false;
         }
         if (isDeviceTypeAllMatch != nullptr && !cJSON_IsBool(isDeviceTypeAllMatch)) {
-            EDMLOGI("ArrayUsbDeviceTypeSerializerBase::isDeviceTypeAllMatch type error.");
+            EDMLOGE("ArrayUsbDeviceTypeSerializerBase::isDeviceTypeAllMatch type error.");
             cJSON_Delete(root);
             return false;
         }

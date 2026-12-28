@@ -85,6 +85,7 @@ ErrCode PowerModeSettingsPlugin::OnHandlePolicy(std::uint32_t funcCode, MessageP
 {
     uint32_t typeCode = FUNC_TO_OPERATE(funcCode);
     if (FuncCodeUtils::ConvertOperateType(typeCode) != FuncOperateType::SET) {
+        EDMLOGE("PowerModeSettingsPlugin::OnHandlePolicy unsupported operate type: %{public}u", typeCode);
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     if (IS_NEW_INTERFACE(funcCode) && IsCrossUserNotAllowed(userId)) {
@@ -155,11 +156,11 @@ ErrCode PowerModeSettingsPlugin::SetScreenOffTime(const std::string &valueStr, c
 {
     int32_t value = 0;
     if (!OHOS::StrToInt(valueStr, value)) {
-        EDMLOGE("PowerModeSettingsPlugin::set screen off time param error.");
+        EDMLOGE("PowerModeSettingsPlugin::set screen off time param not a number.");
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     if (value < SCREEN_OFF_TIME_NEVER_VALUE) {
-        EDMLOGE("PowerModeSettingsPlugin::set screen off time param error.");
+        EDMLOGE("PowerModeSettingsPlugin::set screen off time param out of range.");
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     if (FAILED(EdmDataAbilityUtils::UpdateSettingsData(BatteryUtils::GetSubUserTableUri(),
@@ -308,6 +309,7 @@ bool PowerModeSettingsPlugin::UpdateSuspendSettingsData(cJSON* root, const std::
 {
     cJSON* valueObj = cJSON_GetObjectItem(root, key.c_str());
     if (valueObj == nullptr || !cJSON_IsObject(valueObj)) {
+        EDMLOGE("PowerModeSettingsPlugin:UpdateSuspendSettingsData invalid policy item: %{public}s", key.c_str());
         return false;
     }
 
@@ -327,6 +329,7 @@ bool PowerModeSettingsPlugin::UpdateSuspendSettingsData(cJSON* root, const std::
 
     char* jsonStr = cJSON_PrintUnformatted(root);
     if (jsonStr == nullptr) {
+        EDMLOGE("PowerModeSettingsPlugin:UpdateSuspendSettingsData cJSON_PrintUnformatted failed");
         return false;
     }
     EDMLOGD("PowerModeSettingsPlugin:OnSetPolicy jsonStr = %{public}s", jsonStr);
@@ -344,6 +347,7 @@ bool PowerModeSettingsPlugin::SetPowerPolicyObject(cJSON* root, const std::strin
 {
     cJSON* valueObj = cJSON_GetObjectItem(root, key.c_str());
     if (valueObj == nullptr || !cJSON_IsObject(valueObj)) {
+        EDMLOGE("PowerModeSettingsPlugin:SetPowerPolicyObject invalid policy item: %{public}s", key.c_str());
         return false;
     }
 
@@ -353,11 +357,15 @@ bool PowerModeSettingsPlugin::SetPowerPolicyObject(cJSON* root, const std::strin
     if (actionValue && cJSON_IsNumber(actionValue) && delayValue && cJSON_IsNumber(delayValue) &&
         delayValue->valueint >= 0) {
         if (!powerPolicy.SetPowerPolicyAction(actionValue->valueint)) {
+            EDMLOGE("PowerModeSettingsPlugin:SetPowerPolicyObject invalid action: %{public}d",
+                actionValue->valueint);
             return false;
         }
         powerPolicy.SetDelayTime(static_cast<uint32_t>(delayValue->valueint));
         return true;
     }
+    EDMLOGE("PowerModeSettingsPlugin:SetPowerPolicyObject action or delay is missing or invalid, key: %{public}s",
+        key.c_str());
     return false;
 }
 

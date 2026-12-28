@@ -86,10 +86,13 @@ ErrCode SystemTimerManager::StartTimer(uint64_t timerId, uint64_t triggerTime,
 {
     EDMLOGI("SystemTimerManager::StartTimer timerId=%{public}llu", static_cast<unsigned long long>(timerId));
     if (!IsTimerOwner(timerId, adminBundleName)) {
+        EDMLOGE("SystemTimerManager::StartTimer not owner timerId=%{public}llu admin=%{public}s",
+            static_cast<unsigned long long>(timerId), adminBundleName.c_str());
         return EdmReturnErrCode::SYSTEM_TIMER_NOT_FOUND;
     }
     auto timer = MiscServices::TimeServiceClient::GetInstance();
     if (timer == nullptr) {
+        EDMLOGE("SystemTimerManager::StartTimer TimeServiceClient is nullptr");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     int32_t ret = timer->StartTimerV9(timerId, triggerTime);
@@ -104,10 +107,13 @@ ErrCode SystemTimerManager::StopTimer(uint64_t timerId, const std::string &admin
 {
     EDMLOGI("SystemTimerManager::StopTimer timerId=%{public}llu", static_cast<unsigned long long>(timerId));
     if (!IsTimerOwner(timerId, adminBundleName)) {
+        EDMLOGE("SystemTimerManager::StopTimer not owner timerId=%{public}llu admin=%{public}s",
+            static_cast<unsigned long long>(timerId), adminBundleName.c_str());
         return EdmReturnErrCode::SYSTEM_TIMER_NOT_FOUND;
     }
     auto timer = MiscServices::TimeServiceClient::GetInstance();
     if (timer == nullptr) {
+        EDMLOGE("SystemTimerManager::StopTimer TimeServiceClient is nullptr");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     int32_t ret = timer->StopTimerV9(timerId);
@@ -122,6 +128,8 @@ ErrCode SystemTimerManager::DestroyTimer(uint64_t timerId, const std::string &ad
 {
     EDMLOGI("SystemTimerManager::DestroyTimer timerId=%{public}llu", static_cast<unsigned long long>(timerId));
     if (!IsTimerOwner(timerId, adminBundleName)) {
+        EDMLOGE("SystemTimerManager::DestroyTimer not owner timerId=%{public}llu admin=%{public}s",
+            static_cast<unsigned long long>(timerId), adminBundleName.c_str());
         return EdmReturnErrCode::SYSTEM_TIMER_NOT_FOUND;
     }
     auto timer = MiscServices::TimeServiceClient::GetInstance();

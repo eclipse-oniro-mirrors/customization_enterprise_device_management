@@ -54,6 +54,7 @@ ErrCode SetAbilityDisablePlugin::OnHandlePolicy(std::uint32_t funcCode, MessageP
     uint32_t typeCode = FUNC_TO_OPERATE(funcCode);
     FuncOperateType type = FuncCodeUtils::ConvertOperateType(typeCode);
     if (type != FuncOperateType::SET) {
+        EDMLOGE("SetAbilityDisablePlugin::OnHandlePolicy invalid operateType: %{public}u", typeCode);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     std::string bundleName = data.ReadString();

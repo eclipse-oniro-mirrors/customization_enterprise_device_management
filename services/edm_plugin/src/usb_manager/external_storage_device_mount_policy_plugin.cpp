@@ -55,7 +55,6 @@ ErrCode ExternalStorageDeviceMountPolicyPlugin::OnHandlePolicy(std::uint32_t fun
 
     ErrCode ret = ExecuteMountPolicy(volumeId, policy);
     if (ret != ERR_OK) {
-        EDMLOGE("ExecuteMountPolicy failed, volumeId: %{public}s, policy: %{public}d", volumeId.c_str(), policy);
         return ret;
     }
     return ERR_OK;

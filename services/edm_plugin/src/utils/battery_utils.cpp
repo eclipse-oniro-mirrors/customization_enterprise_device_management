@@ -41,7 +41,7 @@ int32_t BatteryUtils::GetCurrentUserId()
     std::vector<int32_t> ids;
     ErrCode ret = std::make_shared<EdmOsAccountManagerImpl>()->QueryActiveOsAccountIds(ids);
     if (FAILED(ret) || ids.empty()) {
-        EDMLOGE("BatteryUtils GetCurrentUserId failed");
+        EDMLOGE("BatteryUtils GetCurrentUserId failed, ret:%{public}d", ret);
         return -1;
     }
     EDMLOGD("BatteryUtils GetCurrentUserId");

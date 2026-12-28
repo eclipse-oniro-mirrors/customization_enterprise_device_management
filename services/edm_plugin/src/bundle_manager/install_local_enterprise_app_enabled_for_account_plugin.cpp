@@ -61,7 +61,8 @@ ErrCode InstallLocalEnterpriseAppEnabledForAccountPlugin::SetOtherModulePolicy(b
     EDMLOGI("InstallLocalEnterpriseAppEnabledForAccountPlugin SetOtherModulePolicy data = %{public}d", data);
     ErrCode ret = InstallLocalEnterpriseAppPolicyUtils::SetEnterpriseUserPolicy(data, userId);
     if (FAILED(ret)) {
-        EDMLOGE("InstallLocalEnterpriseAppEnabledForAccountPlugin SetSpecificOsAccountConstraints failed");
+        EDMLOGE("InstallLocalEnterpriseAppEnabledForAccountPlugin SetSpecificOsAccountConstraints failed, "
+            "ret: %{public}d", ret);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
 
@@ -69,7 +70,6 @@ ErrCode InstallLocalEnterpriseAppEnabledForAccountPlugin::SetOtherModulePolicy(b
         InstallLocalEnterpriseAppPolicyUtils::POLICY_FORCE_ENABLE :
         InstallLocalEnterpriseAppPolicyUtils::POLICY_FORCE_DISABLE, userId);
     if (FAILED(ret)) {
-        EDMLOGE("InstallLocalEnterpriseAppEnabledForAccountPlugin SetSettingsDataAndUserPolicy failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;
@@ -84,14 +84,14 @@ ErrCode InstallLocalEnterpriseAppEnabledForAccountPlugin::OnAdminRemove(const st
     if (!mergeData && data) {
         ret = InstallLocalEnterpriseAppPolicyUtils::SetEnterpriseUserPolicy(false, userId);
         if (FAILED(ret)) {
-            EDMLOGE("InstallLocalEnterpriseAppEnabledForAccountPlugin SetSpecificOsAccountConstraints failed");
+            EDMLOGE("InstallLocalEnterpriseAppEnabledForAccountPlugin SetSpecificOsAccountConstraints failed, "
+                "ret: %{public}d", ret);
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
     }
     int32_t policy = InstallLocalEnterpriseAppPolicyUtils::POLICY_NO_CONTROLL;
     ret = InstallLocalEnterpriseAppPolicyUtils::SetSettingsDataAndUserPolicy(policy, userId);
     if (FAILED(ret)) {
-        EDMLOGE("InstallLocalEnterpriseAppEnabledForAccountPlugin SetSettingsDataAndUserPolicy failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

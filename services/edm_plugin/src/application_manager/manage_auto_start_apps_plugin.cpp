@@ -83,6 +83,8 @@ ErrCode ManageAutoStartAppsPlugin::OnHandlePolicy(std::uint32_t funcCode, Messag
         GetErrorMessage(res, errMessage);
     }
     if (res != ERR_OK) {
+        EDMLOGE("ManageAutoStartAppsPlugin::OnHandlePolicy handle policy failed, operateType: %{public}u, "
+            "ret: %{public}d", typeCode, res);
         reply.WriteInt32(res);
         reply.WriteString(errMessage);
         return res;
@@ -106,11 +108,11 @@ ErrCode ManageAutoStartAppsPlugin::OnRemovePolicy(std::vector<std::string> &data
     std::vector<ManageAutoStartAppInfo> &mergeData, int32_t userId, bool isUninstall)
 {
     if (data.empty()) {
-        EDMLOGW("BasicArrayStringPlugin OnRemovePolicy data is empty.");
+        EDMLOGW("ManageAutoStartAppsPlugin OnRemovePolicy data is empty.");
         return ERR_OK;
     }
     if (data.size() > maxListSize_) {
-        EDMLOGE("BasicArrayStringPlugin OnRemovePolicy input data is too large.");
+        EDMLOGE("ManageAutoStartAppsPlugin OnRemovePolicy input data is too large.");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     std::vector<ManageAutoStartAppInfo> needRemovePolicy =
@@ -242,6 +244,7 @@ ErrCode ManageAutoStartAppsPlugin::GetOthersMergePolicyData(const std::string &a
         std::vector<ManageAutoStartAppInfo> dataItem;
         if (!item.second.empty()) {
             if (!serializer->Deserialize(item.second, dataItem)) {
+                EDMLOGE("ManageAutoStartAppsPlugin::GetOthersMergePolicyData deserialize policy data failed.");
                 return ERR_EDM_OPERATE_JSON;
             }
             data.push_back(dataItem);
@@ -249,6 +252,7 @@ ErrCode ManageAutoStartAppsPlugin::GetOthersMergePolicyData(const std::string &a
     }
     std::vector<ManageAutoStartAppInfo> result;
     if (!serializer->MergePolicy(data, result)) {
+        EDMLOGE("ManageAutoStartAppsPlugin::GetOthersMergePolicyData merge policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 
@@ -256,14 +260,17 @@ ErrCode ManageAutoStartAppsPlugin::GetOthersMergePolicyData(const std::string &a
     IPolicyManager::GetInstance()->GetPolicy("", GetPolicyName(), mergePolicyStr, userId);
     std::vector<ManageAutoStartAppInfo> mergePolicyData;
     if (!serializer->Deserialize(mergePolicyStr, mergePolicyData)) {
+        EDMLOGE("ManageAutoStartAppsPlugin::GetOthersMergePolicyData deserialize merge policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 
     if (!serializer->UpdateByMergePolicy(result, mergePolicyData)) {
+        EDMLOGE("ManageAutoStartAppsPlugin::GetOthersMergePolicyData update by merge policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 
     if (!serializer->Serialize(result, othersMergePolicyData)) {
+        EDMLOGE("ManageAutoStartAppsPlugin::GetOthersMergePolicyData serialize policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 
@@ -366,7 +373,7 @@ ErrCode ManageAutoStartAppsPlugin::SetOrRemoveOtherModulePolicy(const std::vecto
     EDMLOGI("ManageAutoStartAppsPlugin SetOrRemoveOtherModulePolicy: %{public}d.", isSet);
     auto autoStartupClient = AAFwk::AbilityAutoStartupClient::GetInstance();
     if (!autoStartupClient) {
-        EDMLOGE("ManageAutoStartAppsPlugin SetOrRemoveOtherModulePolicy GetAppControlProxy failed.");
+        EDMLOGE("ManageAutoStartAppsPlugin SetOrRemoveOtherModulePolicy GetAbilityAutoStartupClient failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     bool flag = false;
@@ -396,8 +403,10 @@ ErrCode ManageAutoStartAppsPlugin::SetOrRemoveOtherModulePolicy(const std::vecto
             res = autoStartupClient->CancelApplicationAutoStartupByEDM(autoStartupInfo, item.GetDisallowModify());
         }
         if (res != ERR_OK) {
-            EDMLOGW("OnRemovePolicy SetOrCancelApplicationAutoStartupByEDM err res: %{public}d bundleName: %{public}s "
-                "abilityName:%{public}s", res, autoStartupInfo.bundleName.c_str(), autoStartupInfo.abilityName.c_str());
+            EDMLOGE("ManageAutoStartAppsPlugin SetOrRemoveOtherModulePolicy "
+                "SetOrCancelApplicationAutoStartupByEDM err res: %{public}d bundleName: %{public}s "
+                "abilityName:%{public}s", res, autoStartupInfo.bundleName.c_str(),
+                autoStartupInfo.abilityName.c_str());
             failedData.push_back(item);
             continue;
         }
@@ -413,7 +422,7 @@ bool ManageAutoStartAppsPlugin::CheckBundleAndAbilityExited(const std::string &b
     auto remoteObject = EdmSysManager::GetRemoteObjectOfSystemAbility(OHOS::BUNDLE_MGR_SERVICE_SYS_ABILITY_ID);
     sptr<AppExecFwk::IBundleMgr> proxy = iface_cast<AppExecFwk::IBundleMgr>(remoteObject);
     if (!proxy) {
-        EDMLOGE("EnterpriseDeviceMgrAbility::GetAllPermissionsByAdmin GetBundleMgr failed.");
+        EDMLOGE("ManageAutoStartAppsPlugin::CheckBundleAndAbilityExited GetBundleMgr failed.");
         return false;
     }
 

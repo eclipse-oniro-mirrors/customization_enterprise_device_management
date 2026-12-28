@@ -55,7 +55,7 @@ ErrCode LocationPolicyPlugin::OnSetPolicy(int32_t &data, int32_t &currentData, i
             Location::LocatorImpl::GetInstance()->EnableAbility(true);
             break;
         default:
-            EDMLOGD("LocationPolicyPlugin location policy illegal. Value = %{public}d.", data);
+            EDMLOGE("LocationPolicyPlugin location policy illegal. Value = %{public}d.", data);
             return EdmReturnErrCode::PARAM_ERROR;
     }
     currentData = data;

@@ -124,7 +124,7 @@ bool NotificationEventSourceAdapter::UnsubscribeEvent()
     }
     int32_t ret = DoUnsubscribeNotification();
     if (ret != ERR_OK) {
-        EDMLOGE("NotificationEventSourceAdapter::UnsubscribeEvent failed ret=%{public}d", ret);
+        EDMLOGW("NotificationEventSourceAdapter::UnsubscribeEvent failed (best-effort) ret=%{public}d", ret);
     }
     isSubscribed_ = false;
     EDMLOGI("NotificationEventSourceAdapter::UnsubscribeEvent success");

@@ -176,7 +176,6 @@ ErrCode AllowedPermissionBundlePlugin::OnSetPolicy(const std::string &permission
         permission.c_str(), appInstance.appIdentifier.c_str());
     ErrCode ret = CheckPermissionDisallowed(permission, appInstance.accountId);
     if (FAILED(ret)) {
-        EDMLOGE("AllowedPermissionBundlePlugin OnSetPolicy permission not disallowed");
         return ret;
     }
     auto serializer = AllowedPermissionBundleSerializer::GetInstance();
@@ -238,7 +237,6 @@ ErrCode AllowedPermissionBundlePlugin::OnRemovePolicy(const std::string &permiss
         permission.c_str(), appInstance.appIdentifier.c_str(), static_cast<int>(scene));
     ErrCode checkRet = CheckPermissionDisallowed(permission, appInstance.accountId);
     if (FAILED(checkRet)) {
-        EDMLOGE("AllowedPermissionBundlePlugin OnSetPolicy permission not disallowed");
         return checkRet;
     }
     auto serializer = AllowedPermissionBundleSerializer::GetInstance();
@@ -335,6 +333,8 @@ ErrCode AllowedPermissionBundlePlugin::UpdatePolicyWhiteList(
                 accessTokenId, permissionName, type);
             if (policyScene != PolicyScene::ADMIN_REMOVE && policyScene != PolicyScene::APP_UNINSTALL &&
                 FAILED(atReturn)) {
+                EDMLOGE("AllowedPermissionBundlePlugin::UpdatePolicyWhiteList AccessTokenKit failed, ret:%{public}d",
+                    atReturn);
                 return atReturn;
             }
             if (FAILED(atReturn) && policyScene == PolicyScene::APP_UNINSTALL) {
@@ -391,6 +391,7 @@ ErrCode AllowedPermissionBundlePlugin::GetOthersMergePolicyData(const std::strin
         std::map<std::string, std::vector<ApplicationInstance>> dataItem;
         if (!item.second.empty()) {
             if (!serializer->Deserialize(item.second, dataItem)) {
+                EDMLOGE("AllowedPermissionBundlePlugin::GetOthersMergePolicyData Deserialize failed");
                 return ERR_EDM_OPERATE_JSON;
             }
             data.push_back(dataItem);
@@ -398,9 +399,11 @@ ErrCode AllowedPermissionBundlePlugin::GetOthersMergePolicyData(const std::strin
     }
     std::map<std::string, std::vector<ApplicationInstance>> result;
     if (!serializer->MergePolicy(data, result)) {
+        EDMLOGE("AllowedPermissionBundlePlugin::GetOthersMergePolicyData MergePolicy failed");
         return ERR_EDM_OPERATE_JSON;
     }
     if (!serializer->Serialize(result, othersMergePolicyData)) {
+        EDMLOGE("AllowedPermissionBundlePlugin::GetOthersMergePolicyData Serialize failed");
         return ERR_EDM_OPERATE_JSON;
     }
     return ERR_OK;

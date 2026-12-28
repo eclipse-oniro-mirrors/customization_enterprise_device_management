@@ -67,6 +67,7 @@ ErrCode EnhanceExecuteStrategy::OnSetExecute(std::uint32_t funcCode, MessageParc
 
         ret = plugin->OnHandlePolicy(funcCode, data, reply, policyData, userId);
         if (FAILED(ret) && ret != EdmReturnErrCode::INTERFACE_UNSUPPORTED) {
+            EDMLOGE("EnhanceExecuteStrategy::OnSetExecute OnHandlePolicy failed: %{public}d", ret);
             return ret;
         }
         if (extensionPlugin != nullptr && extensionPlugin->GetPluginType() == IPlugin::PluginType::EXTENSION) {
@@ -85,7 +86,7 @@ ErrCode EnhanceExecuteStrategy::OnInitExecute(std::uint32_t funcCode, const std:
 {
     auto plugin = PluginManager::GetInstance()->GetPluginByFuncCode(funcCode);
     if (plugin == nullptr) {
-        EDMLOGD("get Plugin fail %{public}d.", funcCode);
+        EDMLOGE("EnhanceExecuteStrategy::OnInitExecute get plugin failed, funcCode: %{public}u", funcCode);
         return ERR_EDM_HANDLE_POLICY_FAILED;
     }
     auto extensionPlugin = plugin->GetExtensionPlugin();
@@ -117,8 +118,7 @@ ErrCode EnhanceExecuteStrategy::OnAdminRemoveExecute(std::uint32_t funcCode, con
     }
     ErrCode ret = plugin->OnAdminRemove(adminName, policyValue, mergedPolicyData, userId);
     if (ret != ERR_OK) {
-        EDMLOGW("OnAdminRemoveExecute failed, admin:%{public}s, value:%{public}s, res:%{public}d",
-            adminName.c_str(), policyValue.c_str(), ret);
+        EDMLOGE("OnAdminRemoveExecute failed, admin:%{public}s, res:%{public}d", adminName.c_str(), ret);
         return ERR_EDM_HANDLE_POLICY_FAILED;
     }
     return ERR_OK;

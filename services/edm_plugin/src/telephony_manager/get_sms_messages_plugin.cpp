@@ -102,7 +102,6 @@ ErrCode GetSmsMessagesPlugin::OnGetPolicy(std::string &policyData, MessageParcel
     std::vector<SmsMessageInfo> messages;
     ErrCode ret = QuerySmsMessages(startTime, endTime, telephoneNumber, messages);
     if (FAILED(ret)) {
-        EDMLOGE("GetSmsMessagesPlugin QuerySmsMessages failed, ret=%{public}d", ret);
         reply.WriteInt32(ret);
         return ret;
     }

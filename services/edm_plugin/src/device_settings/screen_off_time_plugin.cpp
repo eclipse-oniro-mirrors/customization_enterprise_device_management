@@ -98,6 +98,7 @@ ErrCode ScreenOffTimePlugin::OnSetPolicy(int32_t &data)
             params);
         return ERR_OK;
     }
+    EDMLOGE("ScreenOffTimePlugin::OnSetPolicy invalid screen off time value: %{public}d", data);
     return EdmReturnErrCode::PARAM_ERROR;
 }
 

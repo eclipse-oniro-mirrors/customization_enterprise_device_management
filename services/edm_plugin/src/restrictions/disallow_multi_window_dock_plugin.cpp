@@ -54,6 +54,7 @@ ErrCode DisallowMultiWindowDockPlugin::OnAdminRemove(const std::string &adminNam
         adminName.c_str(), data);
     if (!mergeData && data) {
         if (!system::SetParameter(persistParam_, EdmConstants::CONST_FALSE)) {
+            EDMLOGE("DisallowMultiWindowDockPlugin OnAdminRemove SetParameter fail");
             return EdmReturnErrCode::EXECUTE_TIME_OUT;
         }
         GesturePolicyUtils::NotifyGesturePolicyChanged();

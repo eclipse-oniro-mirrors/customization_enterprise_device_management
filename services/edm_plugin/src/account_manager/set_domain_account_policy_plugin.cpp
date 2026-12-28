@@ -49,6 +49,7 @@ ErrCode SetDomainAccountPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Mes
     if (type == FuncOperateType::SET) {
         return SetPolicy(data);
     }
+    EDMLOGE("SetDomainAccountPolicyPlugin::OnHandlePolicy unsupported operate type: %{public}u", typeCode);
     return EdmReturnErrCode::SYSTEM_ABNORMALLY;
 }
 
@@ -75,7 +76,7 @@ ErrCode SetDomainAccountPolicyPlugin::SetPolicy(MessageParcel &data)
     }
     int32_t ret = OHOS::AccountSA::DomainAccountClient::GetInstance().SetAccountPolicy(domainAccountInfo, policy);
     if (FAILED(ret)) {
-        EDMLOGE("SetDomainAccountPolicyPlugin SetAccountPolicy error");
+        EDMLOGE("SetDomainAccountPolicyPlugin SetAccountPolicy error: %{public}d", ret);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     std::string domainAccountInfoJson = EdmJsonBuilder()
@@ -109,7 +110,7 @@ ErrCode SetDomainAccountPolicyPlugin::OnGetPolicy(std::string &policyData, Messa
     std::string policy;
     int32_t ret = OHOS::AccountSA::DomainAccountClient::GetInstance().GetAccountPolicy(domainAccountInfo, policy);
     if (FAILED(ret)) {
-        EDMLOGE("SetDomainAccountPolicyPlugin::OnGetPolicy GetAccountPolicy error");
+        EDMLOGE("SetDomainAccountPolicyPlugin::OnGetPolicy GetAccountPolicy error: %{public}d", ret);
         reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }

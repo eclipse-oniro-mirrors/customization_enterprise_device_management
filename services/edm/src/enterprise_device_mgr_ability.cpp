@@ -1075,6 +1075,8 @@ ErrCode EnterpriseDeviceMgrAbility::CheckReplaceAdmins(const AppExecFwk::Element
 ErrCode EnterpriseDeviceMgrAbility::AddDisallowUninstallApp(const std::string &bundleName)
 {
     if (!GetBundleMgr()->SetDisallowedUninstall(bundleName, true)) {
+        EDMLOGE("AddDisallowUninstallApp: SetDisallowedUninstall failed, bundleName:%{public}s",
+            bundleName.c_str());
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;
@@ -1083,6 +1085,8 @@ ErrCode EnterpriseDeviceMgrAbility::AddDisallowUninstallApp(const std::string &b
 ErrCode EnterpriseDeviceMgrAbility::DelDisallowUninstallApp(const std::string &bundleName)
 {
     if (!GetBundleMgr()->SetDisallowedUninstall(bundleName, false)) {
+        EDMLOGE("DelDisallowUninstallApp: SetDisallowedUninstall failed, bundleName:%{public}s",
+            bundleName.c_str());
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     std::vector<int32_t> ids;
@@ -1101,6 +1105,8 @@ ErrCode EnterpriseDeviceMgrAbility::AddDisallowUninstallAppForAccount(const std:
     std::vector<std::string> data = {bundleInfo.appId};
     if (FAILED(GetBundleMgr()->AddAppInstallControlRule(data,
         AppExecFwk::AppInstallControlRuleType::DISALLOWED_UNINSTALL, userId))) {
+        EDMLOGE("AddDisallowUninstallAppForAccount: AddAppInstallControlRule failed, bundleName:%{public}s, "
+            "userId:%{public}d", bundleName.c_str(), userId);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;
@@ -1114,6 +1120,8 @@ ErrCode EnterpriseDeviceMgrAbility::DelDisallowUninstallAppForAccount(const std:
     std::vector<std::string> data = {bundleInfo.appId};
     if (FAILED(GetBundleMgr()->DeleteAppInstallControlRule(
         AppExecFwk::AppInstallControlRuleType::DISALLOWED_UNINSTALL, data, userId))) {
+        EDMLOGE("DelDisallowUninstallAppForAccount: DeleteAppInstallControlRule failed, bundleName:%{public}s, "
+            "userId:%{public}d", bundleName.c_str(), userId);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;
@@ -1138,9 +1146,12 @@ ErrCode EnterpriseDeviceMgrAbility::HandleKeepPolicy(std::string &adminName, std
     }
     if (!adminPolicyValue.empty() && adminPolicyValue.find(adminName) != std::string::npos) {
         if (FAILED(DelDisallowUninstallApp(adminName))) {
+            EDMLOGE("HandleKeepPolicy: DelDisallowUninstallApp failed, adminName:%{public}s", adminName.c_str());
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
         if (FAILED(AddDisallowUninstallApp(newAdminName))) {
+            EDMLOGE("HandleKeepPolicy: AddDisallowUninstallApp failed, newAdminName:%{public}s",
+                newAdminName.c_str());
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
         adminPolicyValue.replace(adminPolicyValue.find(adminName), adminName.length(), newAdminName);
@@ -1902,9 +1913,11 @@ ErrCode EnterpriseDeviceMgrAbility::HandleDevicePolicy(uint32_t code, AppExecFwk
     GetOsAccountMgr()->IsOsAccountExists(userId, isUserExist);
     std::string permissionTag = data.ReadString();
     if (!isUserExist && permissionTag == EdmConstants::PERMISSION_TAG_VERSION_23) {
+        EDMLOGE("HandleDevicePolicy: user %{public}d not exist", userId);
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     if (!isUserExist) {
+        EDMLOGE("HandleDevicePolicy: user %{public}d not exist", userId);
         return EdmReturnErrCode::PARAM_ERROR;
     }
     ErrCode systemCalling = GetPermissionChecker()->CheckSystemCalling(
@@ -1969,6 +1982,7 @@ ErrCode EnterpriseDeviceMgrAbility::HandleDevicePolicyNew(uint32_t code, Message
     bool isUserExist = false;
     GetOsAccountMgr()->IsOsAccountExists(userId, isUserExist);
     if (!isUserExist) {
+        EDMLOGE("HandleDevicePolicyNew: user %{public}d not exist", userId);
         return EdmReturnErrCode::UID_INVALID;
     }
     ErrCode systemCalling = GetPermissionChecker()->CheckSystemCalling(
@@ -1976,7 +1990,6 @@ ErrCode EnterpriseDeviceMgrAbility::HandleDevicePolicyNew(uint32_t code, Message
     if (FAILED(systemCalling)) {
         return systemCalling;
     }
-    EDMLOGI("HandleDevicePolicy: HandleDevicePolicy");
     ErrCode permissionRet = CheckHandleDevicePolicyNewPermission(code, bundleName, policyName, userId);
     if (FAILED(permissionRet)) {
         return permissionRet;
@@ -2088,7 +2101,7 @@ ErrCode EnterpriseDeviceMgrAbility::GetDevicePolicyNew(uint32_t code, MessagePar
     ErrCode errCode = PluginPolicyReader::GetInstance()->GetPolicyByCodeNew(policyMgr_, code, data, reply, userId,
         queryPolicy);
     if (errCode == EdmReturnErrCode::INTERFACE_UNSUPPORTED) {
-        EDMLOGW("GetDevicePolicy: GetPolicyByCode INTERFACE_UNSUPPORTED");
+        EDMLOGW("GetDevicePolicyNew: GetPolicyByCode INTERFACE_UNSUPPORTED");
         return errCode;
     }
     if (errCode == ERR_CANNOT_FIND_QUERY_FAILED) {
@@ -2193,43 +2206,53 @@ ErrCode EnterpriseDeviceMgrAbility::UninstallOnceByBundle(const std::string &bun
 {
     sptr<UninstallSelfCallback> callback = new (std::nothrow) UninstallSelfCallback();
     if (callback == nullptr) {
+        EDMLOGE("UninstallOnceByBundle: create UninstallSelfCallback failed");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     sptr<IRemoteObject> remoteObject = EdmSysManager::GetRemoteObjectOfSystemAbility(
         OHOS::BUNDLE_MGR_SERVICE_SYS_ABILITY_ID);
     if (remoteObject == nullptr) {
+        EDMLOGE("UninstallOnceByBundle: get BundleMgrService remote object failed");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     sptr<AppExecFwk::IBundleMgr> iBundleMgr = iface_cast<AppExecFwk::IBundleMgr>(remoteObject);
     if (iBundleMgr == nullptr) {
+        EDMLOGE("UninstallOnceByBundle: iface_cast IBundleMgr failed");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     sptr<AppExecFwk::IBundleInstaller> installer = iBundleMgr->GetBundleInstaller();
     if (installer == nullptr || installer->AsObject() == nullptr) {
+        EDMLOGE("UninstallOnceByBundle: get BundleInstaller failed");
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     AppExecFwk::InstallParam installParam;
     installParam.userId = userId;
     if (!installer->Uninstall(bundleName, installParam, callback)) {
+        EDMLOGE("UninstallOnceByBundle: bundleName:%{public}s uninstall failed", bundleName.c_str());
         return EdmReturnErrCode::UNINSTALL_SELF_FAILED;
     }
     int32_t resultCode = 0;
     std::string resultMsg;
     if (!callback->WaitFinished(resultCode, resultMsg)) {
+        EDMLOGE("UninstallOnceByBundle: wait uninstall finished timeout, bundleName:%{public}s",
+            bundleName.c_str());
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
     if (resultCode == ERR_OK) {
         return ERR_OK;
     }
     if (resultCode == ERR_APPEXECFWK_UNINSTALL_SYSTEM_APP_ERROR) {
+        EDMLOGE("UninstallOnceByBundle: uninstall system app failed, resultCode:%{public}d", resultCode);
         return EdmReturnErrCode::UNINSTALL_SELF_FAILED;
     }
     if (resultCode == ERR_BUNDLE_MANAGER_APP_CONTROL_DISALLOWED_UNINSTALL ||
         resultCode == ERR_APPEXECFWK_UNINSTALL_STATE_NOT_ALLOW ||
         resultCode == ERR_APPEXECFWK_UNINSTALL_CONTROLLED ||
         resultCode == ERR_APPEXECFWK_UNINSTALL_DISPOSED_RULE_FAILED) {
+        EDMLOGE("UninstallOnceByBundle: uninstall not allowed, resultCode:%{public}d", resultCode);
         return EdmReturnErrCode::UNINSTALL_SELF_FAILED;
     }
+    EDMLOGE("UninstallOnceByBundle: uninstall failed, resultCode:%{public}d", resultCode);
     return EdmReturnErrCode::UNINSTALL_SELF_FAILED;
 }
 
@@ -2272,6 +2295,7 @@ ErrCode EnterpriseDeviceMgrAbility::GetDevicePolicyFromPlugin(uint32_t code, Mes
         std::shared_ptr<Admin> deviceAdmin = AdminManager::GetInstance()->GetAdminByPkgName(admin->GetBundleName(),
             GetCurrentUserId());
         if (deviceAdmin == nullptr) {
+            EDMLOGE("GetDevicePolicyFromPlugin: %{public}s is not activated", admin->GetBundleName().c_str());
             return EdmReturnErrCode::ADMIN_INACTIVE;
         }
         std::string getPermission = PluginManager::GetInstance()->GetPermission(code, FuncOperateType::GET,
@@ -2317,6 +2341,7 @@ ErrCode EnterpriseDeviceMgrAbility::GetDevicePolicyFromPluginNew(uint32_t code, 
         std::shared_ptr<Admin> deviceAdmin = AdminManager::GetInstance()->GetAdminByPkgName(bundleName,
             GetCurrentUserId());
         if (deviceAdmin == nullptr) {
+            EDMLOGE("GetDevicePolicyFromPluginNew: %{public}s is not activated", bundleName.c_str());
             return EdmReturnErrCode::ADMIN_INACTIVE;
         }
 #ifndef EDM_FUZZ_TEST
@@ -2998,23 +3023,27 @@ ErrCode EnterpriseDeviceMgrAbility::SetDelegatedPolicies(const std::string &bund
     Security::AccessToken::AccessTokenID tokenId = IPCSkeleton::GetCallingTokenID();
     if (!GetPermissionChecker()->VerifyCallingPermission(tokenId,
         EdmPermission::PERMISSION_MANAGE_ENTERPRISE_DEVICE_ADMIN)) {
-        EDMLOGW("EnterpriseDeviceMgrAbility::SetDelegatedPolicies check permission failed");
+        EDMLOGE("EnterpriseDeviceMgrAbility::SetDelegatedPolicies check permission failed");
         return EdmReturnErrCode::PERMISSION_DENIED;
     }
     std::vector<std::string> setPolicies = policies;
     if (setPolicies.size() > EdmConstants::POLICIES_MAX_SIZE) {
+            EDMLOGE("SetDelegatedPolicies: policies size exceeds limit, size:%{public}zu", setPolicies.size());
             return EdmReturnErrCode::PARAM_ERROR;
     }
     for (const std::string &policy : setPolicies) {
         if (!GetPermissionChecker()->IsAllowDelegatedPolicy(policy)) {
+            EDMLOGE("SetDelegatedPolicies: policy %{public}s is not allowed to delegate", policy.c_str());
             return EdmReturnErrCode::PARAM_ERROR;
         }
     }
     std::shared_ptr<Admin> adminItem = AdminManager::GetInstance()->GetAdminByPkgName(bundleName, userId);
     if (adminItem != nullptr) {
+        EDMLOGE("SetDelegatedPolicies: admin %{public}s already exists", bundleName.c_str());
         return EdmReturnErrCode::AUTHORIZE_PERMISSION_FAILED;
     }
     if (!CheckDelegatedBundle(bundleName, userId)) {
+        EDMLOGE("SetDelegatedPolicies: CheckDelegatedBundle failed, bundleName:%{public}s", bundleName.c_str());
         return EdmReturnErrCode::AUTHORIZE_PERMISSION_FAILED;
     }
     if (std::find(setPolicies.begin(), setPolicies.end(), POLICY_ALLOW_ALL) != setPolicies.end()) {
@@ -3023,7 +3052,7 @@ ErrCode EnterpriseDeviceMgrAbility::SetDelegatedPolicies(const std::string &bund
     int uid = IPCSkeleton::GetCallingUid();
     std::string callingBundleName;
     if (GetExternalManagerFactory()->CreateBundleManager()->GetNameForUid(uid, callingBundleName) != ERR_OK) {
-        EDMLOGW("SetDelegatedPolicies CheckCallingUid failed: get bundleName for uid %{public}d fail.", uid);
+        EDMLOGE("SetDelegatedPolicies CheckCallingUid failed: get bundleName for uid %{public}d fail.", uid);
         return ERR_EDM_PERMISSION_ERROR;
     }
     /* Get all request and registered permissions */
@@ -3042,6 +3071,7 @@ ErrCode EnterpriseDeviceMgrAbility::SetDelegatedPolicies(const AppExecFwk::Eleme
     const std::string &bundleName, const std::vector<std::string> &policies)
 {
     if (policies.size() > EdmConstants::POLICIES_MAX_SIZE) {
+        EDMLOGE("SetDelegatedPolicies: policies size exceeds limit, size:%{public}zu", policies.size());
         return EdmReturnErrCode::PARAM_ERROR;
     }
     std::unique_lock<std::shared_mutex> autoLock(adminLock_);
@@ -3546,7 +3576,7 @@ ErrCode EnterpriseDeviceMgrAbility::HandleSystemTimerPolicyNew(uint32_t code, Me
     std::string bundleName;
     int uid = IPCSkeleton::GetCallingUid();
     if (GetExternalManagerFactory()->CreateBundleManager()->GetNameForUid(uid, bundleName) != ERR_OK) {
-        EDMLOGW("CheckCallingUid failed: get bundleName for uid %{public}d fail.", uid);
+        EDMLOGE("CheckCallingUid failed: get bundleName for uid %{public}d fail.", uid);
         return EdmReturnErrCode::EXECUTE_TIME_OUT;
     }
 #ifndef EDM_FUZZ_TEST

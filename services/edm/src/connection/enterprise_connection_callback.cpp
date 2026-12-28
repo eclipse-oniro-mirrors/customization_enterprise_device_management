@@ -81,6 +81,7 @@ void EnterpriseConnectionCallback::OnAbilityDisconnectDone(
     // 先清理无效连接，避免后续使用无效proxy
     auto manager = DelayedSingleton<EnterpriseConnManager>::GetInstance();
     if (manager == nullptr) { // LCOV_EXCL_BR_LINE
+        EDMLOGW("EnterpriseConnectionCallback::OnAbilityDisconnectDone manager is nullptr");
         return;
     }
     manager->RemoveRemoteObject(bundleName_, userId_);

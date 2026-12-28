@@ -48,7 +48,7 @@ ErrCode LocationPolicyQuery::QueryPolicy(std::string &policyData, MessageParcel 
         reply.WriteInt32(ERR_OK);
         reply.WriteInt32(static_cast<int32_t>(LocationPolicy::FORCE_OPEN_LOCATION_SERVICE));
     } else {
-        EDMLOGD("LocationPolicyQuery get location policy illegal. Value = %{public}s.", res.c_str());
+        EDMLOGE("LocationPolicyQuery get location policy illegal. Value = %{public}s.", res.c_str());
         reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }

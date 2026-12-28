@@ -62,7 +62,7 @@ void PluginEventRouter::RestorePluginSubscriptions()
 
     auto policyManager = IPolicyManager::GetInstance();
     if (policyManager == nullptr) {
-        EDMLOGW("PluginEventRouter::RestorePluginSubscriptions policyManager is nullptr");
+        EDMLOGE("PluginEventRouter::RestorePluginSubscriptions policyManager is nullptr");
         return;
     }
     for (const auto &info : subscribingPlugins) {
@@ -74,7 +74,7 @@ void PluginEventRouter::RestorePluginSubscriptions()
         }
         auto pluginManager = PluginManager::GetInstance();
         if (pluginManager == nullptr) {
-            EDMLOGW("PluginEventRouter::RestorePluginSubscriptions pluginManager is nullptr");
+            EDMLOGE("PluginEventRouter::RestorePluginSubscriptions pluginManager is nullptr");
             continue;
         }
         pluginManager->SubscribePluginEvent(info.policyCode);
@@ -113,7 +113,7 @@ bool PluginEventRouter::SubscribeEvent(const std::string &policyName, uint32_t e
             eventId,
             [this, eventId](const EdmEventData &data) { OnEventDispatch(eventId, data); });
         if (groupState->handle == nullptr) {
-            EDMLOGE("PluginEventRouter::SubscribeEvent failed to subscribe eventId=%{public}u", eventCode);
+            EDMLOGI("PluginEventRouter::SubscribeEvent failed to subscribe eventId=%{public}u", eventCode);
             entries_.erase(key);
             groupState->registeredKeys.pop_back();
             if (groupState->registeredKeys.empty()) {

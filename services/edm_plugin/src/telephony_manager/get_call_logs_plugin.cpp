@@ -258,7 +258,6 @@ ErrCode GetCallLogsPlugin::OnGetPolicy(std::string &policyData, MessageParcel &d
     std::vector<CallLogInfo> callLogs;
     ErrCode queryRet = QueryCallLogs(config, callLogs);
     if (queryRet != ERR_OK) {
-        EDMLOGE("GetCallLogsPlugin: QueryCallLogs failed, ret = %{public}d.", queryRet);
         return queryRet;
     }
     if (!WriteCallLogsToReply(callLogs, reply)) {

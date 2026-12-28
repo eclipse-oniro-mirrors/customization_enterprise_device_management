@@ -63,7 +63,7 @@ ErrCode AddOsAccountPlugin::OnSetPolicy(std::map<std::string, std::string> &data
     ErrCode ret = externalManagerFactory_->CreateOsAccountManager()->CreateOsAccount(accountName,
         accountType, accountInfo);
     if (FAILED(ret)) {
-        EDMLOGE("AddOsAccountPlugin CreateOsAccount failed");
+        EDMLOGE("AddOsAccountPlugin CreateOsAccount failed: %{public}d", ret);
         reply.WriteInt32(EdmReturnErrCode::ADD_OS_ACCOUNT_FAILED);
         return EdmReturnErrCode::ADD_OS_ACCOUNT_FAILED;
     }

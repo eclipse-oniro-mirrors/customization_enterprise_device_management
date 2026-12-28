@@ -48,7 +48,7 @@ ErrCode VolumeDegreePlugin::OnHandlePolicy(std::uint32_t funcCode, MessageParcel
     EDMLOGI("VolumeDegreePlugin OnHandlePolicy");
     auto operateType = static_cast<FuncOperateType>(FUNC_TO_OPERATE(funcCode));
     if (operateType != FuncOperateType::SET) {
-        EDMLOGW("VolumeDegreePlugin unsupported operate type: %{public}d.", static_cast<int32_t>(operateType));
+        EDMLOGE("VolumeDegreePlugin unsupported operate type: %{public}d.", static_cast<int32_t>(operateType));
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     int32_t volumeType = 0;

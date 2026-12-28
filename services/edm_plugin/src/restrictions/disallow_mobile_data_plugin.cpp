@@ -57,6 +57,7 @@ ErrCode DisallowMobileDataPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
     uint32_t typeCode = FUNC_TO_OPERATE(funcCode);
     FuncOperateType type = FuncCodeUtils::ConvertOperateType(typeCode);
     if (type != FuncOperateType::SET) {
+        EDMLOGE("DisallowMobileDataPlugin:OnHandlePolicy operate type is not SET, typeCode: %{public}u", typeCode);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     const std::string flag = data.ReadString();
@@ -83,6 +84,7 @@ ErrCode DisallowMobileDataPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
             return ERR_OK;
         }
         if (!system::SetParameter(PARAM_MOBILE_DATA_POLICY, MOBILE_DATA_NONE)) {
+            EDMLOGE("DisallowMobileDataPlugin:OnSetPolicy SetParameter fail");
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
         policyData.isChanged = true;
@@ -100,6 +102,7 @@ ErrCode DisallowMobileDataPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
         policyData.policyData = "force_open";
         return ERR_OK;
     }
+    EDMLOGE("DisallowMobileDataPlugin:OnHandlePolicy invalid flag: %{public}s", flag.c_str());
     return EdmReturnErrCode::SYSTEM_ABNORMALLY;
 }
 
@@ -108,6 +111,7 @@ ErrCode DisallowMobileDataPlugin::OnHandleForceOpen(MessageParcel &data)
     const int32_t foceOpen = data.ReadInt32();
     EDMLOGI("DisallowMobileDataPlugin:ReadInt32 foceOpen:%{public}d", foceOpen);
     if (foceOpen != EdmConstants::MobileData::FORCE_OPEN) {
+        EDMLOGE("DisallowMobileDataPlugin:OnHandleForceOpen foceOpen invalid: %{public}d", foceOpen);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     std::string dataPolicy = system::GetParameter(PARAM_MOBILE_DATA_POLICY, "");

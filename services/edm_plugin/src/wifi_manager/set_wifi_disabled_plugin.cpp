@@ -52,6 +52,7 @@ ErrCode SetWifiDisabledPlugin::SetOtherModulePolicy(bool isDisable, int32_t user
         system::SetParameter(PARAM_FORCE_OPEN_WIFI, "false");
         auto wifiDevice = Wifi::WifiDevice::GetInstance(WIFI_DEVICE_ABILITY_ID);
         if (wifiDevice == nullptr || FAILED(wifiDevice->DisableWifi())) {
+            EDMLOGE("SetWifiDisabledPlugin::SetOtherModulePolicy wifiDevice null or DisableWifi failed");
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
     }

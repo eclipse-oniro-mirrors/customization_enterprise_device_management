@@ -109,6 +109,7 @@ ErrCode DisallowedSimPlugin::OnGetPolicy(std::string &policyData, MessageParcel 
     } else if (slotId == SOLT1_ID) {
         isDisable = system::GetBoolParameter(PARAM_DISABLE_SLOT1, false);
     } else {
+        EDMLOGE("DisallowedSimPlugin:OnGetPolicy Parameter err, slotId %{public}d", slotId);
         reply.WriteInt32(EdmReturnErrCode::PARAM_ERROR);
         return EdmReturnErrCode::PARAM_ERROR;
     }

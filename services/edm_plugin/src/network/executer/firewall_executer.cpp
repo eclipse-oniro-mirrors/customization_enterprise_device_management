@@ -40,7 +40,6 @@ ErrCode FirewallExecuter::Init(NetsysNative::IptablesType ipType)
     std::string result;
     ErrCode ret = ExecuterUtils::GetInstance()->Execute(oss.str(), result, ipType);
     if (ret != ERR_OK) {
-        EDMLOGE("FirewallExecuter:Init error.ret:%{public}d", ret);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

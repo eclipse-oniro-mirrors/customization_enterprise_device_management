@@ -67,6 +67,8 @@ ErrCode OptimizationBatteryExclusionAppsPlugin::OnHandlePolicy(std::uint32_t fun
     } else if (operateType == FuncOperateType::REMOVE) {
         ret = OnBasicRemovePolicy(inputData, currentData, mergeData, userId);
     } else {
+        EDMLOGE("OptimizationBatteryExclusionAppsPlugin::OnHandlePolicy invalid operateType, funcCode: %{public}u",
+            funcCode);
         return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
     }
     if (ret == ERR_OK) {

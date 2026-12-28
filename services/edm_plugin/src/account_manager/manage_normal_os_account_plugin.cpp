@@ -56,6 +56,7 @@ ErrCode ManageNormalOsAccountPlugin::OnHandlePolicy(std::uint32_t funcCode, Mess
     } else if (type == FuncOperateType::REMOVE) {
         ret = HandleRemove(data, accountIds);
     } else {
+        EDMLOGE("ManageNormalOsAccountPlugin::OnHandlePolicy unsupported operate type: %{public}u", typeCode);
         ret = EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (ret == ERR_OK) {

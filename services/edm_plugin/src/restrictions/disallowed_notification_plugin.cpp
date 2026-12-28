@@ -45,10 +45,11 @@ ErrCode DisallowedNotificationPlugin::CheckConflictPolicy(int32_t userId)
         policyData, EdmConstants::DEFAULT_USER_ID);
     std::vector<AllowedNotificationBundlesType> allowData;
     if (!AllowedNotificationBundlesSerializer::GetInstance()->Deserialize(policyData, allowData)) {
-        EDMLOGE("DisallowedNotificationPlugin::SetOtherModulePolicy Deserialize error");
+        EDMLOGE("DisallowedNotificationPlugin::CheckConflictPolicy Deserialize error");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (allowData.size() > 0) {
+        EDMLOGE("DisallowedNotificationPlugin::CheckConflictPolicy, policy conflict with allowed notification bundles");
         return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
     }
     return ERR_OK;

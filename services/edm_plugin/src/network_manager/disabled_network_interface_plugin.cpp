@@ -97,6 +97,7 @@ ErrCode DisabledNetworkInterfacePlugin::OnSetPolicy(std::map<std::string, std::s
 {
     EDMLOGD("DisabledNetworkInterfacePlugin OnSetPolicy.");
     if (data.empty()) {
+        EDMLOGE("DisabledNetworkInterfacePlugin::OnSetPolicy data is empty");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     // data contains one key value pair, the key is the network interface and the value is "true" of "false".
@@ -183,10 +184,10 @@ void DisabledNetworkInterfacePlugin::OnOtherServiceStart(int32_t systemAbilityId
     auto netPolicyClient = DelayedSingleton<NetManagerStandard::NetPolicyClient>::GetInstance();
     if (netPolicyClient != nullptr) {
         if (FAILED(netPolicyClient->SetNicTrafficAllowed(netList, false))) {
-            EDMLOGE("EnterpriseDeviceMgrAbility::HandleDisallowedNetworkInterface SetNicTrafficAllowed failed.");
+            EDMLOGE("DisabledNetworkInterfacePlugin::OnOtherServiceStart SetNicTrafficAllowed failed.");
         }
     } else {
-        EDMLOGE("EnterpriseDeviceMgrAbility::HandleDisallowedNetworkInterface get NetPolicyClient failed.");
+        EDMLOGE("DisabledNetworkInterfacePlugin::OnOtherServiceStart get NetPolicyClient failed.");
     }
 }
 } // namespace EDM

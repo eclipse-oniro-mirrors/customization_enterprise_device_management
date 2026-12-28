@@ -60,6 +60,8 @@ ErrCode SetPermissionManagedStatePlugin::OnSetPolicy(
     std::map<std::string, PermissionManagedStateInfo> mergeDataHandle = mergeData;
     for (const auto& pair : newDataHandle) {
         if (mergeDataHandle.find(pair.first) != mergeDataHandle.end()) {
+            EDMLOGW("SetPermissionManagedStatePlugin::OnSetPolicy permission:%{public}s already managed by other "
+                "admin, configuration conflict", pair.first.c_str());
             return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
         }
         if (pair.second.managedState != static_cast<int32_t>(ManagedState::DEFAULT)) {

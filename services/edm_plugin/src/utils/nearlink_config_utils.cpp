@@ -251,6 +251,9 @@ bool NearlinkConfigUtils::LoadConfig()
         inFile.read(&jsonStr[0], size);
         inFile.close();
         root_ = cJSON_Parse(jsonStr.c_str());
+        if (root_ == nullptr) {
+            EDMLOGE("NearlinkConfigUtils::LoadConfig cJSON_Parse failed, policy file may be corrupted");
+        }
         return root_ != nullptr;
     }
     EDMLOGI("NearlinkConfigUtils::LoadConfig inFile fail");
@@ -263,14 +266,17 @@ bool NearlinkConfigUtils::SaveConfig()
 {
     EDMLOGI("NearlinkConfigUtils::saveConfig");
     if (!root_) {
+        EDMLOGE("NearlinkConfigUtils::SaveConfig root is null");
         return false;
     }
     char *jsonStr = cJSON_Print(root_);
     if (!jsonStr) {
+        EDMLOGE("NearlinkConfigUtils::SaveConfig cJSON_Print failed");
         return false;
     }
     std::ofstream file(CONFIG_PATH);
     if (!file.is_open()) {
+        EDMLOGE("NearlinkConfigUtils::SaveConfig open file failed: %{public}s", CONFIG_PATH.c_str());
         cJSON_free(jsonStr);
         return false;
     }

@@ -90,7 +90,6 @@ ErrCode DisallowedBluetoothProtocolsPlugin::OnSetPolicy(BluetoothProtocolPolicy 
     currentData = afterHandle;
     mergeData = afterMerge;
     if (!WriteMergeDataToFile(afterMerge)) {
-        EDMLOGE("DisallowedBluetoothProtocolsPlugin OnSetPolicy write file failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;
@@ -135,7 +134,6 @@ ErrCode DisallowedBluetoothProtocolsPlugin::OnRemovePolicy(BluetoothProtocolPoli
     currentData = afterHandle;
     mergeData = afterMerge;
     if (!WriteMergeDataToFile(afterMerge)) {
-        EDMLOGE("DisallowedBluetoothProtocolsPlugin OnRemovePolicy write file failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;
@@ -297,7 +295,6 @@ ErrCode DisallowedBluetoothProtocolsPlugin::OnAdminRemove(const std::string &adm
 {
     EDMLOGI("DisallowedBluetoothProtocolsPlugin OnAdminRemove");
     if (!WriteMergeDataToFile(mergeData)) {
-        EDMLOGE("DisallowedBluetoothProtocolsPlugin OnRemovePolicy write file failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     NotifyBluetoothProtocolsChanged();
@@ -363,6 +360,9 @@ bool DisallowedBluetoothProtocolsPlugin::ReadMergeDataFromFile(BluetoothProtocol
         return false;
     }
     if (inFile.gcount() != size) {
+        EDMLOGE("DisallowedBluetoothProtocolsPlugin::ReadMergeDataFromFile read file content incomplete, "
+            "gcount:%{public}s size:%{public}s", std::to_string(inFile.gcount()).c_str(),
+            std::to_string(size).c_str());
         return false;
     }
     auto serializer = BluetoothProtocolPolicySerializer::GetInstance();

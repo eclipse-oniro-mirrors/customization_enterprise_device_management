@@ -70,6 +70,8 @@ ErrCode PermissionManagedStateQuery::QueryPolicy(std::string &policyData, Messag
             reply.WriteInt32(static_cast<int32_t>(ManagedState::DENIED));
             return ERR_OK;
         }
+        EDMLOGE("PermissionManagedStateQuery::QueryPolicy VerifyAccessToken abnormal state: %{public}d",
+            permissionState);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     reply.WriteInt32(ERR_OK);

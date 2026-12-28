@@ -37,12 +37,14 @@ DisallowPowerSavingModePlugin::DisallowPowerSavingModePlugin()
 ErrCode DisallowPowerSavingModePlugin::OnHandlePolicy(std::uint32_t funcCode, MessageParcel &data,
     MessageParcel &reply, HandlePolicyData &policyData, int32_t userId)
 {
+    EDMLOGE("DisallowPowerSavingModePlugin::OnHandlePolicy is not supported");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 }
 
 ErrCode DisallowPowerSavingModePlugin::OnGetPolicy(std::string &policyData, MessageParcel &data,
     MessageParcel &reply, int32_t userId)
 {
+    EDMLOGE("DisallowPowerSavingModePlugin::OnGetPolicy is not supported");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 }
 } // namespace EDM

@@ -63,6 +63,7 @@ ErrCode ClearUpApplicationDataPlugin::OnSetPolicy(ClearUpApplicationDataParam &p
     int ret = appMgrProxy->ClearUpApplicationData(param.bundleName, param.appIndex, param.userId);
     EDMLOGI("ClearUpApplicationData ret: %{public}d", ret);
     if (ret != 0) {
+        EDMLOGE("ClearUpApplicationDataPlugin::OnSetPolicy ClearUpApplicationData failed, ret: %{public}d", ret);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

@@ -87,6 +87,7 @@ ErrCode ManageUserNonStopAppsPlugin::OnHandlePolicy(std::uint32_t funcCode, Mess
     } else if (type == FuncOperateType::REMOVE) {
         res = OnRemovePolicy(userNonStopApps, currentData, mergeData);
     } else {
+        EDMLOGE("ManageUserNonStopAppsPlugin::OnHandlePolicy invalid operateType: %{public}u", typeCode);
         res = EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (res != ERR_OK) {
@@ -131,13 +132,13 @@ ErrCode ManageUserNonStopAppsPlugin::OnSetPolicy(std::vector<ApplicationInstance
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (isConflict) {
+        EDMLOGE("ManageUserNonStopAppsPlugin::OnSetPolicy policy is conflict.");
         return EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED;
     }
 
     if (!needAddMergeData.empty()) {
         ErrCode ret = SetOtherModulePolicy(afterHandle);
         if (FAILED(ret)) {
-            EDMLOGE("ManageUserNonStopAppsPlugin OnSetPolicy SetOtherModulePolicy fail");
             return ret;
         }
     }
@@ -223,7 +224,6 @@ ErrCode ManageUserNonStopAppsPlugin::OnRemovePolicy(std::vector<ApplicationInsta
     if (!needRemoveMergePolicy.empty()) {
         ErrCode ret = RemoveOtherModulePolicy(needResetPolicy, needRemoveMergePolicy);
         if (FAILED(ret)) {
-            EDMLOGE("BasicArrayStringPlugin RemoveOtherModulePolicy fail.");
             return ret;
         }
     }
@@ -382,6 +382,7 @@ ErrCode ManageUserNonStopAppsPlugin::GetOthersMergePolicyData(const std::string 
         std::vector<ApplicationInstance> dataItem;
         if (!item.second.empty()) {
             if (!serializer->Deserialize(item.second, dataItem)) {
+                EDMLOGE("ManageUserNonStopAppsPlugin::GetOthersMergePolicyData deserialize policy data failed.");
                 return ERR_EDM_OPERATE_JSON;
             }
             data.push_back(dataItem);
@@ -389,6 +390,7 @@ ErrCode ManageUserNonStopAppsPlugin::GetOthersMergePolicyData(const std::string 
     }
     std::vector<ApplicationInstance> result;
     if (!serializer->MergePolicy(data, result)) {
+        EDMLOGE("ManageUserNonStopAppsPlugin::GetOthersMergePolicyData merge policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 
@@ -396,10 +398,12 @@ ErrCode ManageUserNonStopAppsPlugin::GetOthersMergePolicyData(const std::string 
     IPolicyManager::GetInstance()->GetPolicy("", GetPolicyName(), mergePolicyStr, userId);
     std::vector<ApplicationInstance> mergePolicyData;
     if (!serializer->Deserialize(mergePolicyStr, mergePolicyData)) {
+        EDMLOGE("ManageUserNonStopAppsPlugin::GetOthersMergePolicyData deserialize merge policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 
     if (!serializer->Serialize(result, othersMergePolicyData)) {
+        EDMLOGE("ManageUserNonStopAppsPlugin::GetOthersMergePolicyData serialize policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 

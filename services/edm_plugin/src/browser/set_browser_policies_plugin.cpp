@@ -60,14 +60,14 @@ ErrCode SetBrowserPoliciesPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
     std::vector<std::string> params;
     data.ReadStringVector(&params);
     if (params.size() < SET_POLICY_PARAM_NUM) {
-        EDMLOGD("SetBrowserPolicyPlugin param invalid.");
+        EDMLOGE("SetBrowserPolicyPlugin param invalid: params size is less than required.");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     std::string appid = params[SET_POLICY_APPID_INDEX];
     std::string policyName = params[SET_POLICY_POLICY_NAME_INDEX];
     std::string policyValue = params[SET_POLICY_POLICY_VALUE_INDEX];
     if (appid.empty()) {
-        EDMLOGD("SetBrowserPolicyPlugin param invalid.");
+        EDMLOGE("SetBrowserPolicyPlugin param invalid: appid is empty.");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     if (policyData.policyData.empty()) {
@@ -296,6 +296,7 @@ bool SetBrowserPoliciesPlugin::AddBrowserPoliciesToRoot(cJSON* root, const std::
     }
     cJSON* adminPolicies = cJSON_Parse(policiesString.c_str());
     if (adminPolicies == nullptr) {
+        EDMLOGE("SetBrowserPoliciesPlugin::AddBrowserPoliciesToRoot cJSON_Parse failed");
         return false;
     }
     cJSON *adminPolicy = adminPolicies->child;
@@ -304,10 +305,12 @@ bool SetBrowserPoliciesPlugin::AddBrowserPoliciesToRoot(cJSON* root, const std::
         if (policy == nullptr) {
             cJSON* copy = cJSON_Duplicate(adminPolicy, true);
             if (copy == nullptr) {
+                EDMLOGE("SetBrowserPoliciesPlugin::AddBrowserPoliciesToRoot cJSON_Duplicate failed");
                 cJSON_Delete(adminPolicies);
                 return false;
             }
             if (!cJSON_AddItemToObject(root, adminPolicy->string, copy)) {
+                EDMLOGE("SetBrowserPoliciesPlugin::AddBrowserPoliciesToRoot cJSON_AddItemToObject failed");
                 cJSON_Delete(copy);
                 cJSON_Delete(adminPolicies);
                 return false;
@@ -316,6 +319,7 @@ bool SetBrowserPoliciesPlugin::AddBrowserPoliciesToRoot(cJSON* root, const std::
             continue;
         }
         if (!AddBrowserPolicyToRoot(policy, adminPolicy)) {
+            EDMLOGE("SetBrowserPoliciesPlugin::AddBrowserPoliciesToRoot AddBrowserPolicyToRoot failed");
             cJSON_Delete(adminPolicies);
             return false;
         }
@@ -332,9 +336,11 @@ bool SetBrowserPoliciesPlugin::AddBrowserPolicyToRoot(cJSON* policy, const cJSON
         cJSON_DeleteItemFromObject(policy, item->string);
         cJSON* copy = cJSON_Duplicate(item, true);
         if (copy == nullptr) {
+            EDMLOGE("SetBrowserPoliciesPlugin::AddBrowserPolicyToRoot cJSON_Duplicate failed");
             return false;
         }
         if (!cJSON_AddItemToObject(policy, item->string, copy)) {
+            EDMLOGE("SetBrowserPoliciesPlugin::AddBrowserPolicyToRoot cJSON_AddItemToObject failed");
             cJSON_Delete(copy);
             return false;
         }

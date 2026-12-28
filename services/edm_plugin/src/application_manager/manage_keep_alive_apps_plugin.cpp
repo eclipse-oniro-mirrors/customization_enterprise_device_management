@@ -86,6 +86,8 @@ ErrCode ManageKeepAliveAppsPlugin::OnHandlePolicy(std::uint32_t funcCode, Messag
         GetErrorMessage(res, errMessage);
     }
     if (res != ERR_OK) {
+        EDMLOGE("ManageKeepAliveAppsPlugin::OnHandlePolicy handle policy failed, operateType: %{public}u, "
+            "ret: %{public}d", typeCode, res);
         reply.WriteInt32(res);
         reply.WriteString(errMessage);
         return res;
@@ -158,11 +160,11 @@ ErrCode ManageKeepAliveAppsPlugin::OnRemovePolicy(std::vector<std::string> &data
     std::vector<ManageKeepAliveAppInfo> &mergeData, int32_t userId, bool isUninstall)
 {
     if (data.empty()) {
-        EDMLOGW("BasicArrayStringPlugin OnRemovePolicy data is empty.");
+        EDMLOGW("ManageKeepAliveAppsPlugin OnRemovePolicy data is empty.");
         return ERR_OK;
     }
     if (data.size() > maxListSize_) {
-        EDMLOGE("BasicArrayStringPlugin OnRemovePolicy input data is too large.");
+        EDMLOGE("ManageKeepAliveAppsPlugin OnRemovePolicy input data is too large.");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     std::vector<ManageKeepAliveAppInfo> needRemovePolicy =
@@ -210,7 +212,7 @@ ErrCode ManageKeepAliveAppsPlugin::SetOtherModulePolicy(const std::vector<std::s
     bool isAllowRunningRule = false;
     ErrCode ret = appControlProxy->GetAppRunningControlRule(userId, disallowedRunningBundles, isAllowRunningRule);
     if (ret != ERR_OK) {
-        EDMLOGE("ManageKeepAliveAppsPlugin AddKeepAliveApps GetAppRunningControlRule failed.");
+        EDMLOGE("ManageKeepAliveAppsPlugin AddKeepAliveApps GetAppRunningControlRule failed, ret: %{public}d.", ret);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
 
@@ -350,8 +352,8 @@ ErrCode ManageKeepAliveAppsPlugin::GetOthersMergePolicyData(const std::string &a
 {
     std::unordered_map<std::string, std::string> adminValues;
     IPolicyManager::GetInstance()->GetAdminByPolicyName(GetPolicyName(), adminValues, userId);
-    EDMLOGI("IPluginTemplate::GetOthersMergePolicyData %{public}s value size %{public}d.", GetPolicyName().c_str(),
-        (uint32_t)adminValues.size());
+    EDMLOGI("ManageKeepAliveAppsPlugin::GetOthersMergePolicyData %{public}s value size %{public}d.",
+        GetPolicyName().c_str(), (uint32_t)adminValues.size());
     if (adminValues.empty()) {
         return ERR_OK;
     }
@@ -368,6 +370,7 @@ ErrCode ManageKeepAliveAppsPlugin::GetOthersMergePolicyData(const std::string &a
         std::vector<ManageKeepAliveAppInfo> dataItem;
         if (!item.second.empty()) {
             if (!serializer->Deserialize(item.second, dataItem)) {
+                EDMLOGE("ManageKeepAliveAppsPlugin::GetOthersMergePolicyData deserialize policy data failed.");
                 return ERR_EDM_OPERATE_JSON;
             }
             data.push_back(dataItem);
@@ -375,6 +378,7 @@ ErrCode ManageKeepAliveAppsPlugin::GetOthersMergePolicyData(const std::string &a
     }
     std::vector<ManageKeepAliveAppInfo> result;
     if (!serializer->MergePolicy(data, result)) {
+        EDMLOGE("ManageKeepAliveAppsPlugin::GetOthersMergePolicyData merge policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 
@@ -382,14 +386,17 @@ ErrCode ManageKeepAliveAppsPlugin::GetOthersMergePolicyData(const std::string &a
     IPolicyManager::GetInstance()->GetPolicy("", GetPolicyName(), mergePolicyStr, userId);
     std::vector<ManageKeepAliveAppInfo> mergePolicyData;
     if (!serializer->Deserialize(mergePolicyStr, mergePolicyData)) {
+        EDMLOGE("ManageKeepAliveAppsPlugin::GetOthersMergePolicyData deserialize merge policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 
     if (!serializer->UpdateByMergePolicy(result, mergePolicyData)) {
+        EDMLOGE("ManageKeepAliveAppsPlugin::GetOthersMergePolicyData update by merge policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 
     if (!serializer->Serialize(result, othersMergePolicyData)) {
+        EDMLOGE("ManageKeepAliveAppsPlugin::GetOthersMergePolicyData serialize policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 

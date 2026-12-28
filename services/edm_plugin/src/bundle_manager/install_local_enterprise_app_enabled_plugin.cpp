@@ -69,7 +69,6 @@ ErrCode InstallLocalEnterpriseAppEnabledPlugin::SetOtherModulePolicy(bool data, 
         InstallLocalEnterpriseAppPolicyUtils::POLICY_FORCE_ENABLE :
         InstallLocalEnterpriseAppPolicyUtils::POLICY_FORCE_DISABLE);
     if (FAILED(ret)) {
-        EDMLOGE("InstallLocalEnterpriseAppEnabledPlugin SetSettingsDataAndUserPolicy failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;
@@ -87,7 +86,6 @@ ErrCode InstallLocalEnterpriseAppEnabledPlugin::OnAdminRemove(const std::string 
     int32_t policy = InstallLocalEnterpriseAppPolicyUtils::POLICY_NO_CONTROLL;
     ErrCode ret = InstallLocalEnterpriseAppPolicyUtils::SetSettingsDataAndUserPolicy(policy);
     if (FAILED(ret)) {
-        EDMLOGE("InstallLocalEnterpriseAppEnabledPlugin SetSettingsDataAndUserPolicy failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

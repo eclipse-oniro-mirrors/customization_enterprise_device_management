@@ -267,7 +267,6 @@ bool PermissionChecker::CheckCallerPermission(const std::string &bundleName, con
         return false;
     }
     if (FAILED(CheckCallingUid(bundleName))) {
-        EDMLOGE("CheckCallerPermission check calling uid failed.");
         return false;
     }
     return true;
@@ -309,7 +308,7 @@ ErrCode PermissionChecker::GetAllPermissionsByAdmin(const std::string &bundleInf
     bool ret = GetExternalManagerFactory()->CreateBundleManager()->GetBundleInfo(bundleInfoName,
         AppExecFwk::BundleFlag::GET_BUNDLE_WITH_REQUESTED_PERMISSION, bundleInfo, userId);
     if (!ret) {
-        EDMLOGW("GetAllPermissionsByAdmin: GetBundleInfo failed %{public}d", ret);
+        EDMLOGW("GetAllPermissionsByAdmin: GetBundleInfo failed, bundleName:%{public}s", bundleInfoName.c_str());
         return ERR_EDM_PARAM_ERROR;
     }
     GetAdminGrantedPermission(bundleInfo.reqPermissions, permissionList);
@@ -323,7 +322,7 @@ void PermissionChecker::GetAdminGrantedPermission(const std::vector<std::string>
     for (const auto &item : permissions) {
         if (permissions_.find(item) != permissions_.end()) {
             reqPermission.emplace_back(item);
-            EDMLOGI("reqPermission.emplace_back:%{public}s:", item.c_str());
+            EDMLOGD("reqPermission.emplace_back:%{public}s:", item.c_str());
         }
     }
 }

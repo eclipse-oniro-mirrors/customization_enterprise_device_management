@@ -39,18 +39,21 @@ DisableActivationLockPlugin::DisableActivationLockPlugin()
 ErrCode DisableActivationLockPlugin::OnHandlePolicy(std::uint32_t funcCode, MessageParcel &data,
     MessageParcel &reply, HandlePolicyData &policyData, int32_t userId)
 {
+    EDMLOGE("DisableActivationLockPlugin::OnHandlePolicy is not supported");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 }
 
 ErrCode DisableActivationLockPlugin::OnGetPolicy(std::string &policyData, MessageParcel &data,
     MessageParcel &reply, int32_t userId)
 {
+    EDMLOGE("DisableActivationLockPlugin::OnGetPolicy is not supported");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 }
 
 ErrCode DisableActivationLockPlugin::OnAdminRemove(const std::string &adminName, const std::string &currentJsonData,
     const std::string &mergeJsonData, int32_t userId)
 {
+    EDMLOGE("DisableActivationLockPlugin::OnAdminRemove is not supported");
     return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
 }
 } // namespace EDM

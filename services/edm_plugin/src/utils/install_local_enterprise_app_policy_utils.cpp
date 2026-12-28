@@ -66,6 +66,8 @@ ErrCode InstallLocalEnterpriseAppPolicyUtils::GetUserActualPolicyValue(int32_t u
     ErrCode ret = AccountSA::OsAccountManager::IsOsAccountConstraintEnable(userId,
         CONSTRAINT_LOCAL_INSTALL, isEnable);
     if (FAILED(ret)) {
+        EDMLOGE("InstallLocalEnterpriseAppPolicyUtils::GetUserActualPolicyValue IsOsAccountConstraintEnable failed, "
+            "userId:%{public}d ret:%{public}d", userId, ret);
         return ret;
     }
     if (isEnable) {
@@ -73,6 +75,8 @@ ErrCode InstallLocalEnterpriseAppPolicyUtils::GetUserActualPolicyValue(int32_t u
         ret = AccountSA::OsAccountManager::QueryOsAccountConstraintSourceTypes(userId,
             CONSTRAINT_LOCAL_INSTALL, constraintTypes);
         if (FAILED(ret)) {
+            EDMLOGE("InstallLocalEnterpriseAppPolicyUtils::GetUserActualPolicyValue "
+                "QueryOsAccountConstraintSourceTypes failed, userId:%{public}d ret:%{public}d", userId, ret);
             return ret;
         }
         isEnable = std::any_of(constraintTypes.begin(), constraintTypes.end(),
@@ -121,12 +125,16 @@ ErrCode InstallLocalEnterpriseAppPolicyUtils::UpdatePolicyByUser(std::optional<i
         std::vector<int32_t> userIds;
         ret = AccountSA::OsAccountManager::GetOsAccountLocalIds(userIds);
         if (FAILED(ret)) {
+            EDMLOGE("InstallLocalEnterpriseAppPolicyUtils::UpdatePolicyByUser GetOsAccountLocalIds failed, "
+                "ret:%{public}d", ret);
             return ret;
         }
         for (int32_t id : userIds) {
             bool userActual = false;
             ret = GetUserActualPolicyValue(id, userActual);
             if (FAILED(ret)) {
+                EDMLOGE("InstallLocalEnterpriseAppPolicyUtils::UpdatePolicyByUser GetUserActualPolicyValue failed, "
+                    "userId:%{public}d ret:%{public}d", id, ret);
                 return ret;
             }
             bool finalValue = deviceActual || userActual;
@@ -140,6 +148,8 @@ ErrCode InstallLocalEnterpriseAppPolicyUtils::UpdatePolicyByUser(std::optional<i
         bool userActual = false;
         ret = GetUserActualPolicyValue(userId.value(), userActual);
         if (FAILED(ret)) {
+            EDMLOGE("InstallLocalEnterpriseAppPolicyUtils::UpdatePolicyByUser GetUserActualPolicyValue failed, "
+                "userId:%{public}d ret:%{public}d", userId.value(), ret);
             return ret;
         }
         bool finalValue = deviceActual || userActual;
@@ -154,6 +164,10 @@ ErrCode InstallLocalEnterpriseAppPolicyUtils::SetEnterpriseUserPolicy(bool data,
     constraints.emplace_back(CONSTRAINT_LOCAL_INSTALL);
     ErrCode ret = AccountSA::OsAccountManager::SetSpecificOsAccountConstraints(constraints, data, userId,
         EdmConstants::DEFAULT_USER_ID, true);
+    if (FAILED(ret)) {
+        EDMLOGE("InstallLocalEnterpriseAppPolicyUtils::SetEnterpriseUserPolicy failed, userId:%{public}d "
+            "ret:%{public}d", userId, ret);
+    }
     return ret;
 }
 
@@ -163,7 +177,7 @@ ErrCode InstallLocalEnterpriseAppPolicyUtils::SetSettingsDataAndUserPolicy(int32
 {
     ErrCode ret = InstallLocalEnterpriseAppPolicyUtils::UpdatePolicyByUser(userId);
     if (FAILED(ret)) {
-        EDMLOGE("InstallLocalEnterpriseAppPolicyUtils UpdatePolicyByUser failed");
+        EDMLOGE("InstallLocalEnterpriseAppPolicyUtils UpdatePolicyByUser failed, ret:%{public}d", ret);
         return ret;
     }
     ret = InstallLocalEnterpriseAppPolicyUtils::UpdateSettingsPolicy(policyValue, userId);

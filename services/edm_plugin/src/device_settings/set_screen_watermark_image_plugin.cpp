@@ -73,6 +73,7 @@ ErrCode SetScreenWatermarkImagePlugin::OnHandlePolicy(std::uint32_t funcCode, Me
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (type != FuncOperateType::SET && type != FuncOperateType::REMOVE) {
+        EDMLOGE("SetScreenWatermarkImagePlugin::OnHandlePolicy unsupported operate type: %{public}u", typeCode);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     ErrCode ret = EdmReturnErrCode::SYSTEM_ABNORMALLY;

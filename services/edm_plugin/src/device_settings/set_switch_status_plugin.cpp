@@ -88,7 +88,7 @@ ErrCode SetSwitchStatusPlugin::OnSetPolicy(std::vector<SwitchParam> &paramVec, M
 {
     int32_t ret = ERR_OK;
     if (paramVec.size() <= 0) {
-        EDMLOGW("SetSwitchStatusPlugin::OnSetPolicy paramVec size is abnormally");
+        EDMLOGE("SetSwitchStatusPlugin::OnSetPolicy paramVec size is abnormally");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     SwitchParam param = paramVec[0];
@@ -116,6 +116,8 @@ ErrCode SetSwitchStatusPlugin::OnSetPolicy(std::vector<SwitchParam> &paramVec, M
             break;
 #endif
         default:
+            EDMLOGE("SetSwitchStatusPlugin::OnSetPolicy unsupported switch key: %{public}d",
+                static_cast<int32_t>(param.key));
             ret = EdmReturnErrCode::INTERFACE_UNSUPPORTED;
     }
     reply.WriteInt32(ret);
@@ -138,7 +140,7 @@ ErrCode SetSwitchStatusPlugin::OnGetPolicy(std::string &policyData, MessageParce
 {
     int32_t key = data.ReadInt32();
     if (key <= static_cast<int32_t>(SwitchKey::UNKNOWN) || key >= static_cast<int32_t>(SwitchKey::END)) {
-        EDMLOGW("SetSwitchStatusPlugin::OnGetPolicy switchKey invalid");
+        EDMLOGE("SetSwitchStatusPlugin::OnGetPolicy switchKey invalid");
         reply.WriteInt32(EdmReturnErrCode::INTERFACE_UNSUPPORTED);
         return EdmReturnErrCode::INTERFACE_UNSUPPORTED;
     }
@@ -265,6 +267,7 @@ ErrCode SetSwitchStatusPlugin::OnSetNFCStatus(SwitchStatus status)
         system::SetParameter(PARAM_FORCE_ENABLE_NFC, "true");
         ret = NFC::KITS::NfcController::GetInstance().TurnOn();
     } else {
+        EDMLOGE("SetSwitchStatusPlugin::OnSetNFCStatus invalid status: %{public}d", static_cast<int32_t>(status));
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     if (ret != ERR_OK) {
@@ -295,6 +298,8 @@ ErrCode SetSwitchStatusPlugin::OnSetBluetoothStatus(SwitchStatus status)
     } else if (status == SwitchStatus::FORCE_ON) {
         return ForceEnableBluetooth();
     } else {
+        EDMLOGE("SetSwitchStatusPlugin::OnSetBluetoothStatus invalid status: %{public}d",
+            static_cast<int32_t>(status));
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     if (!ret) {
@@ -333,6 +338,7 @@ ErrCode SetSwitchStatusPlugin::OnSetWifiStatus(SwitchStatus status)
             return EdmReturnErrCode::SWITCH_STATUS_FAILED;
         }
     } else {
+        EDMLOGE("SetSwitchStatusPlugin::OnSetWifiStatus invalid status: %{public}d", static_cast<int32_t>(status));
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     if (ret != Wifi::WIFI_OPT_SUCCESS) {
@@ -366,6 +372,8 @@ ErrCode SetSwitchStatusPlugin::OnSetHotspotStatus(SwitchStatus status)
     } else if (status == SwitchStatus::OFF) {
         ret = hotspot->DisableHotspot();
     } else {
+        EDMLOGE("SetSwitchStatusPlugin::OnSetHotspotStatus invalid status: %{public}d",
+            static_cast<int32_t>(status));
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     if (ret != Wifi::WIFI_OPT_SUCCESS) {

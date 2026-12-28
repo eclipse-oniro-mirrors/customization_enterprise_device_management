@@ -39,6 +39,7 @@ ErrCode SetBrowserPoliciesQuery::QueryPolicy(std::string &policyData, MessagePar
     EDMLOGI("SetBrowserPoliciesQuery query policy");
     std::string appId = data.ReadString();
     if (appId.empty() && FAILED(BundleManagerUtils::GetAppIdByCallingUid(appId))) {
+        EDMLOGE("SetBrowserPoliciesQuery::QueryPolicy GetAppIdByCallingUid failed");
         reply.WriteInt32(EdmReturnErrCode::PARAM_ERROR);
         return EdmReturnErrCode::PARAM_ERROR;
     }

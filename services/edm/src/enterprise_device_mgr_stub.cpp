@@ -101,7 +101,7 @@ int32_t EnterpriseDeviceMgrStub::HandleOnRemoteRequest(uint32_t code, MessagePar
     }
     std::u16string descriptor = GetDescriptor();
     std::u16string remoteDescriptor = data.ReadInterfaceToken();
-    EDMLOGI("EnterpriseDeviceMgrStub code %{public}u", code);
+    EDMLOGD("EnterpriseDeviceMgrStub code %{public}u", code);
     if (descriptor != remoteDescriptor) {
         EDMLOGE("EnterpriseDeviceMgrStub code %{public}d client and service descriptors are inconsistent", code);
         reply.WriteInt32(EdmReturnErrCode::PARAM_ERROR);
@@ -146,7 +146,7 @@ ErrCode EnterpriseDeviceMgrStub::HandleDevicePolicyInner(uint32_t code, MessageP
 {
     std::unique_ptr<AppExecFwk::ElementName> admin(data.ReadParcelable<AppExecFwk::ElementName>());
     if (!admin) {
-        EDMLOGW("HandleDevicePolicyInner: ReadParcelable failed");
+        EDMLOGE("HandleDevicePolicyInner: ReadParcelable failed, code:%{public}u", code);
         reply.WriteInt32(EdmReturnErrCode::PARAM_ERROR);
         return ERR_OK;
     }

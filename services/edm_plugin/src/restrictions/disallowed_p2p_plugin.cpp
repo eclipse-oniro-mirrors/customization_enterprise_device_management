@@ -42,12 +42,12 @@ ErrCode DisallowedP2PPlugin::SetOtherModulePolicy(bool data, int32_t userId)
 {
     EDMLOGI("DisallowedP2PPlugin SetOtherModulePolicy");
     if (!system::SetParameter("persist.edm.p2p_disallowed", data ? "true" : "false")) {
-        EDMLOGE("BasicBoolPlugin set param failed.");
+        EDMLOGE("DisallowedP2PPlugin set param failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     auto p2p = Wifi::WifiP2p::GetInstance(WIFI_P2P_ABILITY_ID);
     if (p2p == nullptr) {
-        EDMLOGE("DisallowedTetheringPlugin SetOtherModulePolicy WifiP2p nullptr");
+        EDMLOGE("DisallowedP2PPlugin SetOtherModulePolicy WifiP2p nullptr");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (data) {

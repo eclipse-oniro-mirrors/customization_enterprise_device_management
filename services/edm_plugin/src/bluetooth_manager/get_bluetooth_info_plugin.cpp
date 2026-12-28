@@ -44,7 +44,8 @@ ErrCode GetBluetoothInfoPlugin::OnGetPolicy(std::string &policyData, MessageParc
     int32_t realState = IEdmBluetoothManager::GetInstance()->GetBtState();
     int32_t realConnectionState = IEdmBluetoothManager::GetInstance()->GetBtConnectionState();
     if (realState == -1 || realConnectionState == -1) {
-        EDMLOGD("GetBluetoothInfoPlugin::get bluetooth info failed.State or connectionState is illegally.");
+        EDMLOGE("GetBluetoothInfoPlugin::OnGetPolicy get bluetooth info failed, state:%{public}d "
+            "connectionState:%{public}d", realState, realConnectionState);
         reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }

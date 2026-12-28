@@ -154,6 +154,7 @@ void MdmEventRelayer::RegisterDeviceStrategies()
             type |= 1 << static_cast<uint32_t>(StartupScene::DEVICE_PROVISION);
         }
         if (type == 0) {
+            EDMLOGI("MdmEventRelayer STARTUP_GUIDE_COMPLETED skipped: no scene param");
             return nullptr;
         }
         return std::make_shared<StartupGuideCompletedStrategy>(type);
@@ -317,7 +318,7 @@ void MdmEventRelayer::OnAdminSubscribe(const std::string &adminName, int32_t use
     auto handle = EventSubscriptionManager::GetInstance().Subscribe(
         key, SubscriberType::MDM_RELAY, EventId{static_cast<uint32_t>(event)}, callback);
     if (handle == nullptr) {
-        EDMLOGE("MdmEventRelayer::OnAdminSubscribe Subscribe failed admin=%{public}s event=%{public}u",
+        EDMLOGI("MdmEventRelayer::OnAdminSubscribe Subscribe failed admin=%{public}s event=%{public}u",
             adminName.c_str(), static_cast<uint32_t>(event));
         return;
     }

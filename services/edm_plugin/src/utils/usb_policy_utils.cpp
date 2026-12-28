@@ -100,7 +100,7 @@ ErrCode UsbPolicyUtils::QueryAllCreatedOsAccountIds(std::vector<int32_t> &userId
     std::vector<AccountSA::OsAccountInfo> accounts;
     ErrCode ret = OHOS::AccountSA::OsAccountManager::QueryAllCreatedOsAccounts(accounts);
     if (FAILED(ret) || accounts.empty()) {
-        EDMLOGE("UsbPolicyUtils QueryAllCreatedOsAccountIds, QueryAllCreatedOsAccounts failed");
+        EDMLOGE("UsbPolicyUtils QueryAllCreatedOsAccountIds, QueryAllCreatedOsAccounts failed, ret:%{public}d", ret);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     for (auto &account : accounts) {
@@ -148,7 +148,6 @@ ErrCode UsbPolicyUtils::IsUsbStorageDeviceWriteDisallowed(bool &isDisallowed)
     EDMLOGI("UsbPolicyUtils IsUsbStorageDeviceWriteDisallowed enter");
     std::vector<int32_t> userIds;
     if (FAILED(QueryAllCreatedOsAccountIds(userIds))) {
-        EDMLOGE("UsbPolicyUtils IsUsbStorageDeviceWriteDisallowed, QueryAllCreatedOsAccountIds failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
 

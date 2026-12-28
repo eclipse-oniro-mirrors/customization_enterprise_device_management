@@ -100,7 +100,6 @@ ErrCode DisableUsbPlugin::CheckConflictPolicy(int32_t userId)
 #ifdef FEATURE_PC_ONLY
     bool isDisallowed = false;
     if (FAILED(UsbPolicyUtils::IsUsbStorageDeviceWriteDisallowed(isDisallowed))) {
-        EDMLOGE("DisableUsbPlugin HasConflictPolicy, IsUsbStorageDeviceWriteDisallowed failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (isDisallowed) {
@@ -121,7 +120,7 @@ void DisableUsbPlugin::OnOtherServiceStart(int32_t systemAbilityId)
     if (isUsbDisabled) {
         ErrCode disableUsbRet = UsbPolicyUtils::SetUsbDisabled(isUsbDisabled);
         if (disableUsbRet != ERR_OK) {
-            EDMLOGW("SetUsbDisabled Error: %{public}d", disableUsbRet);
+            EDMLOGE("DisableUsbPlugin::OnOtherServiceStart SetUsbDisabled failed, ret:%{public}d", disableUsbRet);
         }
     }
 }

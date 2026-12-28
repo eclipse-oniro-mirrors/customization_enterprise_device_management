@@ -43,10 +43,13 @@ ErrCode HideLauncherIconQuery::QueryPolicy(std::string &policyData,
 {
     int32_t currentUserId = std::make_shared<EdmOsAccountManagerImpl>()->GetCurrentUserId();
     if (currentUserId < 0) {
+        EDMLOGE("HideLauncherIconQuery::QueryPolicy GetCurrentUserId failed: %{public}d", currentUserId);
         reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (userId != currentUserId) {
+        EDMLOGE("HideLauncherIconQuery::QueryPolicy userId %{public}d != currentUserId %{public}d",
+            userId, currentUserId);
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
 

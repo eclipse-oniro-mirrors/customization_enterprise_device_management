@@ -56,6 +56,7 @@ ErrCode FingerprintAuthPlugin::OnHandlePolicy(std::uint32_t funcCode, MessagePar
         ret = HandleFingerprintForAccountPolicy(disallow, accountId, currentPolicy, mergePolicy);
     }
     if (ret != ERR_OK) {
+        EDMLOGE("FingerprintAuthPlugin::OnHandlePolicy handle policy failed, ret: %{public}d", ret);
         return ret;
     }
     ret = SetGlobalConfigParam(mergePolicy);
@@ -181,6 +182,7 @@ ErrCode FingerprintAuthPlugin::GetOthersMergePolicyData(const std::string &admin
         FingerprintPolicy dataItem;
         if (!item.second.empty()) {
             if (!serializer->Deserialize(item.second, dataItem)) {
+                EDMLOGE("FingerprintAuthPlugin::GetOthersMergePolicyData Deserialize failed.");
                 return EdmReturnErrCode::SYSTEM_ABNORMALLY;
             }
             data.push_back(dataItem);
@@ -188,9 +190,11 @@ ErrCode FingerprintAuthPlugin::GetOthersMergePolicyData(const std::string &admin
     }
     FingerprintPolicy result;
     if (!serializer->MergePolicy(data, result)) {
+        EDMLOGE("FingerprintAuthPlugin::GetOthersMergePolicyData MergePolicy failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (!serializer->Serialize(result, othersMergePolicyData)) {
+        EDMLOGE("FingerprintAuthPlugin::GetOthersMergePolicyData Serialize failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

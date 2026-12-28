@@ -81,6 +81,7 @@ ErrCode UserCertPlugin::OnHandlePolicy(std::uint32_t funcCode, MessageParcel &da
     } else if (type == FuncOperateType::REMOVE) {
         return UninstallUserCert(data, reply);
     }
+    EDMLOGE("UserCertPlugin::OnHandlePolicy unsupported operate type: %{public}u", typeCode);
     return EdmReturnErrCode::PARAM_ERROR;
 }
 
@@ -95,11 +96,12 @@ ErrCode UserCertPlugin::OnGetPolicy(std::string &policyData, MessageParcel &data
     uint32_t buffSize = certList.certsCount * sizeof(CertAbstract);
     certList.certAbstract = static_cast<CertAbstract *>(malloc(buffSize));
     if (certList.certAbstract == nullptr) {
-        EDMLOGE("UserCertPlugin::InstallUserCert : malloc failed.");
+        EDMLOGE("UserCertPlugin::OnGetPolicy : malloc failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     int32_t ret = CmGetUserCACertList(&userCAProperty, &certList);
     if (FAILED(ret) || certList.certsCount > MAX_CERTIFICATE_COUNT) {
+        EDMLOGE("UserCertPlugin::OnGetPolicy CmGetUserCACertList failed or cert count exceeds max: %{public}d", ret);
         free(certList.certAbstract);
         certList.certAbstract = nullptr;
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
@@ -137,7 +139,7 @@ ErrCode UserCertPlugin::InstallUserCert(MessageParcel &data, MessageParcel &repl
     uint8_t uriBuf[MAX_URI_LEN] = {0};
     CmBlob certUri = {sizeof(uriBuf), uriBuf};
     int32_t ret = CmInstallUserCACert(&certCmBlob, &aliasCmBlob, accountId, true, &certUri);
-    EDMLOGD("UserCertPlugin::InstallUserCert : %{public}d.", ret);
+    EDMLOGE("UserCertPlugin::InstallUserCert : %{public}d.", ret);
     if (FAILED(ret)) {
         reply.WriteInt32(EdmReturnErrCode::MANAGED_CERTIFICATE_FAILED);
         std::string certMessage = GetCertMessageFromRetcode(ret);
@@ -164,6 +166,7 @@ ErrCode UserCertPlugin::UninstallUserCert(MessageParcel &data, MessageParcel &re
 
     int32_t ret = CmUninstallUserTrustedCert(&aliasCmBlob);
     if (FAILED(ret)) {
+        EDMLOGE("UserCertPlugin::UninstallUserCert failed: %{public}d", ret);
         reply.WriteInt32(EdmReturnErrCode::MANAGED_CERTIFICATE_FAILED);
         reply.WriteInt32(ret);
     } else {

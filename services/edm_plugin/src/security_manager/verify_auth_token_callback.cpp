@@ -36,7 +36,7 @@ void VerifyAuthTokenCallback::OnResult(int32_t result, const UserIam::UserAuth::
         if (result == static_cast<int32_t>(UserIam::UserAuth::SUCCESS)) {
             credentialId_ = 0;
             if (!extraInfo.GetUint64Value(UserIam::UserAuth::Attributes::ATTR_CREDENTIAL_ID, credentialId_)) {
-                EDMLOGE("GetCredentialIdPlugin: credential id is absent in the verification result.");
+                EDMLOGE("VerifyAuthTokenCallback::OnResult credential id is absent in the verification result.");
                 result_ = static_cast<int32_t>(UserIam::UserAuth::GENERAL_ERROR);
             }
         }

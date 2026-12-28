@@ -45,25 +45,24 @@ ErrCode GetInstalledBundleStorageStatsQuery::QueryPolicy(std::string &policyData
 {
     uint32_t dataSize = data.ReadUint32();
     if (dataSize > EdmConstants::POLICIES_MAX_SIZE) {
-        EDMLOGI("GetInstalledBundleStorageStatsQuery QueryPolicy data size = %{public}d", dataSize);
+        EDMLOGE("GetInstalledBundleStorageStatsQuery QueryPolicy dataSize exceeds max: %{public}u", dataSize);
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     std::vector<std::string> bundles;
     if (!data.ReadStringVector(&bundles)) {
-        EDMLOGI("GetInstalledBundleStorageStatsQuery read string vector error");
+        EDMLOGE("GetInstalledBundleStorageStatsQuery::QueryPolicy ReadStringVector failed");
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     if (bundles.size() > EdmConstants::POLICIES_MAX_SIZE) {
-        EDMLOGI("GetInstalledBundleStorageStatsQuery QueryPolicy data size error");
+        EDMLOGE("GetInstalledBundleStorageStatsQuery QueryPolicy bundles size exceeds max, size: %{public}zu",
+            bundles.size());
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     std::vector<OHOS::AppExecFwk::BundleStorageStats> bundleStats;
     if (FAILED(GetBundleStorageStatsFromBms(bundles, userId, bundleStats))) {
-        EDMLOGE("GetInstalledBundleStorageStatsQuery GetBundleStorageStatsFromBms failed");
         return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     if (FAILED(AddResultToReply(bundleStats, reply))) {
-        EDMLOGE("GetInstalledBundleStorageStatsQuery AddResultToReply failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

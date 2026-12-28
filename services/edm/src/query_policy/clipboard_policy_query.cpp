@@ -38,6 +38,7 @@ ErrCode ClipboardPolicyQuery::QueryPolicy(std::string &policyData, MessageParcel
     std::string policy = policyData;
     std::map<int32_t, ClipboardInfo> policyMap;
     if (!ClipboardSerializer::GetInstance()->Deserialize(policyData, policyMap)) {
+        EDMLOGE("ClipboardPolicyQuery::QueryPolicy Deserialize failed");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     std::map<int32_t, ClipboardInfo> resultMap;

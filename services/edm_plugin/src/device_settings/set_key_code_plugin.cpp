@@ -47,6 +47,7 @@ bool SetKeyCodePlugin::DeserializeKeyCustomizations(const std::string &jsonStrin
     }
     cJSON *root = cJSON_Parse(jsonString.c_str());
     if (root == nullptr || !cJSON_IsArray(root)) {
+        EDMLOGE("SetKeyCodePlugin::DeserializeKeyCustomizations parse json failed");
         cJSON_Delete(root);
         return false;
     }
@@ -58,6 +59,7 @@ bool SetKeyCodePlugin::DeserializeKeyCustomizations(const std::string &jsonStrin
         cJSON *codeItem = cJSON_GetObjectItem(item, KEY_CODE_JSON_KEY);
         cJSON *policyItem = cJSON_GetObjectItem(item, KEY_POLICY_JSON_KEY);
         if (!cJSON_IsNumber(codeItem) || !cJSON_IsNumber(policyItem)) {
+            EDMLOGE("SetKeyCodePlugin::DeserializeKeyCustomizations key code or policy is not number");
             cJSON_Delete(root);
             return false;
         }
@@ -82,6 +84,7 @@ bool SetKeyCodePlugin::SerializeKeyCustomizations(const std::vector<KeyCustomiza
     for (const auto &item : in) {
         cJSON *obj = cJSON_CreateObject();
         if (obj == nullptr) {
+            EDMLOGE("SetKeyCodePlugin::SerializeKeyCustomizations cJSON_CreateObject failed");
             cJSON_Delete(arr);
             return false;
         }
@@ -91,6 +94,7 @@ bool SetKeyCodePlugin::SerializeKeyCustomizations(const std::vector<KeyCustomiza
     }
     char *printed = cJSON_PrintUnformatted(arr);
     if (printed == nullptr) {
+        EDMLOGE("SetKeyCodePlugin::SerializeKeyCustomizations cJSON_PrintUnformatted failed");
         cJSON_Delete(arr);
         return false;
     }
@@ -140,12 +144,14 @@ ErrCode SetKeyCodePlugin::MergeAdminKeyPolicies(std::unordered_map<std::string, 
         }
         std::vector<KeyCustomization> dataItem;
         if (!DeserializeKeyCustomizations(item.second, dataItem)) {
+            EDMLOGE("SetKeyCodePlugin::MergeAdminKeyPolicies DeserializeKeyCustomizations failed");
             return ERR_EDM_OPERATE_JSON;
         }
         data.push_back(std::move(dataItem));
     }
     std::vector<KeyCustomization> result;
     if (!MergeKeyCustomizations(data, result) || !SerializeKeyCustomizations(result, outPolicy)) {
+        EDMLOGE("SetKeyCodePlugin::MergeAdminKeyPolicies MergeKeyCustomizations or SerializeKeyCustomizations failed");
         return ERR_EDM_OPERATE_JSON;
     }
     return ERR_OK;
@@ -234,6 +240,7 @@ bool SetKeyCodePlugin::UnsubscribeEvent()
 {
     auto *manager = IPluginEventSubscribeManager::GetInstance();
     if (manager == nullptr) {
+        EDMLOGE("SetKeyCodePlugin UnsubscribeEvent manager is nullptr");
         return false;
     }
     manager->UnsubscribeEvent(PolicyName::POLICY_SET_KEY_CODE,

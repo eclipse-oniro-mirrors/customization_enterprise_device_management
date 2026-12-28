@@ -52,7 +52,7 @@ ErrCode AllowedCollaborationServiceBundlesPlugin::SetOtherModulePolicy(const std
     std::string policyValue;
     policyManager->GetPolicy("", PolicyName::POLICY_DISALLOWED_DISTRIBUTED_TRANSMISSION, policyValue, userId);
     if (policyValue != "true") {
-        EDMLOGE("AllowedDistributeAbilityConnPlugin disallowed_distributed_transmission is not true.");
+        EDMLOGE("AllowedCollaborationServiceBundlesPlugin disallowed_distributed_transmission is not true.");
         return EdmReturnErrCode::PREREQUISITES_NOT_SATISFIED_FAILED;
     }
     return ERR_OK;

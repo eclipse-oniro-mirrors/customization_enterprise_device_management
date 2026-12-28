@@ -126,17 +126,20 @@ ErrCode GetDeviceInfoPlugin::GetSimInfo(MessageParcel &reply)
 {
     cJSON *json = cJSON_CreateArray();
     if (json == nullptr) {
+        EDMLOGE("GetDeviceInfoPlugin::GetSimInfo cJSON_CreateArray failed");
         reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (!GetSimInfoBySlotId(EdmConstants::DeviceInfo::SIM_SLOT_ID_0, json) ||
         !GetSimInfoBySlotId(EdmConstants::DeviceInfo::SIM_SLOT_ID_1, json)) {
+        EDMLOGE("GetDeviceInfoPlugin::GetSimInfo GetSimInfoBySlotId failed");
         cJSON_Delete(json);
         reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     char *jsonStr = cJSON_PrintUnformatted(json);
     if (jsonStr == nullptr) {
+        EDMLOGE("GetDeviceInfoPlugin::GetSimInfo cJSON_PrintUnformatted failed");
         cJSON_Delete(json);
         reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
@@ -190,6 +193,7 @@ bool GetDeviceInfoPlugin::GetSimInfoBySlotId(int32_t slotId, cJSON *simJson)
     }
     cJSON_AddStringToObject(slotJson, EdmConstants::DeviceInfo::SIM_NUMBER, EdmUtils::Utf16ToUtf8(number).c_str());
     if (!cJSON_AddItemToArray(simJson, slotJson)) {
+        EDMLOGE("GetDeviceInfoPlugin::GetSimInfoBySlotId cJSON_AddItemToArray failed");
         cJSON_Delete(slotJson);
         return false;
     }

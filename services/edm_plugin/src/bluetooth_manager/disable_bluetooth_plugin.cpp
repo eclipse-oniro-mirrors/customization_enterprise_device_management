@@ -54,7 +54,7 @@ ErrCode DisableBluetoothPlugin::SetOtherModulePolicy(bool data, int32_t userId)
         system::SetParameter(PARAM_FORCE_ENABLE_BLUETOOTH, "false");
     }
     if (data && !IEdmBluetoothManager::GetInstance()->DisableBt()) {
-        EDMLOGW("DisableBluetoothPlugin close bluetooth failed.");
+        EDMLOGE("DisableBluetoothPlugin close bluetooth failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

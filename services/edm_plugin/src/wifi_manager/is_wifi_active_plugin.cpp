@@ -56,6 +56,7 @@ ErrCode IsWifiActivePlugin::OnGetPolicy(std::string &policyData, MessageParcel &
     }
     ErrCode ret = wifiDevice->IsWifiActive(isActive);
     if (ret != ERR_OK) {
+        EDMLOGE("IsWifiActivePlugin::OnGetPolicy IsWifiActive failed, ret:%{public}d", ret);
         reply.WriteInt32(EdmReturnErrCode::SYSTEM_ABNORMALLY);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }

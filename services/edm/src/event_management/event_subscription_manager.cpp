@@ -72,7 +72,8 @@ std::shared_ptr<SubscriptionHandle> EventSubscriptionManager::Subscribe(const st
                 EDMLOGI("EventSubscriptionManager::Subscribe adapter subscribe suc, group=%{public}u", groupId.code);
                 state->isSubscribed = true;
             } else {
-                EDMLOGW("EventSubscriptionManager::Subscribe adapter subscribe failed, group=%{public}u", groupId.code);
+                EDMLOGE("EventSubscriptionManager::Subscribe adapter subscribe failed, group=%{public}u",
+                    groupId.code);
             }
         }
         state->refCount.fetch_add(1);

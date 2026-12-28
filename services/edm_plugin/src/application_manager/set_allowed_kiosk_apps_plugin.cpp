@@ -67,14 +67,14 @@ ErrCode SetAllowedKioskAppsPlugin::OnSetPolicy(std::vector<std::string> &data,
     }
     ret = SetKioskAppsToWms(bundleNames);
     if (FAILED(ret)) {
-        EDMLOGE("SetAllowedKioskAppsPlugin OnSetPolicy error clear");
+        EDMLOGE("SetAllowedKioskAppsPlugin OnSetPolicy SetKioskAppsToWms failed, ret: %{public}d.", ret);
         std::vector<std::string> emptyBundleNames;
         SetKioskAppsToAms(emptyBundleNames);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     ret = SetKioskAppsToNotification(bundleNames);
     if (FAILED(ret)) {
-        EDMLOGE("SetAllowedKioskAppsPlugin OnSetPolicy error clear");
+        EDMLOGE("SetAllowedKioskAppsPlugin OnSetPolicy SetKioskAppsToNotification failed, ret: %{public}d.", ret);
         std::vector<std::string> emptyBundleNames;
         SetKioskAppsToAms(emptyBundleNames);
         SetKioskAppsToWms(emptyBundleNames);

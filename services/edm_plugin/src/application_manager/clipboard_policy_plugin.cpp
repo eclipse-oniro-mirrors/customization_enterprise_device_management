@@ -53,7 +53,7 @@ ErrCode ClipboardPolicyPlugin::OnSetPolicy(std::map<int32_t, ClipboardInfo> &dat
 {
     EDMLOGI("ClipboardPolicyPlugin OnSetPolicy.");
     if (data.empty()) {
-        EDMLOGD("ClipboardPolicyPlugin data is empty.");
+        EDMLOGE("ClipboardPolicyPlugin data is empty.");
         return EdmReturnErrCode::PARAM_ERROR;
     }
     std::map<int32_t, ClipboardInfo> afterHandle = currentData;
@@ -81,6 +81,8 @@ ErrCode ClipboardPolicyPlugin::OnSetPolicy(std::map<int32_t, ClipboardInfo> &dat
         }
     }
     if (afterMerge.size() > MAX_PASTEBOARD_POLICY_NUM) {
+        EDMLOGE("ClipboardPolicyPlugin::OnSetPolicy afterMerge size is over max, size: %{public}zu",
+            afterMerge.size());
         return EdmReturnErrCode::PARAM_ERROR;
     }
     if (mergeData.find(it->first) != mergeData.end()) {
@@ -200,6 +202,8 @@ ErrCode ClipboardPolicyPlugin::HandlePasteboardPolicy(std::map<int32_t, Clipboar
     }
     pasteboardClient->DetachPasteboard();
     if (setRet != ERR_OK || rmRet != ERR_OK) {
+        EDMLOGE("ClipboardPolicyPlugin::HandlePasteboardPolicy set or remove global share option failed, "
+            "setRet: %{public}d, rmRet: %{public}d", setRet, rmRet);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     return ERR_OK;

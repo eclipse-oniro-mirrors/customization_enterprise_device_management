@@ -94,7 +94,7 @@ ErrCode PasswordPolicyPlugin::OnAdminRemove(const std::string &adminName, Passwo
     param.authTypes.push_back(UserIam::UserAuth::AuthType::PIN);
     int32_t ret = UserIam::UserAuth::UserAuthClient::GetInstance().SetGlobalConfigParam(param);
     if (ret != ERR_OK) {
-        EDMLOGW("PasswordPolicyPlugin SetGlobalConfigParam failed");
+        EDMLOGE("PasswordPolicyPlugin SetGlobalConfigParam failed, ret:%{public}d", ret);
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (data.passwordAlgs != static_cast<int32_t>(PasswordAlgs::NONE) &&

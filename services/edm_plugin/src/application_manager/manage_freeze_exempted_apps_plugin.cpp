@@ -86,6 +86,7 @@ ErrCode ManageFreezeExemptedAppsPlugin::OnHandlePolicy(std::uint32_t funcCode, M
     } else if (type == FuncOperateType::REMOVE) {
         res = OnRemovePolicy(freezeExemptedApps, currentData, mergeData);
     } else {
+        EDMLOGE("ManageFreezeExemptedAppsPlugin::OnHandlePolicy invalid operateType: %{public}u", typeCode);
         res = EdmReturnErrCode::SYSTEM_ABNORMALLY;
     }
     if (res != ERR_OK) {
@@ -125,7 +126,6 @@ ErrCode ManageFreezeExemptedAppsPlugin::OnSetPolicy(std::vector<ApplicationInsta
     if (!afterMerge.empty()) {
         ErrCode ret = SetOtherModulePolicy(afterMerge);
         if (FAILED(ret)) {
-            EDMLOGE("ManageFreezeExemptedAppsPlugin OnSetPolicy SetOtherModulePolicy fail");
             return ret;
         }
     }
@@ -154,7 +154,6 @@ ErrCode ManageFreezeExemptedAppsPlugin::OnRemovePolicy(std::vector<ApplicationIn
     if (!needRemoveMergePolicy.empty()) {
         ErrCode ret = SetOtherModulePolicy(needSetPolicy);
         if (FAILED(ret)) {
-            EDMLOGE("ManageFreezeExemptedAppsPlugin OnRemovePolicy SetOtherModulePolicy fail");
             return ret;
         }
     }
@@ -255,6 +254,7 @@ ErrCode ManageFreezeExemptedAppsPlugin::GetOthersMergePolicyData(const std::stri
         std::vector<ApplicationInstance> dataItem;
         if (!item.second.empty()) {
             if (!serializer->Deserialize(item.second, dataItem)) {
+                EDMLOGE("ManageFreezeExemptedAppsPlugin::GetOthersMergePolicyData deserialize policy data failed.");
                 return ERR_EDM_OPERATE_JSON;
             }
             data.push_back(dataItem);
@@ -262,6 +262,7 @@ ErrCode ManageFreezeExemptedAppsPlugin::GetOthersMergePolicyData(const std::stri
     }
     std::vector<ApplicationInstance> result;
     if (!serializer->MergePolicy(data, result)) {
+        EDMLOGE("ManageFreezeExemptedAppsPlugin::GetOthersMergePolicyData merge policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 
@@ -269,10 +270,12 @@ ErrCode ManageFreezeExemptedAppsPlugin::GetOthersMergePolicyData(const std::stri
     IPolicyManager::GetInstance()->GetPolicy("", GetPolicyName(), mergePolicyStr, userId);
     std::vector<ApplicationInstance> mergePolicyData;
     if (!serializer->Deserialize(mergePolicyStr, mergePolicyData)) {
+        EDMLOGE("ManageFreezeExemptedAppsPlugin::GetOthersMergePolicyData deserialize merge policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 
     if (!serializer->Serialize(result, othersMergePolicyData)) {
+        EDMLOGE("ManageFreezeExemptedAppsPlugin::GetOthersMergePolicyData serialize policy failed.");
         return ERR_EDM_OPERATE_JSON;
     }
 

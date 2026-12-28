@@ -45,12 +45,12 @@ ErrCode PasswordPolicyQuery::QueryPolicy(std::string &policyData, MessageParcel 
     if (data.ReadInt32() == WITHOUT_ADMIN) {
         PasswordPolicyUtils passwordPolicyUtils;
         if (!passwordPolicyUtils.GetPasswordPolicy(policy)) {
-            EDMLOGE("LocationPolicyPlugin set location failed. GetPasswordPolicy error.");
+            EDMLOGE("PasswordPolicyQuery::QueryPolicy GetPasswordPolicy failed.");
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
     } else {
         if (!PasswordSerializer::GetInstance()->Deserialize(policyData, policy)) {
-            EDMLOGD("PasswordPolicyPlugin Deserialize error!");
+            EDMLOGE("PasswordPolicyQuery::QueryPolicy Deserialize failed.");
             return EdmReturnErrCode::SYSTEM_ABNORMALLY;
         }
     }

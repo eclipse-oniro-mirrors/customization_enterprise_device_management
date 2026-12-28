@@ -77,8 +77,8 @@ ErrCode DisallowDistributedTransmissionPlugin::ClearAllowedCollaborationServiceB
         ErrCode retSet = policyManager->SetPolicy(admin.first,
             PolicyName::POLICY_ALLOWED_COLLABORATION_SERVICE_BUNDLES, "", "", userId);
         if (retSet != ERR_OK) {
-            EDMLOGW("DisallowDistributedTransmissionPlugin clear allowed list failed: %{public}d  %{public}s",
-                ret, admin.first.c_str());
+            EDMLOGE("DisallowDistributedTransmissionPlugin clear allowed list failed: %{public}d  %{public}s",
+                retSet, admin.first.c_str());
         }
     }
     return ERR_OK;

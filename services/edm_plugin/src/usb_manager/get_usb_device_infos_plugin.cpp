@@ -47,7 +47,6 @@ ErrCode GetUsbDeviceInfosPlugin::OnGetPolicy(std::string &policyData, MessagePar
     std::vector<UsbDeviceInfo> deviceInfos;
     ErrCode ret = QueryUsbDeviceInfos(deviceInfos);
     if (ret != ERR_OK) {
-        EDMLOGE("GetUsbDeviceInfosPlugin QueryUsbDeviceInfos failed, ret=%{public}d", ret);
         reply.WriteInt32(ret);
         return ret;
     }

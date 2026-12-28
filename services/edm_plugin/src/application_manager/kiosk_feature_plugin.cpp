@@ -42,7 +42,7 @@ void KioskFeaturePlugin::InitPlugin(std::shared_ptr<IPluginTemplate<KioskFeature
 ErrCode KioskFeaturePlugin::OnSetPolicy(std::vector<int32_t> &data, std::vector<int32_t> &currentData,
     std::vector<int32_t> &mergeData, int32_t userId)
 {
-    EDMLOGW("KioskFeaturePlugin OnSetPolicy data size = %{public}zu", data.size());
+    EDMLOGI("KioskFeaturePlugin OnSetPolicy data size = %{public}zu", data.size());
     if (data.empty()) {
         EDMLOGW("KioskFeaturePlugin OnSetPolicy data is empty. reset to default features");
         SetDefaultKioskFeatures(false);

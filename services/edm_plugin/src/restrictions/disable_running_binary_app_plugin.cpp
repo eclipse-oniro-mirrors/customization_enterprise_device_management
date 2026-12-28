@@ -60,7 +60,7 @@ ErrCode DisableRunningBinaryAppPlugin::OnSetPolicy(int32_t &data, int32_t &curre
                 std::to_string(static_cast<int32_t>(ManagedPolicy::FORCE_OPEN)));
             break;
         default:
-            EDMLOGD("DisableRunningBinaryAppPlugin policy illegal. Value = %{public}d.", data);
+            EDMLOGE("DisableRunningBinaryAppPlugin policy illegal. Value = %{public}d.", data);
             return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
     }
     currentData = data;

@@ -41,7 +41,7 @@ ErrCode SingleExecuteStrategy::OnSetExecute(std::uint32_t funcCode, MessageParce
         EDMLOGD("SingleExecuteStrategy::OnSetExecute plugin %{public}d execute single strategy.", plugin->GetCode());
         return plugin->OnHandlePolicy(funcCode, data, reply, policyData, userId);
     }
-    EDMLOGE("SingleExecuteStrategy::OnGetExecute plugin %{public}d is not exist.", funcCode);
+    EDMLOGE("SingleExecuteStrategy::OnSetExecute plugin %{public}d is not exist.", funcCode);
     return ERR_EDM_HANDLE_POLICY_FAILED;
 }
 
@@ -50,7 +50,7 @@ ErrCode SingleExecuteStrategy::OnInitExecute(std::uint32_t funcCode, const std::
 {
     auto plugin = PluginManager::GetInstance()->GetPluginByFuncCode(funcCode);
     if (plugin == nullptr) {
-        EDMLOGD("get Plugin fail %{public}d.", funcCode);
+        EDMLOGE("SingleExecuteStrategy::OnInitExecute get plugin failed, funcCode: %{public}u", funcCode);
         return ERR_EDM_HANDLE_POLICY_FAILED;
     }
     plugin->OnOtherServiceStartForAdmin(adminName, userId);
@@ -69,8 +69,7 @@ ErrCode SingleExecuteStrategy::OnAdminRemoveExecute(std::uint32_t funcCode, cons
     }
     ErrCode ret = plugin->OnAdminRemove(adminName, policyValue, mergedPolicyData, userId);
     if (ret != ERR_OK) {
-        EDMLOGW("RemoveAdminItem: OnAdminRemove failed, admin:%{public}s, value:%{public}s, res:%{public}d",
-            adminName.c_str(), policyValue.c_str(), ret);
+        EDMLOGE("RemoveAdminItem: OnAdminRemove failed, admin:%{public}s, res:%{public}d", adminName.c_str(), ret);
         return ERR_EDM_HANDLE_POLICY_FAILED;
     }
     return ERR_OK;

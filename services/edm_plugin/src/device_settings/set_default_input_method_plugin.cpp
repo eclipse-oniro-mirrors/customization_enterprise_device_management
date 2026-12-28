@@ -50,6 +50,8 @@ ErrCode SetDefaultInputMethodPlugin::OnHandlePolicy(std::uint32_t funcCode, Mess
         return property.name == handleData;
     });
     if (item == properties.end()) {
+        EDMLOGE("SetDefaultInputMethodPlugin::OnHandlePolicy input method not found: %{public}s",
+            handleData.c_str());
         return EdmReturnErrCode::PARAM_ERROR;
     }
     int32_t ret = imeController->EnableIme(handleData);

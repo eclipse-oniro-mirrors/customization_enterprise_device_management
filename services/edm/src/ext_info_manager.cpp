@@ -60,6 +60,7 @@ std::string ExtInfoManager::GetAdminProvisioningInfo()
 {
     MessageParcel reply;
     if (FAILED(GetExtInfo(ExtInfoType::ADMIN_PROVISIONING_INFO, reply))) {
+        EDMLOGE("ExtInfoManager::GetAdminProvisioningInfo GetExtInfo failed");
         return "";
     }
     int32_t res = ERR_INVALID_VALUE;
