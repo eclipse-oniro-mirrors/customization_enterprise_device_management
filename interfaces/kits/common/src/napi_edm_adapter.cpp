@@ -308,7 +308,7 @@ static napi_value JsParamsToData(napi_env env, napi_value *argv, size_t argc,
         } else {
             ErrCode result = argConvert(env, argv[i], data, methodSign);
             if (result != ERR_OK) {
-                return CreateErrorByType(env, result, errorMsg.str(), methodSign.errcodeType);
+                return CreateErrorWithReturncodeMessage(env, result, errorMsg.str(), methodSign.errcodeType);
             }
         }
     }
