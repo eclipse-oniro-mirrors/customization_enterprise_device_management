@@ -43,7 +43,7 @@ std::shared_ptr<DataShare::DataShareHelper> ApnUtils::CreatePdpProfileAbilityHel
     EDMLOGI("Create pdp profile ability helper");
     sptr<IRemoteObject> remoteObject = EdmSysManager::GetRemoteObjectOfSystemAbility(ENTERPRISE_DEVICE_MANAGER_SA_ID);
     return DataShare::DataShareHelper::Creator(remoteObject, PDP_PROFILE_BASE_URI, "",
-        EdmConstants::DATASHARE_WAIT_TIME);
+        EdmConstants::DATASHARE_WAIT_TIME_MAX);
 }
 
 std::shared_ptr<DataShare::DataShareHelper> ApnUtils::CreateOpkeyAbilityHelper()
@@ -51,7 +51,7 @@ std::shared_ptr<DataShare::DataShareHelper> ApnUtils::CreateOpkeyAbilityHelper()
     EDMLOGI("Create opkey ability helper");
     sptr<IRemoteObject> remoteObject = EdmSysManager::GetRemoteObjectOfSystemAbility(ENTERPRISE_DEVICE_MANAGER_SA_ID);
     return DataShare::DataShareHelper::Creator(remoteObject, OPKEY_BASE_URI, "",
-        EdmConstants::DATASHARE_WAIT_TIME);
+        EdmConstants::DATASHARE_WAIT_TIME_MAX);
 }
 
 int32_t ApnUtils::GetOpkey(const std::string &mccmnc, std::string &opkey)

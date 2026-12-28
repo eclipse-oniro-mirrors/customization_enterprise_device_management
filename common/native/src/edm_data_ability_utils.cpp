@@ -164,7 +164,7 @@ static std::shared_ptr<DataShare::DataShareHelper> CreateSmsDataShareHelper()
     sptr<IRemoteObject> remoteObject =
         EdmSysManager::GetRemoteObjectOfSystemAbility(ENTERPRISE_DEVICE_MANAGER_SA_ID);
     auto dataShareHelper = DataShare::DataShareHelper::Creator(remoteObject, SMS_MMS_INFO_URI, SMS_MMS_EXT_URI,
-        EdmConstants::DATASHARE_WAIT_TIME);
+        EdmConstants::DATASHARE_WAIT_TIME_MAX);
     if (dataShareHelper == nullptr) {
         EDMLOGE("EdmDataAbilityUtils::CreateSmsDataShareHelper acquire dataShareHelper failed.");
     }

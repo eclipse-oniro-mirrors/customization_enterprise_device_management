@@ -73,7 +73,7 @@ static std::shared_ptr<DataShare::DataShareHelper> CreateCallLogHelper()
         return nullptr;
     }
     return DataShare::DataShareHelper::Creator(remote, std::string(CALL_LOG_BASE_URI), "",
-        EdmConstants::DATASHARE_WAIT_TIME);
+        EdmConstants::DATASHARE_WAIT_TIME_MAX);
 }
 
 DataShare::DataSharePredicates GetCallLogsPlugin::BuildPredicates(const TelephonyQueryConfig &config)
