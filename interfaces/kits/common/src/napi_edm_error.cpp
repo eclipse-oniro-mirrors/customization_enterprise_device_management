@@ -29,8 +29,13 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::DISABLE_ADMIN_FAILED, "Failed to deactivate the administrator application of the device."},
     {EdmReturnErrCode::UID_INVALID, "The specified account ID is invalid."},
     {EdmReturnErrCode::INTERFACE_UNSUPPORTED,
-        "Capability not supported. Failed to call the API due to limited device capabilities."},
-    {EdmReturnErrCode::PARAM_ERROR, "Parameter error."},
+        "Capability not supported. Possible causes: " \
+        "1. The hardware does not support the capability; " \
+        "2. The chip does not support the capability; " \
+        "3. A dependent service feature is not supported."},
+    {EdmReturnErrCode::PARAM_ERROR, "Parameter error. Possible causes: " \
+        "1. Mandatory parameters are left unspecified; " \
+        "2. Incorrect parameter types; 3. Parameter verification failed."},
     {EdmReturnErrCode::ADMIN_EDM_PERMISSION_DENIED,
         "The administrator application does not have permission to manage the device."},
     {EdmReturnErrCode::MANAGED_EVENTS_INVALID, "The specified system event is invalid."},
@@ -126,7 +131,9 @@ static const std::unordered_map<int32_t, std::string> errMessageMap = {
     {EdmReturnErrCode::LOGIN_USER_NUMBER_UPPER_LIMIT,
         "The number of login users reaches the upper limit."},
     {EdmReturnErrCode::USER_ACCESS_POLICY_PROHIBITED,
-        "User access policy prohibited."},
+        "Access denied due to user access control policy. Possible causes: " \
+        "1.The operation is prohibited by OS-account constraints; " \
+        "2.The required privilege for the operation has expired or has not been granted."},
     {EdmReturnErrCode::DISK_ERASE_FAILED, "Failed to disk erase"},
     {EdmReturnErrCode::CANNOT_SET_ALLOWED_PERMISSION_BUNDLE,
         "This permission is not disallowed. Applications cannot be added to or removed from the trustlist."},
