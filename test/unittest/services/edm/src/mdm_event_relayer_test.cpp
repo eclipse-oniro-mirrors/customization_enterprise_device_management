@@ -220,6 +220,26 @@ HWTEST_F(MdmEventRelayerTest, Factory_ReturnsStrategy_SystemUpdate, TestSize.Lev
 }
 
 /**
+ * @tc.name: Test_FactoryReturnsStrategyForUsbDeviceAdded
+ * @tc.desc: Test USB_DEVICE_ADDED factory returns a UsbDeviceAddedStrategy carrying the device info.
+ * @tc.type: FUNC
+ */
+HWTEST_F(MdmEventRelayerTest, Factory_ReturnsStrategy_UsbDeviceAdded, TestSize.Level1)
+{
+    constexpr int32_t testVendorId = 4660;
+    auto it = relayer_->strategyFactories_.find(ManagedEvent::USB_DEVICE_ADDED);
+    ASSERT_NE(it, relayer_->strategyFactories_.end());
+    EdmEventData data;
+    data.eventId = EventId{static_cast<uint32_t>(ManagedEvent::USB_DEVICE_ADDED)};
+    data.usbDeviceInfo.vendorId = testVendorId;
+    auto strategy = it->second(data);
+    ASSERT_NE(strategy, nullptr);
+    EXPECT_EQ(strategy->GetCode(), static_cast<uint32_t>(IEnterpriseAdmin::COMMAND_ON_USB_DEVICE_ADDED));
+    auto usbStrategy = std::static_pointer_cast<UsbDeviceAddedStrategy>(strategy);
+    EXPECT_EQ(usbStrategy->usbDeviceInfo_.vendorId, testVendorId);
+}
+
+/**
  * @tc.name: Test_FactoryReturnsStrategyForPasswordFailed
  * @tc.desc: Test PASSWORD_FAILED factory returns a non-null strategy when count is valid.
  * @tc.type: FUNC
