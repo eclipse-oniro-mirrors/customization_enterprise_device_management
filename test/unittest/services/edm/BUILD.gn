@@ -686,7 +686,10 @@ ohos_unittest("EdmServicesUnitTest") {
 
   if (drivers_interface_usb_edm_enable && usb_manager_edm_enable &&
       enterprise_device_management_feature_pc_only) {
-    sources += [ "./src/query_policy/allowed_odd_burn_usb_devices_query_test.cpp", "./src/query_policy/allowed_odd_burn_usb_devices_for_account_query_test.cpp" ]
+    sources += [
+      "./src/query_policy/allowed_odd_burn_usb_devices_query_test.cpp",
+      "./src/query_policy/allowed_odd_burn_usb_devices_for_account_query_test.cpp",
+    ]
   }
 
   defines = [ "EDM_SUPPORT_ALL_ENABLE" ]
@@ -762,10 +765,15 @@ ohos_unittest("EdmServicesUnitTest") {
 
   if (power_manager_edm_enable) {
     defines += [ "POWER_MANAGER_EDM_ENABLE" ]
+    sources += [ "./src/power_mode_manager_impl_test.cpp" ]
   }
 
   if (netmanager_base_edm_enable) {
     defines += [ "NET_MANAGER_BASE_EDM_ENABLE" ]
+    sources += [
+      "./src/network_interface_callback_impl_test.cpp",
+      "./src/network_interface_event_adapter_test.cpp",
+    ]
   }
 
   configs = [
@@ -814,6 +822,10 @@ ohos_unittest("EdmServicesUnitTest") {
 
   if (drivers_interface_usb_edm_enable && usb_manager_edm_enable) {
     external_deps += [ "usb_manager:usbsrv_client" ]
+  }
+
+  if (power_manager_edm_enable) {
+    external_deps += [ "power_manager:powermgr_client" ]
   }
 
   if (os_account_edm_enable) {
