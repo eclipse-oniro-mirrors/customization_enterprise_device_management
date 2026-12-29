@@ -15,6 +15,7 @@
 
 #include "remove_notification_plugin.h"
 
+#include "ans_inner_errors.h"
 #include "edm_constants.h"
 #include "edm_errors.h"
 #include "edm_ipc_interface_code.h"
@@ -25,13 +26,6 @@
 
 namespace OHOS {
 namespace EDM {
-namespace {
-constexpr int32_t ANS_COMMON_ERR_OFFSET = ErrCodeOffset(SUBSYS_NOTIFICATION);
-constexpr int32_t ANS_NOTIFICATION_NOT_EXISTS = ANS_COMMON_ERR_OFFSET + 16;
-constexpr int32_t ANS_ADMIN_SYSTEM_LIVE_VIEW_NOT_REMOVABLE = ANS_COMMON_ERR_OFFSET + 69;
-constexpr int32_t ANS_ADMIN_NOTIFICATION_USER_DELETABLE_ONLY = ANS_COMMON_ERR_OFFSET + 70;
-}
-
 const bool REGISTER_RESULT = IPluginManager::GetInstance()->AddPlugin(std::make_shared<RemoveNotificationPlugin>());
 
 RemoveNotificationPlugin::RemoveNotificationPlugin()
@@ -59,13 +53,13 @@ ErrCode RemoveNotificationPlugin::OnHandlePolicy(std::uint32_t funcCode, Message
         return ERR_OK;
     }
     EDMLOGE("RemoveNotificationPlugin: RemoveNotification failed, %{public}d", ret);
-    if (ret == ANS_NOTIFICATION_NOT_EXISTS) {
+    if (ret == Notification::ERR_ANS_NOTIFICATION_NOT_EXISTS) {
         return EdmReturnErrCode::NOTIFICATION_NOT_EXIST;
     }
-    if (ret == ANS_ADMIN_SYSTEM_LIVE_VIEW_NOT_REMOVABLE) {
+    if (ret == Notification::ERR_ANS_ADMIN_SYSTEM_LIVE_VIEW_NOT_REMOVABLE) {
         return EdmReturnErrCode::NOTIFICATION_SYSTEM_LIVE_VIEW_NOT_REMOVABLE;
     }
-    if (ret == ANS_ADMIN_NOTIFICATION_USER_DELETABLE_ONLY) {
+    if (ret == Notification::ERR_ANS_ADMIN_NOTIFICATION_USER_DELETABLE_ONLY) {
         return EdmReturnErrCode::NOTIFICATION_USER_DELETABLE_ONLY;
     }
     return EdmReturnErrCode::SYSTEM_ABNORMALLY;

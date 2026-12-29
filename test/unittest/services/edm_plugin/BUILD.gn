@@ -189,6 +189,7 @@ ohos_unittest("EdmPluginTest") {
     "cJSON:cjson",
     "c_utils:utils",
     "data_share:datashare_consumer",
+    "distributed_notification_service:ans_innerkits",
     "googletest:gmock_main",
     "hilog:libhilog",
     "init:libbegetutil",
