@@ -654,6 +654,210 @@ HWTEST_F(PowerModeSettingsPluginTest, OnGetPolicy_GetUserIdFailed_SkipCrossUserC
     ErrCode ret = GetPolicy(plugin, SettingsItem::SCREEN_OFF_DC, reply);
     EXPECT_EQ(ret, ERR_OK);
 }
+/**
+ * @tc.name: OnHandlePolicy_EmptyParcel_ExecuteTimeOut
+ * @tc.desc: Test OnHandlePolicy function when data parcel contains no item.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerModeSettingsPluginTest, OnHandlePolicy_EmptyParcel_ExecuteTimeOut, TestSize.Level1)
+{
+    std::shared_ptr<PowerModeSettingsPlugin> plugin = CreatePlugin();
+    MessageParcel data;
+    MessageParcel reply;
+    HandlePolicyData handlePolicyData{"TestString", "", false};
+    ErrCode ret = plugin->OnHandlePolicy(GetFuncCode(FuncOperateType::SET), data, reply, handlePolicyData,
+        DEFAULT_USER_ID);
+    EXPECT_EQ(ret, static_cast<int32_t>(EdmReturnErrCode::EXECUTE_TIME_OUT));
+}
+
+/**
+ * @tc.name: OnGetPolicy_EmptyParcel_ExecuteTimeOut
+ * @tc.desc: Test OnGetPolicy function when data parcel contains no item.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerModeSettingsPluginTest, OnGetPolicy_EmptyParcel_ExecuteTimeOut, TestSize.Level1)
+{
+    std::shared_ptr<PowerModeSettingsPlugin> plugin = CreatePlugin();
+    MessageParcel data;
+    MessageParcel reply;
+    std::string policyData{"TestString"};
+    ErrCode ret = plugin->OnGetPolicy(policyData, data, reply, DEFAULT_USER_ID);
+    EXPECT_EQ(ret, static_cast<int32_t>(EdmReturnErrCode::EXECUTE_TIME_OUT));
+    EXPECT_EQ(reply.ReadInt32(), static_cast<int32_t>(EdmReturnErrCode::EXECUTE_TIME_OUT));
+}
+
+/**
+ * @tc.name: OnHandlePolicy_SceneNotNumber_ParameterVerificationFailed
+ * @tc.desc: Test OnHandlePolicy function when powerScene is a string instead of number.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerModeSettingsPluginTest, OnHandlePolicy_SceneNotNumber_ParameterVerificationFailed, TestSize.Level1)
+{
+    std::shared_ptr<PowerModeSettingsPlugin> plugin = CreatePlugin();
+    ErrCode ret = HandlePolicy(plugin, SettingsItem::POWER_POLICY_DC,
+        "{\"powerScene\":\"0\",\"powerPolicy\":{\"powerPolicyAction\":1,\"delayTime\":1000}}");
+    EXPECT_EQ(ret, static_cast<int32_t>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED));
+}
+
+/**
+ * @tc.name: OnHandlePolicy_ActionKeyMissing_ParameterVerificationFailed
+ * @tc.desc: Test OnHandlePolicy function when powerPolicy object has no powerPolicyAction key.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerModeSettingsPluginTest, OnHandlePolicy_ActionKeyMissing_ParameterVerificationFailed, TestSize.Level1)
+{
+    std::shared_ptr<PowerModeSettingsPlugin> plugin = CreatePlugin();
+    ErrCode ret = HandlePolicy(plugin, SettingsItem::POWER_POLICY_AC,
+        "{\"powerScene\":0,\"powerPolicy\":{\"delayTime\":1000}}");
+    EXPECT_EQ(ret, static_cast<int32_t>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED));
+}
+
+/**
+ * @tc.name: OnHandlePolicy_ActionNotNumber_ParameterVerificationFailed
+ * @tc.desc: Test OnHandlePolicy function when powerPolicyAction is a string instead of number.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerModeSettingsPluginTest, OnHandlePolicy_ActionNotNumber_ParameterVerificationFailed, TestSize.Level1)
+{
+    std::shared_ptr<PowerModeSettingsPlugin> plugin = CreatePlugin();
+    ErrCode ret = HandlePolicy(plugin, SettingsItem::POWER_POLICY_DC,
+        "{\"powerScene\":0,\"powerPolicy\":{\"powerPolicyAction\":\"1\",\"delayTime\":1000}}");
+    EXPECT_EQ(ret, static_cast<int32_t>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED));
+}
+
+/**
+ * @tc.name: OnHandlePolicy_DelayTimeKeyMissing_ParameterVerificationFailed
+ * @tc.desc: Test OnHandlePolicy function when powerPolicy object has no delayTime key.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerModeSettingsPluginTest, OnHandlePolicy_DelayTimeKeyMissing_ParameterVerificationFailed,
+    TestSize.Level1)
+{
+    std::shared_ptr<PowerModeSettingsPlugin> plugin = CreatePlugin();
+    ErrCode ret = HandlePolicy(plugin, SettingsItem::POWER_POLICY_AC,
+        "{\"powerScene\":0,\"powerPolicy\":{\"powerPolicyAction\":1}}");
+    EXPECT_EQ(ret, static_cast<int32_t>(EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED));
+}
+
+/**
+ * @tc.name: OnHandlePolicy_PowerSuspendReadFailed_ExecuteTimeOut
+ * @tc.desc: Test OnHandlePolicy function when reading suspend settings data failed on set path.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerModeSettingsPluginTest, OnHandlePolicy_PowerSuspendReadFailed_ExecuteTimeOut, TestSize.Level1)
+{
+    std::shared_ptr<PowerModeSettingsPlugin> plugin = CreatePlugin();
+    EdmDataAbilityUtils::SetResult("test Failed");
+    ErrCode ret = HandlePolicy(plugin, SettingsItem::POWER_POLICY_DC, VALID_POWER_POLICY);
+    EXPECT_EQ(ret, static_cast<int32_t>(EdmReturnErrCode::EXECUTE_TIME_OUT));
+}
+
+/**
+ * @tc.name: OnGetPolicy_PowerSuspendReadFailed_ExecuteTimeOut
+ * @tc.desc: Test OnGetPolicy function when reading suspend settings data failed on get path.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerModeSettingsPluginTest, OnGetPolicy_PowerSuspendReadFailed_ExecuteTimeOut, TestSize.Level1)
+{
+    std::shared_ptr<PowerModeSettingsPlugin> plugin = CreatePlugin();
+    MessageParcel reply;
+    EdmDataAbilityUtils::SetResult("test Failed");
+    ErrCode ret = GetPolicy(plugin, SettingsItem::POWER_POLICY_AC, reply);
+    EXPECT_EQ(ret, static_cast<int32_t>(EdmReturnErrCode::EXECUTE_TIME_OUT));
+    EXPECT_EQ(reply.ReadInt32(), static_cast<int32_t>(EdmReturnErrCode::EXECUTE_TIME_OUT));
+}
+
+/**
+ * @tc.name: UpdateSuspendSettingsData_AddMissingFields_Success
+ * @tc.desc: Test UpdateSuspendSettingsData function adds action and delayMs fields when they are absent.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerModeSettingsPluginTest, UpdateSuspendSettingsData_AddMissingFields_Success, TestSize.Level1)
+{
+    std::shared_ptr<PowerModeSettingsPlugin> plugin = CreatePlugin();
+    EdmDataAbilityUtils::SetResult("");
+    PowerPolicy powerPolicy;
+    ASSERT_TRUE(powerPolicy.SetPowerPolicyAction(static_cast<uint32_t>(PowerPolicyAction::FORCE_SUSPEND)));
+    powerPolicy.SetDelayTime(1000);
+    EdmDataAbilityUtils::ResetLastUpdated();
+
+    cJSON *root = cJSON_Parse("{\"timeout\":{\"delayMs\":0}}");
+    ASSERT_NE(root, nullptr);
+    EXPECT_TRUE(plugin->UpdateSuspendSettingsData(root, "timeout", "settings.power.dc.suspend_sources", powerPolicy));
+    cJSON_Delete(root);
+    std::string updatedValue = EdmDataAbilityUtils::GetLastUpdatedValue();
+    EXPECT_NE(updatedValue.find("\"action\""), std::string::npos);
+
+    EdmDataAbilityUtils::ResetLastUpdated();
+    root = cJSON_Parse("{\"timeout\":{\"action\":1}}");
+    ASSERT_NE(root, nullptr);
+    EXPECT_TRUE(plugin->UpdateSuspendSettingsData(root, "timeout", "settings.power.dc.suspend_sources", powerPolicy));
+    cJSON_Delete(root);
+    updatedValue = EdmDataAbilityUtils::GetLastUpdatedValue();
+    EXPECT_NE(updatedValue.find("\"delayMs\""), std::string::npos);
+}
+
+/**
+ * @tc.name: UpdateSuspendSettingsData_ValueObjectMissing_ReturnFalse
+ * @tc.desc: Test UpdateSuspendSettingsData function when suspend json has no target node.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerModeSettingsPluginTest, UpdateSuspendSettingsData_ValueObjectMissing_ReturnFalse, TestSize.Level1)
+{
+    std::shared_ptr<PowerModeSettingsPlugin> plugin = CreatePlugin();
+    EdmDataAbilityUtils::SetResult("");
+    PowerPolicy powerPolicy;
+    cJSON *root = cJSON_Parse("{\"lid\":{\"action\":1}}");
+    ASSERT_NE(root, nullptr);
+    EXPECT_FALSE(plugin->UpdateSuspendSettingsData(root, "timeout", "settings.power.dc.suspend_sources", powerPolicy));
+    cJSON_Delete(root);
+}
+
+/**
+ * @tc.name: SetPowerPolicyObject_InvalidFields_ReturnFalse
+ * @tc.desc: Test SetPowerPolicyObject function when action or delayMs fields are invalid.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerModeSettingsPluginTest, SetPowerPolicyObject_InvalidFields_ReturnFalse, TestSize.Level1)
+{
+    std::shared_ptr<PowerModeSettingsPlugin> plugin = CreatePlugin();
+    PowerPolicy powerPolicy;
+
+    cJSON *root = cJSON_Parse("{\"timeout\":{\"delayMs\":0}}");
+    ASSERT_NE(root, nullptr);
+    EXPECT_FALSE(plugin->SetPowerPolicyObject(root, "timeout", powerPolicy));
+    cJSON_Delete(root);
+
+    root = cJSON_Parse("{\"timeout\":{\"action\":\"1\",\"delayMs\":0}}");
+    ASSERT_NE(root, nullptr);
+    EXPECT_FALSE(plugin->SetPowerPolicyObject(root, "timeout", powerPolicy));
+    cJSON_Delete(root);
+
+    root = cJSON_Parse("{\"timeout\":{\"action\":1,\"delayMs\":-1}}");
+    ASSERT_NE(root, nullptr);
+    EXPECT_FALSE(plugin->SetPowerPolicyObject(root, "timeout", powerPolicy));
+    cJSON_Delete(root);
+
+    root = cJSON_Parse("{\"timeout\":{\"action\":9,\"delayMs\":0}}");
+    ASSERT_NE(root, nullptr);
+    EXPECT_FALSE(plugin->SetPowerPolicyObject(root, "timeout", powerPolicy));
+    cJSON_Delete(root);
+}
+
+/**
+ * @tc.name: SetPowerPolicyObject_ValueObjectMissing_ReturnFalse
+ * @tc.desc: Test SetPowerPolicyObject function when suspend json has no target node.
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerModeSettingsPluginTest, SetPowerPolicyObject_ValueObjectMissing_ReturnFalse, TestSize.Level1)
+{
+    std::shared_ptr<PowerModeSettingsPlugin> plugin = CreatePlugin();
+    PowerPolicy powerPolicy;
+    cJSON *root = cJSON_Parse("{\"lid\":{\"action\":1,\"delayMs\":0}}");
+    ASSERT_NE(root, nullptr);
+    EXPECT_FALSE(plugin->SetPowerPolicyObject(root, "timeout", powerPolicy));
+    cJSON_Delete(root);
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS
