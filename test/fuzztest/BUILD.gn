@@ -96,6 +96,7 @@ group("fuzztest") {
     "managefreezeexemptedappsplugin_fuzzer:ManageFreezeExemptedAppsPluginFuzzTest",
     "managekeepaliveappsplugin_fuzzer:ManageKeepAliveAppsPluginFuzzTest",
     "manageusernonstopappsplugin_fuzzer:ManageUserNonStopAppsPluginFuzzTest",
+    "mdmeventrelayer_fuzzer:MdmEventRelayerFuzzTest",
     "networkinterfaceeventadapter_fuzzer:NetworkInterfaceEventAdapterFuzzTest",
     "networkinterfacestateplugin_fuzzer:NetworkInterfaceStatePluginFuzzTest",
     "optimizationbatteryexclusionappsplugin_fuzzer:OptimizationBatteryExclusionAppsPluginFuzzTest",
