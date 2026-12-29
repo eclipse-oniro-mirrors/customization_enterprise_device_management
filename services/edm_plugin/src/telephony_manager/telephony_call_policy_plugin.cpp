@@ -110,6 +110,10 @@ ErrCode TelephonyCallPolicyPlugin::OnHandlePolicy(std::uint32_t funcCode, Messag
     if (readRet != ERR_OK) {
         return readRet;
     }
+    if (addList.size() > EdmConstants::CallPolicy::NUMBER_LIST_MAX_SIZE) {
+        EDMLOGE("OnHandlePolicy addList size=[%{public}zu] exceeds single-call limit.", addList.size());
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
     auto serializer = TelephonyCallPolicySerializer::GetInstance();
     std::map<std::string, TelephonyCallPolicyType> policies;
     std::map<std::string, TelephonyCallPolicyType> mergePolicies;
@@ -225,7 +229,13 @@ ErrCode TelephonyCallPolicyPlugin::AddCurrentAndMergePolicy(
 
     std::vector<std::string> &numberList = policies[policyTye].numberList;
     // 合并去重
-    policies[policyTye].numberList = MergeAndRemoveDuplicates(numberList, addList);
+    std::vector<std::string> mergedNumberList = MergeAndRemoveDuplicates(numberList, addList);
+    if (mergedNumberList.size() > EdmConstants::CallPolicy::NUMBER_LIST_TOTAL_MAX_SIZE) {
+        EDMLOGE("AddCurrentAndMergePolicy current admin number list total size=[%{public}zu] exceeds limit.",
+            mergedNumberList.size());
+        return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+    }
+    policies[policyTye].numberList = mergedNumberList;
     policies[policyTye].policyFlag = flag;
 
     for (auto policy : policies) {
@@ -233,8 +243,14 @@ ErrCode TelephonyCallPolicyPlugin::AddCurrentAndMergePolicy(
             mergePolicies[policy.first] = policy.second;
             continue;
         }
-        mergePolicies[policy.first].numberList = MergeAndRemoveDuplicates(mergePolicies[policy.first].numberList,
+        std::vector<std::string> mergedDeviceList = MergeAndRemoveDuplicates(mergePolicies[policy.first].numberList,
             policy.second.numberList);
+        if (mergedDeviceList.size() > EdmConstants::CallPolicy::NUMBER_LIST_TOTAL_MAX_SIZE) {
+            EDMLOGE("AddCurrentAndMergePolicy device number list total size=[%{public}zu] exceeds limit.",
+                mergedDeviceList.size());
+            return EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED;
+        }
+        mergePolicies[policy.first].numberList = mergedDeviceList;
         mergePolicies[policy.first].policyFlag = policy.second.policyFlag;
     }
     return ERR_OK;

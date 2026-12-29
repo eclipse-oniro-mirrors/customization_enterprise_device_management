@@ -521,6 +521,85 @@ HWTEST_F(TelephonyCallPolicyPluginTest, TestIsTrustBlockConflictNoConflict, Test
     result = plugin->IsTrustBlockConflict("outgoing", static_cast<int32_t>(PolicyFlag::BLOCK_LIST), mergePolicies);
     ASSERT_FALSE(result);
 }
+
+/**
+ * @tc.name: TestAddCallPolicyNumbersExceedSingleLimit
+ * @tc.desc: Adding call policy numbers with more than the single-call limit returns PARAMETER_VERIFICATION_FAILED.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonyCallPolicyPluginTest, TestAddCallPolicyNumbersExceedSingleLimit, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_TELEPHONY_CALL, "false");
+    std::shared_ptr<TelephonyCallPolicyPlugin> plugin = std::make_shared<TelephonyCallPolicyPlugin>();
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET, EdmInterfaceCode::TELEPHONY_CALL_POLICY);
+    HandlePolicyData handlePolicyData{"", "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> numbers;
+    for (uint32_t i = 0; i <= EdmConstants::CallPolicy::NUMBER_LIST_MAX_SIZE; i++) {
+        numbers.push_back(std::to_string(i));
+    }
+    ASSERT_TRUE(BuildCallAshmemPolicyData(data, "incoming", 0, numbers));
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestRemoveCallPolicyNumbersExceedSingleLimit
+ * @tc.desc: Removing call policy numbers with more than the single-call limit returns PARAMETER_VERIFICATION_FAILED.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonyCallPolicyPluginTest, TestRemoveCallPolicyNumbersExceedSingleLimit, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_TELEPHONY_CALL, "false");
+    std::shared_ptr<TelephonyCallPolicyPlugin> plugin = std::make_shared<TelephonyCallPolicyPlugin>();
+    std::string policyData = R"({"incoming":{"policyFlag":0,"numberList":["11111111"]}})";
+    HandlePolicyData handlePolicyData{policyData, "", false};
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> numbers;
+    for (uint32_t i = 0; i <= EdmConstants::CallPolicy::NUMBER_LIST_MAX_SIZE; i++) {
+        numbers.push_back(std::to_string(i));
+    }
+    ASSERT_TRUE(BuildCallAshmemPolicyData(data, "incoming", 0, numbers));
+    uint32_t code = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::REMOVE, EdmInterfaceCode::TELEPHONY_CALL_POLICY);
+    ErrCode ret = plugin->OnHandlePolicy(code, data, reply, handlePolicyData, DEFAULT_USER_ID);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+}
+
+/**
+ * @tc.name: TestAddCallPolicyNumbersExceedTotalLimit
+ * @tc.desc: Adding call policy numbers making the total list exceed the limit returns PARAMETER_VERIFICATION_FAILED.
+ * @tc.type: FUNC
+ */
+HWTEST_F(TelephonyCallPolicyPluginTest, TestAddCallPolicyNumbersExceedTotalLimit, TestSize.Level1)
+{
+    system::SetParameter(PARAM_DISALLOWED_TELEPHONY_CALL, "false");
+    MockPolicyManager mockPolicyManager;
+    IPolicyManager::policyManagerInstance_ = &mockPolicyManager;
+    std::string emptyPolicy = "";
+    EXPECT_CALL(mockPolicyManager, GetPolicy(_, _, _, _))
+        .WillRepeatedly(DoAll(SetArgReferee<2>(emptyPolicy), Return(ERR_OK)));
+
+    std::shared_ptr<TelephonyCallPolicyPlugin> plugin = std::make_shared<TelephonyCallPolicyPlugin>();
+    std::map<std::string, TelephonyCallPolicyType> policies;
+    std::map<std::string, TelephonyCallPolicyType> mergePolicies;
+    TelephonyCallPolicyType currentPolicy;
+    currentPolicy.policyFlag = static_cast<int32_t>(PolicyFlag::BLOCK_LIST);
+    for (uint32_t i = 0; i < EdmConstants::CallPolicy::NUMBER_LIST_TOTAL_MAX_SIZE - 100; i++) {
+        currentPolicy.numberList.push_back(std::to_string(i));
+    }
+    policies["incoming"] = currentPolicy;
+
+    std::vector<std::string> addList;
+    for (uint32_t i = 0; i < 200; i++) {
+        addList.push_back("add" + std::to_string(i));
+    }
+    ErrCode ret = plugin->AddCurrentAndMergePolicy(policies, mergePolicies, "incoming",
+        static_cast<int32_t>(PolicyFlag::BLOCK_LIST), addList);
+    ASSERT_TRUE(ret == EdmReturnErrCode::PARAMETER_VERIFICATION_FAILED);
+    IPolicyManager::policyManagerInstance_ = nullptr;
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS
