@@ -59,7 +59,9 @@ ErrCode EdmDataAbilityUtils::GetStringFromSettingsDataShare(
 {
     EDMLOGD("EdmDataAbilityUtils::GetStringFromSettingsDataShare enter.");
     sptr<IRemoteObject> remoteObject = EdmSysManager::GetRemoteObjectOfSystemAbility(ENTERPRISE_DEVICE_MANAGER_SA_ID);
-    auto dataShareHelper = DataShare::DataShareHelper::Creator(remoteObject, strUri, SETTINGS_DATA_EXT_URI);
+    auto dataShareHelper =
+        DataShare::DataShareHelper::Creator(remoteObject, strUri, SETTINGS_DATA_EXT_URI,
+            EdmConstants::DATASHARE_WAIT_TIME);
     if (dataShareHelper == nullptr) {
         EDMLOGE("EdmDataAbilityUtils::Acquire dataShareHelper failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
@@ -117,7 +119,9 @@ ErrCode EdmDataAbilityUtils::UpdateSettingsData(
     const std::string &baseUri, const std::string &key, const std::string &value)
 {
     sptr<IRemoteObject> remoteObject = EdmSysManager::GetRemoteObjectOfSystemAbility(ENTERPRISE_DEVICE_MANAGER_SA_ID);
-    auto dataShareHelper = DataShare::DataShareHelper::Creator(remoteObject, baseUri, SETTINGS_DATA_EXT_URI);
+    auto dataShareHelper =
+        DataShare::DataShareHelper::Creator(remoteObject, baseUri, SETTINGS_DATA_EXT_URI,
+            EdmConstants::DATASHARE_WAIT_TIME);
     if (dataShareHelper == nullptr) {
         EDMLOGE("EdmDataAbilityUtils::Acquire dataShareHelper failed.");
         return EdmReturnErrCode::SYSTEM_ABNORMALLY;
@@ -159,7 +163,8 @@ static std::shared_ptr<DataShare::DataShareHelper> CreateSmsDataShareHelper()
 {
     sptr<IRemoteObject> remoteObject =
         EdmSysManager::GetRemoteObjectOfSystemAbility(ENTERPRISE_DEVICE_MANAGER_SA_ID);
-    auto dataShareHelper = DataShare::DataShareHelper::Creator(remoteObject, SMS_MMS_INFO_URI, SMS_MMS_EXT_URI);
+    auto dataShareHelper = DataShare::DataShareHelper::Creator(remoteObject, SMS_MMS_INFO_URI, SMS_MMS_EXT_URI,
+        EdmConstants::DATASHARE_WAIT_TIME_MAX);
     if (dataShareHelper == nullptr) {
         EDMLOGE("EdmDataAbilityUtils::CreateSmsDataShareHelper acquire dataShareHelper failed.");
     }

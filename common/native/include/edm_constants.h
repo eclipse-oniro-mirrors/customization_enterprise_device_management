@@ -22,6 +22,8 @@ namespace OHOS {
 namespace EDM {
 namespace EdmConstants {
     constexpr int32_t DECIMAL = 10;
+    constexpr int32_t DATASHARE_WAIT_TIME = 4;
+    constexpr int32_t DATASHARE_WAIT_TIME_MAX = 10;
     constexpr uint32_t APPID_MAX_SIZE = 200;
     constexpr uint32_t DISALLOWED_UNINSTALL_APPS_MAX_SIZE = 200;
     constexpr uint32_t VIRTUAL_INSTALL_APPS_MAX_SIZE = 20;
