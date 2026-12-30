@@ -85,7 +85,7 @@ USB::UsbDevice *ParseUsbDevice(const uint8_t *data, size_t size)
 }
 
 void FuzzCallbackRequest(DeviceControlCallbackStub &stub, USB::UsbDevice *device,
-    const uint8_t *data, size_t size, int32_t &pos)
+    const uint8_t *data, const size_t size, int32_t &pos)
 {
     int32_t statusChoice = CommonFuzzer::GetU32Data(data, pos, size) % BINARY_DECISION_DIVISOR;
     bool attached = (CommonFuzzer::GetU32Data(data, pos, size) % BINARY_DECISION_DIVISOR) != 0;

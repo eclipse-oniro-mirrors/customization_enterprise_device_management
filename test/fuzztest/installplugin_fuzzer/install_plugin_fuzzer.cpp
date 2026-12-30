@@ -67,7 +67,7 @@ static void FuzzIpcInstall(const uint8_t *data, size_t size, int32_t &pos, int32
     CommonFuzzer::OnRemoteRequestFuzzerTest(code, data, size, parcel);
 }
 
-static void FuzzPluginMethods(const uint8_t *data, size_t size, int32_t &pos, int32_t stringSize)
+static void FuzzPluginMethods(const uint8_t *data, const size_t size, int32_t &pos, int32_t stringSize)
 {
     InstallPlugin plugin;
     plugin.CreateDirectory();

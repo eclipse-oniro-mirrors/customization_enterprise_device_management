@@ -52,7 +52,7 @@ const char* const FUZZ_ABILITY_NAME = "com.example.edmtest.EnterpriseAdminAbilit
 
 class AdminQueryFuzzer {
 public:
-    void FuzzTest(const uint8_t *data, size_t size);
+    void FuzzTest(const uint8_t *data, const size_t size);
 
 private:
     void ParseInput();
@@ -78,7 +78,7 @@ private:
     sptr<EnterpriseDeviceMgrAbility> ability_ = EnterpriseDeviceMgrAbility::GetInstance();
 };
 
-void AdminQueryFuzzer::FuzzTest(const uint8_t *data, size_t size)
+void AdminQueryFuzzer::FuzzTest(const uint8_t *data, const size_t size)
 {
     if (data == nullptr || size < MIN_SIZE) {
         return;

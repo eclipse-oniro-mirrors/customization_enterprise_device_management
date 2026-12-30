@@ -121,7 +121,7 @@ FuzzPolicyManager *GetFuzzPolicyManager()
 
 class ClipboardPolicyFuzzer {
 public:
-    void FuzzTest(const uint8_t *data, size_t size);
+    void FuzzTest(const uint8_t *data, const size_t size);
 
 private:
     void ParseInput();
@@ -156,7 +156,7 @@ private:
     ClipboardPolicyPlugin plugin_;
 };
 
-void ClipboardPolicyFuzzer::FuzzTest(const uint8_t *data, size_t size)
+void ClipboardPolicyFuzzer::FuzzTest(const uint8_t *data, const size_t size)
 {
     if (data == nullptr || size < MIN_SIZE) {
         return;

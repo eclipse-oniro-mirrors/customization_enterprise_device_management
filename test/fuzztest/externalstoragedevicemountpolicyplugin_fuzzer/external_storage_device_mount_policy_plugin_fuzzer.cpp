@@ -45,7 +45,7 @@ const char* const FUZZ_VOLUME_ID = "vol-160-1";
 
 class ExternalStorageDeviceMountPolicyFuzzer {
 public:
-    void FuzzTest(const uint8_t *data, size_t size);
+    void FuzzTest(const uint8_t *data, const size_t size);
 
 private:
     void ParseInput();
@@ -68,7 +68,7 @@ private:
     ExternalStorageDeviceMountPolicyPlugin plugin_;
 };
 
-void ExternalStorageDeviceMountPolicyFuzzer::FuzzTest(const uint8_t *data, size_t size)
+void ExternalStorageDeviceMountPolicyFuzzer::FuzzTest(const uint8_t *data, const size_t size)
 {
     if (data == nullptr || size < MIN_SIZE) {
         return;

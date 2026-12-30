@@ -73,7 +73,7 @@ void FuzzAllMenus()
     SettingsConverter::getHiddenMenuIds(invalidNames);
 }
 
-void FuzzSettingsConverter(const uint8_t* data, size_t size)
+void FuzzSettingsConverter(const uint8_t* data, const size_t size)
 {
     int32_t pos = 0;
     int32_t stringSize = (size - sizeof(int32_t) * INT32_COUNT) / STRING_COUNT;

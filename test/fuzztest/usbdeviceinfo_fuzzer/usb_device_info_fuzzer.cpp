@@ -35,7 +35,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     return 0;
 }
 
-USBInterfaceInfo BuildInterfaceInfo(const uint8_t *data, size_t size, int32_t &pos, int32_t stringSize)
+USBInterfaceInfo BuildInterfaceInfo(const uint8_t *data, const size_t size, int32_t &pos, int32_t stringSize)
 {
     USBInterfaceInfo info;
     info.id = CommonFuzzer::GetU32Data(data, pos, size);
@@ -58,7 +58,7 @@ void FuzzInterfaceInfo(const uint8_t *data, size_t size, int32_t &pos, int32_t s
     USBInterfaceInfo::Unmarshalling(emptyParcel, outInfo);
 }
 
-void FuzzDeviceConfigInfo(const uint8_t *data, size_t size, int32_t &pos)
+void FuzzDeviceConfigInfo(const uint8_t *data, const size_t size, int32_t &pos)
 {
     USBDeviceConfigInfo config;
     config.busNum = CommonFuzzer::GetU32Data(data, pos, size);
@@ -86,7 +86,7 @@ void FuzzConfigurationMalformed(const USBConfigurationInfo &config, uint32_t hug
     USBConfigurationInfo::Unmarshalling(parcel, out);
 }
 
-USBConfigurationInfo FuzzConfigurationInfo(const uint8_t *data, size_t size, int32_t &pos, int32_t stringSize)
+USBConfigurationInfo FuzzConfigurationInfo(const uint8_t *data, const size_t size, int32_t &pos, int32_t stringSize)
 {
     USBConfigurationInfo config;
     config.id = CommonFuzzer::GetU32Data(data, pos, size);
@@ -124,7 +124,7 @@ void FuzzUsbDeviceMalformed(const UsbDeviceInfo &info, uint32_t hugeSize)
     UsbDeviceInfo::Unmarshalling(parcel, outInfo);
 }
 
-void FuzzUsbDeviceInfo(const uint8_t *data, size_t size, int32_t &pos, int32_t stringSize)
+void FuzzUsbDeviceInfo(const uint8_t *data, const size_t size, int32_t &pos, int32_t stringSize)
 {
     UsbDeviceInfo info;
     info.busNum = CommonFuzzer::GetU32Data(data, pos, size);

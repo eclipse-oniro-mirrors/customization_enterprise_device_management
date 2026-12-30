@@ -46,7 +46,7 @@ constexpr int32_t DEFAULT_USER_ID = EdmConstants::DEFAULT_USER_ID;
 // IPC SET/GET, plugin OnHandlePolicy, plugin callback lifecycle and policy query.
 class EnterpriseResetPolicyFuzzer {
 public:
-    void FuzzTest(const uint8_t *data, size_t size);
+    void FuzzTest(const uint8_t *data, const size_t size);
 
 private:
     int32_t ReadInt32() const;
@@ -76,7 +76,7 @@ std::string EnterpriseResetPolicyFuzzer::ReadString() const
     return std::string(reinterpret_cast<const char *>(data_), size_ / STRING_SIZE_DIVISOR);
 }
 
-void EnterpriseResetPolicyFuzzer::FuzzTest(const uint8_t *data, size_t size)
+void EnterpriseResetPolicyFuzzer::FuzzTest(const uint8_t *data, const size_t size)
 {
     if (data == nullptr || size < MIN_SIZE) {
         return;

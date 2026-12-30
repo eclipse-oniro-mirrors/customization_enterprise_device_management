@@ -58,7 +58,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     return 0;
 }
 
-USBDeviceConfigInfo BuildConfig(const uint8_t *data, size_t size, int32_t &pos)
+USBDeviceConfigInfo BuildConfig(const uint8_t *data, const size_t size, int32_t &pos)
 {
     USBDeviceConfigInfo config;
     config.busNum = CommonFuzzer::GetU32Data(data, pos, size);
@@ -70,7 +70,7 @@ USBDeviceConfigInfo BuildConfig(const uint8_t *data, size_t size, int32_t &pos)
     return config;
 }
 
-void FuzzPluginDirect(const uint8_t *data, size_t size, int32_t &pos, int32_t stringSize)
+void FuzzPluginDirect(const uint8_t *data, const size_t size, int32_t &pos, int32_t stringSize)
 {
     SetUsbDeviceStatesPlugin plugin;
     int32_t userId = CommonFuzzer::GetU32Data(data, pos, size);

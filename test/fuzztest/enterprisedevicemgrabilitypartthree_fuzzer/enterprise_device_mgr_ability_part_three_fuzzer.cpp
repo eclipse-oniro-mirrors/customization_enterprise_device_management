@@ -58,7 +58,7 @@ constexpr int32_t MAX_SDA_AND_DA_COUNT = 10;
 
 class AdminEnableFuzzer {
 public:
-    void FuzzTest(const uint8_t *data, size_t size);
+    void FuzzTest(const uint8_t *data, const size_t size);
 
 private:
     void ParseInput();
@@ -84,7 +84,7 @@ private:
     sptr<EnterpriseDeviceMgrAbility> ability_ = EnterpriseDeviceMgrAbility::GetInstance();
 };
 
-void AdminEnableFuzzer::FuzzTest(const uint8_t *data, size_t size)
+void AdminEnableFuzzer::FuzzTest(const uint8_t *data, const size_t size)
 {
     if (data == nullptr || size < MIN_SIZE) {
         return;

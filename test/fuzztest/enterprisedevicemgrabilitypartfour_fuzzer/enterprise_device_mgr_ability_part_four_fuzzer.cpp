@@ -51,7 +51,7 @@ const char* const PARAM_MAINTENANCE_MODE = "persist.hiviewcare.maintenancemode";
 
 class AdminDisableFuzzer {
 public:
-    void FuzzTest(const uint8_t *data, size_t size);
+    void FuzzTest(const uint8_t *data, const size_t size);
 
 private:
     void ParseInput();
@@ -77,7 +77,7 @@ private:
     sptr<EnterpriseDeviceMgrAbility> ability_ = EnterpriseDeviceMgrAbility::GetInstance();
 };
 
-void AdminDisableFuzzer::FuzzTest(const uint8_t *data, size_t size)
+void AdminDisableFuzzer::FuzzTest(const uint8_t *data, const size_t size)
 {
     if (data == nullptr || size < MIN_SIZE) {
         return;
