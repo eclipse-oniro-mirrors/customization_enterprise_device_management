@@ -47,6 +47,7 @@ bool UsbDeviceControlEventAdapter::SubscribeEvent()
     if (registered_) {
         return true;
     }
+#ifndef EDM_FUZZ_TEST
     int32_t ret = USB::UsbSrvClient::GetInstance().RegDeviceControlCallback(callback_);
     if (ret == EdmConstants::USB_ERRCODE_INTERFACE_NO_INIT) {
         EDMLOGW("UsbDeviceControlEventAdapter::SubscribeEvent USB not init");
@@ -58,6 +59,9 @@ bool UsbDeviceControlEventAdapter::SubscribeEvent()
     }
     registered_ = true;
     EDMLOGI("UsbDeviceControlEventAdapter::SubscribeEvent success");
+#else
+    EDMLOGI("UsbDeviceControlEventAdapter::SubscribeEvent fuzz build, skip RegDeviceControlCallback");
+#endif
     return true;
 }
 
