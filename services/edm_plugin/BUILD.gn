@@ -178,7 +178,6 @@ ohos_shared_library("device_core_plugin") {
         "./src/restrictions/disallowed_nearlink_protocols_plugin.cpp",
         "./src/utils/nearlink_config_utils.cpp",
         "./src/utils/nearlink_protocol_utils.cpp",
-        "./src/restrictions/pad_mode_plugin.cpp",
       ]
     }
 
