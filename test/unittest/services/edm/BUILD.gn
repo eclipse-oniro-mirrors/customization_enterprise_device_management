@@ -651,6 +651,8 @@ ohos_unittest("EdmServicesUnitTest") {
     "./src/allowed_app_distribution_types_query_test.cpp",
     "./src/get_application_icon_data_query_test.cpp",
     "./src/virtual_apps_policy_e2e_test.cpp",
+    "./src/query_policy/permission_managed_state_query_test.cpp",
+    "./src/query_policy/query_bundle_stats_infos_query_test.cpp",
   ]
 
   if (ability_form_fwk_edm_enable) {
@@ -672,6 +674,7 @@ ohos_unittest("EdmServicesUnitTest") {
       "./src/sensitive_api_whitelist_test.cpp",
       "./src/sensitive_call_notify_manager_test.cpp",
       "./src/sensitive_call_notify_rdb_test.cpp",
+      "./src/query_policy/hide_launcher_icon_query_test.cpp",
     ]
   }
 

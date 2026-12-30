@@ -281,6 +281,54 @@ HWTEST_F(DisallowParentControlPluginTest, TestCheckConflictWithNonStopMiss, Test
     ASSERT_TRUE(system::GetBoolParameter(PARAM_PARENT_CONTROL_DISABLE, false));
 }
 
+/**
+ * @tc.name: TestCheckConflictPolicyEmptyNonStop
+ * @tc.desc: CheckConflictPolicy passes when the user non-stop policy is empty.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowParentControlPluginTest, TestCheckConflictPolicyEmptyNonStop, TestSize.Level1)
+{
+    SetNonStopAppsPolicy("");
+    DisallowParentControlPlugin plugin;
+    EXPECT_EQ(plugin.CheckConflictPolicy(DEFAULT_USER_ID), ERR_OK);
+}
+
+/**
+ * @tc.name: TestCheckConflictPolicyInvalidNonStopData
+ * @tc.desc: CheckConflictPolicy maps an undecodable user non-stop policy to SYSTEM_ABNORMALLY.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowParentControlPluginTest, TestCheckConflictPolicyInvalidNonStopData, TestSize.Level1)
+{
+    SetNonStopAppsPolicy("this is not a serialized app list");
+    DisallowParentControlPlugin plugin;
+    EXPECT_EQ(plugin.CheckConflictPolicy(DEFAULT_USER_ID), EdmReturnErrCode::SYSTEM_ABNORMALLY);
+}
+
+/**
+ * @tc.name: TestCheckConflictPolicyConflictDirect
+ * @tc.desc: CheckConflictPolicy reports CONFIGURATION_CONFLICT_FAILED when parentcontrol is non-stop,
+ *           without requiring the parentcontrol app to be installed.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowParentControlPluginTest, TestCheckConflictPolicyConflictDirect, TestSize.Level1)
+{
+    SetNonStopAppsPolicy("parentControl");
+    DisallowParentControlPlugin plugin;
+    EXPECT_EQ(plugin.CheckConflictPolicy(DEFAULT_USER_ID), EdmReturnErrCode::CONFIGURATION_CONFLICT_FAILED);
+}
+
+/**
+ * @tc.name: TestCheckConflictPolicyOtherApp
+ * @tc.desc: CheckConflictPolicy passes when the non-stop list only contains unrelated apps.
+ * @tc.type: FUNC
+ */
+HWTEST_F(DisallowParentControlPluginTest, TestCheckConflictPolicyOtherApp, TestSize.Level1)
+{
+    SetNonStopAppsPolicy("otherApp");
+    DisallowParentControlPlugin plugin;
+    EXPECT_EQ(plugin.CheckConflictPolicy(DEFAULT_USER_ID), ERR_OK);
+}
 } // namespace TEST
 } // namespace EDM
 } // namespace OHOS
