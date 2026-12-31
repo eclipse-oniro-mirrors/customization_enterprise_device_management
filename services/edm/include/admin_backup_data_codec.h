@@ -57,7 +57,6 @@ struct RestoreItem {
     int32_t errorCode = 0;
     std::string errorInfo;
     bool idempotent = false; // 幂等命中（已激活且与备份一致），计入 CountInfo.duplicateCount
-    bool skipped = false;
 };
 
 struct RestoreSummary {
@@ -65,7 +64,6 @@ struct RestoreSummary {
     std::string errorInfo;
     int32_t succeeded = 0;
     int32_t duplicateCount = 0; // 幂等命中数
-    int32_t skipped = 0;
     int32_t failed = 0;
     std::vector<RestoreItem> details;
 };
@@ -99,10 +97,9 @@ private:
     static void ParseExtendedFields(cJSON *item, AdminBackupItem &admin);
     static void ParseStringArray(cJSON *item, const char *key, std::vector<std::string> &out);
     static void WriteErrorInfo(cJSON *resultInfo, uint32_t errorCode, const std::string &errorInfo);
-    static void WriteSkippedInfo(cJSON *resultInfo, int32_t skippedCount);
     static void WriteDetailArray(cJSON *info, const std::vector<std::string> &details);
     static void WriteCountInfo(cJSON *resultInfo, int32_t successCount, int32_t duplicateCount,
-        int32_t skippedCount, int32_t failedCount, const std::vector<std::string> &details);
+        int32_t failedCount, const std::vector<std::string> &details);
     static std::string PrintResultInfo(cJSON *root);
     static cJSON *CreateResultInfoRoot(cJSON **outResultInfo);
     static std::vector<std::string> CollectFailDetails(const RestoreSummary &summary);

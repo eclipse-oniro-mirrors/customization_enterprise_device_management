@@ -52,7 +52,6 @@ constexpr int64_t MAX_RESTORE_FILE_SIZE = 10 * 1024 * 1024;
 
 const std::string RESULT_SUCCESS = "SUCCESS";
 const std::string RESULT_FAILED = "FAILED";
-const std::string RESULT_SKIPPED = "SKIPPED";
 
 std::shared_ptr<IEdmBundleManager> GetBundleMgr()
 {
@@ -141,10 +140,13 @@ bool RestoreExtensionHandler::CheckDebugAdminSkip(const AdminBackupItem &item, R
     if (!item.isDebug) {
         return false;
     }
-    EDMLOGW("RestoreOneAdmin: %{public}s is hdc activated debug admin, skip restore", item.bundleName.c_str());
-    outResult.result = RESULT_SKIPPED;
-    outResult.skipped = true;
-    outResult.errorInfo = "hdc activated debug admin is not restored";
+    EDMLOGW("RestoreOneAdmin: %{public}s is hdc activated debug admin, restore failed",
+        item.bundleName.c_str());
+    outResult.bundleName = item.bundleName;
+    outResult.expectType = AdminBackupDataCodec::AdminTypeToString(item.adminType);
+    outResult.result = RESULT_FAILED;
+    outResult.errorCode = EdmReturnErrCode::BACKUP_ADMIN_STATE_INCONSISTENT;
+    outResult.errorInfo = BackupErrorMapper::GetErrorMessage(EdmReturnErrCode::BACKUP_ADMIN_STATE_INCONSISTENT);
     return true;
 }
 
@@ -233,7 +235,7 @@ void RestoreExtensionHandler::RestoreAllAdmins(const std::vector<AdminBackupItem
     for (const auto &item : admins) {
         RestoreItem result;
         if (CheckDebugAdminSkip(item, result)) {
-            ++summary.skipped;
+            ++summary.failed;
             summary.details.push_back(std::move(result));
             continue;
         }
@@ -244,15 +246,13 @@ void RestoreExtensionHandler::RestoreAllAdmins(const std::vector<AdminBackupItem
             } else {
                 ++summary.succeeded;
             }
-        } else if (result.skipped) {
-            ++summary.skipped;
         } else {
             ++summary.failed;
         }
         summary.details.push_back(std::move(result));
     }
-    EDMLOGI("OnRestore done, succeeded=%{public}d, duplicate=%{public}d, skipped=%{public}d, failed=%{public}d",
-        summary.succeeded, summary.duplicateCount, summary.skipped, summary.failed);
+    EDMLOGI("OnRestore done, succeeded=%{public}d, duplicate=%{public}d, failed=%{public}d",
+        summary.succeeded, summary.duplicateCount, summary.failed);
 }
 
 bool RestoreExtensionHandler::CheckExistingAdmin(const AdminBackupItem &item, RestoreItem &outResult)
@@ -268,12 +268,8 @@ bool RestoreExtensionHandler::CheckExistingAdmin(const AdminBackupItem &item, Re
         outResult.idempotent = true;
         return true;
     }
-    // The enabled admin type differs from the backup record: keep the current activation state
-    // unchanged, skip this item and do not count it as a failure.
-    EDMLOGW("RestoreOneAdmin: %{public}s state inconsistent, skip without changing current admin",
-        item.bundleName.c_str());
-    outResult.result = RESULT_SKIPPED;
-    outResult.skipped = true;
+    EDMLOGW("RestoreOneAdmin: %{public}s state inconsistent", item.bundleName.c_str());
+    outResult.result = RESULT_FAILED;
     outResult.errorCode = EdmReturnErrCode::BACKUP_ADMIN_STATE_INCONSISTENT;
     outResult.errorInfo = BackupErrorMapper::GetErrorMessage(EdmReturnErrCode::BACKUP_ADMIN_STATE_INCONSISTENT);
     return true;
@@ -367,10 +363,11 @@ bool RestoreExtensionHandler::CheckEnterpriseMdmApp(const std::shared_ptr<IEdmBu
         AppExecFwk::Constants::APP_DISTRIBUTION_TYPE_ENTERPRISE_MDM;
     if (!isReleaseType || !isEnterpriseMdm) {
         EDMLOGW("RestoreOneAdmin: %{public}s is not release provision type or enterprise_mdm distribution type, "
-            "skip restore", item.bundleName.c_str());
-        outResult.result = RESULT_SKIPPED;
-        outResult.skipped = true;
-        outResult.errorInfo = "admin app is not release provision type or enterprise_mdm distribution type";
+            "restore failed", item.bundleName.c_str());
+        outResult.result = RESULT_FAILED;
+        outResult.errorCode = static_cast<int32_t>(BackupErrorMapper::ToBackupResultCode(
+            EdmReturnErrCode::COMPONENT_INVALID));
+        outResult.errorInfo = BackupErrorMapper::GetErrorMessage(EdmReturnErrCode::COMPONENT_INVALID);
         return true;
     }
     return false;

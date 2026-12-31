@@ -103,13 +103,11 @@ void FillPayload(BackupPayload &payload, RestoreSummary &summary, const AdminBac
     restoreItem.errorCode = static_cast<int32_t>(input.errorCode);
     restoreItem.errorInfo = input.errorInfo;
     restoreItem.idempotent = item.isDebug;
-    restoreItem.skipped = !item.isDebug;
 
     summary.errorCode = static_cast<int32_t>(input.errorCode);
     summary.errorInfo = input.errorInfo;
     summary.succeeded = item.userId;
     summary.duplicateCount = item.adminType;
-    summary.skipped = item.enableSource;
     summary.failed = item.runningMode;
     summary.details.push_back(restoreItem);
 }
