@@ -21,10 +21,13 @@
 
 #include "optimization_battery_exclusion_apps_plugin_test.h"
 
+#include "array_string_serializer.h"
 #include "edm_constants.h"
 #include "edm_ipc_interface_code.h"
 #include "edm_bundle_manager_impl_mock.h"
 #include "external_manager_factory_mock.h"
+#include "ipolicy_manager.h"
+#include "policy_manager.h"
 #include "utils.h"
 
 using namespace testing::ext;
@@ -221,6 +224,164 @@ HWTEST_F(OptimizationBatteryExclusionAppsPluginTest, TestRemoveExceedMaxSize, Te
     std::vector<std::string> mergeData;
     ErrCode ret = plugin.OnBasicRemovePolicy(data, currentData, mergeData, DEFAULT_USER_ID);
     ASSERT_EQ(ret, EdmReturnErrCode::POLICY_LIST_OVER_SIZE);
+}
+/**
+ * @tc.name: TestOnHandlePolicyDeserializeFails
+ * @tc.desc: OnHandlePolicy maps an unreadable input parcel to EXECUTE_TIME_OUT.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OptimizationBatteryExclusionAppsPluginTest, TestOnHandlePolicyDeserializeFails, TestSize.Level1)
+{
+    OptimizationBatteryExclusionAppsPlugin plugin;
+    MessageParcel data;
+    MessageParcel reply;
+    // A negative vector size makes ReadStringVector fail inside ArrayStringSerializer::GetPolicy.
+    ASSERT_TRUE(data.WriteInt32(-1));
+    HandlePolicyData handlePolicyData{"", "", false};
+    std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::OPTIMIZATION_BATTERY_EXCLUSION_APPS);
+    EXPECT_EQ(plugin.OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID),
+        EdmReturnErrCode::EXECUTE_TIME_OUT);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicyInvalidOperateType
+ * @tc.desc: OnHandlePolicy rejects an operate type that is neither SET nor REMOVE.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OptimizationBatteryExclusionAppsPluginTest, TestOnHandlePolicyInvalidOperateType, TestSize.Level1)
+{
+    OptimizationBatteryExclusionAppsPlugin plugin;
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> input = {"com.example.app1"};
+    ASSERT_TRUE(data.WriteStringVector(input));
+    HandlePolicyData handlePolicyData{"", "", false};
+    std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::GET,
+        EdmInterfaceCode::OPTIMIZATION_BATTERY_EXCLUSION_APPS);
+    EXPECT_EQ(plugin.OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID),
+        EdmReturnErrCode::INTERFACE_UNSUPPORTED);
+}
+
+/**
+ * @tc.name: TestOnHandlePolicySetSuccess
+ * @tc.desc: OnHandlePolicy with SET serializes the merged list back and marks the policy changed.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OptimizationBatteryExclusionAppsPluginTest, TestOnHandlePolicySetSuccess, TestSize.Level1)
+{
+    auto bundleMgrMock = std::make_shared<EdmBundleManagerImplMock>();
+    auto factoryMock = std::make_shared<ExternalManagerFactoryMock>();
+    EXPECT_CALL(*factoryMock, CreateBundleManager).WillRepeatedly(Return(bundleMgrMock));
+    EXPECT_CALL(*bundleMgrMock, GetBundleNameByAppId)
+        .WillRepeatedly(DoAll(SetArgReferee<1>("com.example.app"), Return(ERR_OK)));
+    EXPECT_CALL(*bundleMgrMock, IsBundleInstalled).WillRepeatedly(Return(true));
+
+    OptimizationBatteryExclusionAppsPlugin plugin;
+    plugin.externalManagerFactory_ = factoryMock;
+    MessageParcel data;
+    MessageParcel reply;
+    std::vector<std::string> input = {"com.example.app1"};
+    ASSERT_TRUE(data.WriteStringVector(input));
+    HandlePolicyData handlePolicyData{"", "", false};
+    std::uint32_t funcCode = POLICY_FUNC_CODE((std::uint32_t)FuncOperateType::SET,
+        EdmInterfaceCode::OPTIMIZATION_BATTERY_EXCLUSION_APPS);
+    EXPECT_EQ(plugin.OnHandlePolicy(funcCode, data, reply, handlePolicyData, DEFAULT_USER_ID), ERR_OK);
+    EXPECT_TRUE(handlePolicyData.isChanged);
+    std::vector<std::string> stored;
+    ASSERT_TRUE(ArrayStringSerializer::GetInstance()->Deserialize(handlePolicyData.policyData, stored));
+    EXPECT_EQ(stored, input);
+}
+
+/**
+ * @tc.name: TestSetOtherModulePolicyNullBundleMgr
+ * @tc.desc: SetOtherModulePolicy maps a missing bundle manager to EXECUTE_TIME_OUT.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OptimizationBatteryExclusionAppsPluginTest, TestSetOtherModulePolicyNullBundleMgr, TestSize.Level1)
+{
+    auto factoryMock = std::make_shared<ExternalManagerFactoryMock>();
+    EXPECT_CALL(*factoryMock, CreateBundleManager).WillRepeatedly(Return(nullptr));
+    OptimizationBatteryExclusionAppsPlugin plugin;
+    plugin.externalManagerFactory_ = factoryMock;
+    std::vector<std::string> data = {"com.example.app1"};
+    std::vector<std::string> failedData;
+    EXPECT_EQ(plugin.SetOtherModulePolicy(data, DEFAULT_USER_ID, failedData),
+        EdmReturnErrCode::EXECUTE_TIME_OUT);
+}
+
+/**
+ * @tc.name: TestSetOtherModulePolicyBundleNameFails
+ * @tc.desc: SetOtherModulePolicy maps an unresolvable app identifier to DOCK_APP_NOT_INSTALLED.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OptimizationBatteryExclusionAppsPluginTest, TestSetOtherModulePolicyBundleNameFails, TestSize.Level1)
+{
+    auto bundleMgrMock = std::make_shared<EdmBundleManagerImplMock>();
+    auto factoryMock = std::make_shared<ExternalManagerFactoryMock>();
+    EXPECT_CALL(*factoryMock, CreateBundleManager).WillRepeatedly(Return(bundleMgrMock));
+    EXPECT_CALL(*bundleMgrMock, GetBundleNameByAppId)
+        .WillRepeatedly(Return(EdmReturnErrCode::SYSTEM_ABNORMALLY));
+    OptimizationBatteryExclusionAppsPlugin plugin;
+    plugin.externalManagerFactory_ = factoryMock;
+    std::vector<std::string> data = {"unknown_app_identifier"};
+    std::vector<std::string> failedData;
+    EXPECT_EQ(plugin.SetOtherModulePolicy(data, DEFAULT_USER_ID, failedData),
+        EdmReturnErrCode::DOCK_APP_NOT_INSTALLED);
+}
+
+/**
+ * @tc.name: TestSetOtherModulePolicyNotInstalled
+ * @tc.desc: SetOtherModulePolicy maps a resolved but uninstalled bundle to DOCK_APP_NOT_INSTALLED.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OptimizationBatteryExclusionAppsPluginTest, TestSetOtherModulePolicyNotInstalled, TestSize.Level1)
+{
+    auto bundleMgrMock = std::make_shared<EdmBundleManagerImplMock>();
+    auto factoryMock = std::make_shared<ExternalManagerFactoryMock>();
+    EXPECT_CALL(*factoryMock, CreateBundleManager).WillRepeatedly(Return(bundleMgrMock));
+    EXPECT_CALL(*bundleMgrMock, GetBundleNameByAppId)
+        .WillRepeatedly(DoAll(SetArgReferee<1>("com.example.app"), Return(ERR_OK)));
+    EXPECT_CALL(*bundleMgrMock, IsBundleInstalled).WillRepeatedly(Return(false));
+    OptimizationBatteryExclusionAppsPlugin plugin;
+    plugin.externalManagerFactory_ = factoryMock;
+    std::vector<std::string> data = {"com.example.app1"};
+    std::vector<std::string> failedData;
+    EXPECT_EQ(plugin.SetOtherModulePolicy(data, DEFAULT_USER_ID, failedData),
+        EdmReturnErrCode::DOCK_APP_NOT_INSTALLED);
+}
+
+/**
+ * @tc.name: TestGetOthersMergePolicyDataMergesOtherAdmins
+ * @tc.desc: GetOthersMergePolicyData excludes the calling admin and merges the remaining admins' lists.
+ * @tc.type: FUNC
+ */
+HWTEST_F(OptimizationBatteryExclusionAppsPluginTest, TestGetOthersMergePolicyDataMergesOtherAdmins, TestSize.Level1)
+{
+    const std::string adminOne = "com.edm.test.admin.one";
+    const std::string adminTwo = "com.edm.test.admin.two";
+    std::string valueOne;
+    std::string valueTwo;
+    ASSERT_TRUE(ArrayStringSerializer::GetInstance()->Serialize({"com.example.app1"}, valueOne));
+    ASSERT_TRUE(ArrayStringSerializer::GetInstance()->Serialize({"com.example.app2"}, valueTwo));
+    auto policyManager = PolicyManager::GetInstance();
+    policyManager->SetPolicy(adminOne, PolicyName::POLICY_OPTIMIZATION_BATTERY_EXCLUSION_APPS,
+        valueOne, valueOne, DEFAULT_USER_ID);
+    policyManager->SetPolicy(adminTwo, PolicyName::POLICY_OPTIMIZATION_BATTERY_EXCLUSION_APPS,
+        valueTwo, valueTwo, DEFAULT_USER_ID);
+
+    OptimizationBatteryExclusionAppsPlugin plugin;
+    std::string othersMergePolicyData;
+    ErrCode ret = plugin.GetOthersMergePolicyData(adminOne, DEFAULT_USER_ID, othersMergePolicyData);
+    EXPECT_EQ(ret, ERR_OK);
+    std::vector<std::string> merged;
+    ASSERT_TRUE(ArrayStringSerializer::GetInstance()->Deserialize(othersMergePolicyData, merged));
+    EXPECT_EQ(merged, std::vector<std::string>({"com.example.app2"}));
+
+    policyManager->SetPolicy(adminOne, PolicyName::POLICY_OPTIMIZATION_BATTERY_EXCLUSION_APPS,
+        "", "", DEFAULT_USER_ID);
+    policyManager->SetPolicy(adminTwo, PolicyName::POLICY_OPTIMIZATION_BATTERY_EXCLUSION_APPS,
+        "", "", DEFAULT_USER_ID);
 }
 } // namespace TEST
 } // namespace EDM
