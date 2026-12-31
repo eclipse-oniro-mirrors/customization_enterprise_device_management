@@ -91,7 +91,7 @@ FuzzPolicyManager *GetFuzzPolicyManager()
 
 class OptimizationBatteryExclusionAppsFuzzer {
 public:
-    void FuzzTest(const uint8_t *data, size_t size);
+    void FuzzTest(const uint8_t *data, const size_t size);
 
 private:
     void ParseInput();
@@ -119,7 +119,7 @@ private:
     OptimizationBatteryExclusionAppsPlugin plugin_;
 };
 
-void OptimizationBatteryExclusionAppsFuzzer::FuzzTest(const uint8_t *data, size_t size)
+void OptimizationBatteryExclusionAppsFuzzer::FuzzTest(const uint8_t *data, const size_t size)
 {
     if (data == nullptr || size < MIN_SIZE) {
         return;

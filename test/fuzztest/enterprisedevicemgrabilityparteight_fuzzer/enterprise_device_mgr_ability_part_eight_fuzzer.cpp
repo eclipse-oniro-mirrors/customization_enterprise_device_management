@@ -54,7 +54,7 @@ constexpr int32_t STORAGE_DEVICE_TYPE_DEFAULT = 0;
 
 class DisplayConnectionFuzzer {
 public:
-    void FuzzTest(const uint8_t *data, size_t size);
+    void FuzzTest(const uint8_t *data, const size_t size);
 
 private:
     void ParseInput();
@@ -78,7 +78,7 @@ private:
     sptr<EnterpriseDeviceMgrAbility> ability_ = EnterpriseDeviceMgrAbility::GetInstance();
 };
 
-void DisplayConnectionFuzzer::FuzzTest(const uint8_t *data, size_t size)
+void DisplayConnectionFuzzer::FuzzTest(const uint8_t *data, const size_t size)
 {
     if (data == nullptr || size < MIN_SIZE) {
         return;

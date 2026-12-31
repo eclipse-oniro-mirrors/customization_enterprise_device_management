@@ -39,7 +39,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     return 0;
 }
 
-void FuzzPluginDirect(UsbInterceptEnablePlugin &plugin, const uint8_t *data, size_t size, int32_t &pos,
+void FuzzPluginDirect(UsbInterceptEnablePlugin &plugin, const uint8_t *data, const size_t size, int32_t &pos,
     int32_t stringSize)
 {
     std::string adminName = CommonFuzzer::GetString(data, pos, stringSize, size);

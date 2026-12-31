@@ -53,9 +53,11 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     int32_t queryPolicy = CommonFuzzer::GetU32Data(data, pos, size);
     int64_t startTime = static_cast<int64_t>(CommonFuzzer::GetLong(data, pos, size));
     int64_t endTime = static_cast<int64_t>(CommonFuzzer::GetU32Data(data, pos, size));
-    bool hasTelephoneNumber =
-        (size > static_cast<size_t>(pos)) ? (data[pos] % BINARY_DECISION_DIVISOR != 0) : false;
-    pos++;
+    bool hasTelephoneNumber = false;
+    if (static_cast<size_t>(pos) < size) {
+        hasTelephoneNumber = (data[pos] % BINARY_DECISION_DIVISOR) != 0;
+        ++pos;
+    }
     int32_t stringSize = static_cast<int32_t>(size / STRING_SIZE_DIVISOR);
     std::string telephoneNumber = CommonFuzzer::GetString(data, pos, stringSize, size);
 

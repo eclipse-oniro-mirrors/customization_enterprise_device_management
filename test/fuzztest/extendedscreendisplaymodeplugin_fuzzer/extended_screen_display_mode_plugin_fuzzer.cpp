@@ -43,7 +43,7 @@ constexpr uint32_t USER_ID_MODULUS = 1000;
 
 class ExtendedScreenDisplayModeFuzzer {
 public:
-    void FuzzTest(const uint8_t *data, size_t size);
+    void FuzzTest(const uint8_t *data, const size_t size);
 
 private:
     void ParseInput();
@@ -62,7 +62,7 @@ private:
     ExtendedScreenDisplayModePlugin plugin_;
 };
 
-void ExtendedScreenDisplayModeFuzzer::FuzzTest(const uint8_t *data, size_t size)
+void ExtendedScreenDisplayModeFuzzer::FuzzTest(const uint8_t *data, const size_t size)
 {
     if (data == nullptr || size < MIN_SIZE) {
         return;

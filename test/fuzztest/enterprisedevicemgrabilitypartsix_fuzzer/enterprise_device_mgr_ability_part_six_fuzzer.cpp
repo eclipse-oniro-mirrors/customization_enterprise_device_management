@@ -57,7 +57,7 @@ constexpr int32_t SIM_STATE_READY = 1;
 
 class EventSubscribeFuzzer {
 public:
-    void FuzzTest(const uint8_t *data, size_t size);
+    void FuzzTest(const uint8_t *data, const size_t size);
 
 private:
     void ParseInput();
@@ -82,7 +82,7 @@ private:
     sptr<EnterpriseDeviceMgrAbility> ability_ = EnterpriseDeviceMgrAbility::GetInstance();
 };
 
-void EventSubscribeFuzzer::FuzzTest(const uint8_t *data, size_t size)
+void EventSubscribeFuzzer::FuzzTest(const uint8_t *data, const size_t size)
 {
     if (data == nullptr || size < MIN_SIZE) {
         return;

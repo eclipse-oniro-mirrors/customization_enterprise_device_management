@@ -54,7 +54,7 @@ void FuzzRestrictedPolicy(const uint8_t* data, size_t size, bool restricted)
     plugin.OnAdminRemove("com.example.edmtest", policyData, mergeData, FUZZ_USER_ID);
 }
 
-void FuzzToggleListPolicy(const uint8_t* data, size_t size, uint32_t policyCode)
+void FuzzToggleListPolicy(const uint8_t* data, const size_t size, uint32_t policyCode)
 {
     int32_t pos = 0;
     int32_t stringSize = static_cast<int32_t>(size / 8);

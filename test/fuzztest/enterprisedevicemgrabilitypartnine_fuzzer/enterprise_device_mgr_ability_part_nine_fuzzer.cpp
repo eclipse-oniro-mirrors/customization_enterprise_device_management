@@ -92,7 +92,7 @@ FuzzPolicyManager *GetFuzzPolicyManager()
 
 class MiscServiceFuzzer {
 public:
-    void FuzzTest(const uint8_t *data, size_t size);
+    void FuzzTest(const uint8_t *data, const size_t size);
 
 private:
     void ParseInput();
@@ -117,7 +117,7 @@ private:
     sptr<EnterpriseDeviceMgrAbility> ability_ = EnterpriseDeviceMgrAbility::GetInstance();
 };
 
-void MiscServiceFuzzer::FuzzTest(const uint8_t *data, size_t size)
+void MiscServiceFuzzer::FuzzTest(const uint8_t *data, const size_t size)
 {
     if (data == nullptr || size < MIN_SIZE) {
         return;
